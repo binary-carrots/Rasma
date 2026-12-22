@@ -1,0 +1,876 @@
+---
+source: src/render/tests.rs
+expression: "messages.join(\"\\n\\n\\n\")"
+---
+-- INVALID KEYWORD -------------------------------------------------- window.rsm
+
+I found a colon with no name after it:
+
+1| :
+   ^
+
+A keyword is a colon followed by a name, like `:title`.
+
+
+-- INVALID KEYWORD -------------------------------------------------- window.rsm
+
+I found a keyword that starts with two colons:
+
+1| ::a
+   ^^^
+
+A keyword has a single colon, like `:title`.
+
+
+-- INVALID KEYWORD -------------------------------------------------- window.rsm
+
+A keyword name must start with a letter, but this one starts with `2`:
+
+1| :2a
+   ^^^
+
+Keyword names start with a letter and continue with letters, digits, `-` and `_`.
+
+
+-- INVALID KEYWORD -------------------------------------------------- window.rsm
+
+I found a character that is not allowed in a keyword: `.`
+
+1| :a.b
+   ^^^^
+
+Keyword names can only contain letters, digits, `-` and `_`.
+
+Dots are for type names like `Gtk.Label`, not for keyword names.
+
+
+-- INVALID KEYWORD -------------------------------------------------- window.rsm
+
+I found a character that is not allowed in a keyword: `?`
+
+1| :a?
+   ^^^
+
+Keyword names can only contain letters, digits, `-` and `_`.
+
+
+-- INTEGER OUT OF RANGE --------------------------------------------- window.rsm
+
+This number is too large for me to represent:
+
+1| 99999999999999999999
+   ^^^^^^^^^^^^^^^^^^^^
+
+Integers must fit in 64 bits, so they go from -9223372036854775808 to 9223372036854775807.
+
+
+-- FLOAT OUT OF RANGE ----------------------------------------------- window.rsm
+
+This number is too large for me to represent as a float:
+
+1| 1e999
+   ^^^^^
+
+Floats go up to about 1.8e308.
+
+
+-- FLOAT OUT OF RANGE ----------------------------------------------- window.rsm
+
+This number is so close to zero that it would silently become 0.0:
+
+1| 1e-999
+   ^^^^^^
+
+If you meant zero, write `0.0`.
+
+
+-- UNCLOSED STRING -------------------------------------------------- window.rsm
+
+I found the start of a string, but I never found the end:
+
+1| "abc
+   ^^^^
+
+A string must end with a `"` on the same line. To put a line break inside a string, write `\n`.
+
+
+-- INVALID ESCAPE --------------------------------------------------- window.rsm
+
+I do not know the escape `\q`:
+
+1| "a\qb"
+     ^^
+
+These are the escapes I understand: `\"`, `\\`, `\n` and `\t`. To write a backslash, use `\\`.
+
+
+-- UNCLOSED LIST ---------------------------------------------------- window.rsm
+
+I found the start of a list, but I never found the closing `)`:
+
+1| (a
+   ^
+
+Every `(` needs a matching `)` after it. Check where this list should end.
+
+
+-- UNCLOSED VECTOR -------------------------------------------------- window.rsm
+
+I found the start of a vector, but I never found the closing `]`:
+
+1| [a
+   ^
+
+Every `[` needs a matching `]` after it. Check where this vector should end.
+
+
+-- UNCLOSED MAP ----------------------------------------------------- window.rsm
+
+I found the start of a map, but I never found the closing `}`:
+
+1| {:a
+   ^
+
+Every `{` needs a matching `}` after it. Check where this map should end.
+
+
+-- UNEXPECTED CLOSING BRACKET --------------------------------------- window.rsm
+
+I found a `)` that does not close anything:
+
+1| )
+   ^
+
+Every closing bracket needs a matching opening bracket before it. Maybe there is one `)` too many?
+
+
+-- MISMATCHED BRACKET ----------------------------------------------- window.rsm
+
+I was reading a list that starts here:
+
+1| (a]
+   ^
+
+I expected it to end with `)`, but I found `]`:
+
+1| (a]
+     ^
+
+A `(` must be closed by `)`.
+
+
+-- INCOMPLETE MAP --------------------------------------------------- window.rsm
+
+A map needs a value for every key, but this map has 1 form:
+
+1| {:a}
+   ^^^^
+
+Keys and values come in pairs, like `{:a 1 :b 2}`. Is a value missing, or is there an extra key?
+
+
+-- UNSUPPORTED SYNTAX ----------------------------------------------- window.rsm
+
+I found a `#`, which Rasma does not support:
+
+1| #_a
+   ^
+
+Rasma has no sets, tagged literals or `#_` discards.
+
+
+-- UNSUPPORTED SYNTAX ----------------------------------------------- window.rsm
+
+I found a `\`, which Rasma does not support:
+
+1| \a
+   ^
+
+Rasma has no character literals. Use a string instead.
+
+
+-- UNSUPPORTED SYNTAX ----------------------------------------------- window.rsm
+
+I found a `^`, which Rasma does not support:
+
+1| ^a
+   ^
+
+Rasma has no metadata.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect an integer at the top level of a file:
+
+1| 42
+   ^^
+
+Here I expect declarations like `(using Gtk 4.0)`, a `(template ...)`, or objects like `(Gtk.Window ...)`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect an integer inside an object:
+
+1| (Gtk.Box 1)
+            ^
+
+Inside an object I expect properties like `:spacing 12`, child objects like `(Gtk.Label ...)`, relations like `(:top ...)`, and forms like `(on ...)`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect an integer inside a relation:
+
+1| (Gtk.Box (:top 1))
+                  ^
+
+A relation like `(:top ...)` holds child objects such as `(Adw.HeaderBar)`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect a keyword as a value:
+
+1| (Gtk.Box :b [:c])
+                ^^
+
+A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(_ "text")` or `(bind template.property)`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect a relation as a value:
+
+1| (Gtk.Box :b (:c))
+               ^^^^
+
+A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(_ "text")` or `(bind template.property)`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect a vector inside a `tag` form:
+
+1| (Gtk.Box (tag x [a]))
+                   ^^^
+
+A `tag` holds attributes like `:object breakpoint_bin`, and content such as a string, a number, a symbol, `(_ "text")` or another `(tag ...)`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect a symbol inside a `styles` form:
+
+1| (Gtk.Box (styles [a]))
+                     ^
+
+A `styles` form takes one vector of strings, like `(styles ["suggested-action" "pill"])`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect a vector inside a `setters` form:
+
+1| (Gtk.Box (setters {a.b [x]}))
+                          ^^^
+
+Each value in a `setters` map is a string, a number, `true`, `false`, a symbol or `(_ "text")`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect an integer among the options of a form:
+
+1| (Gtk.Box (margins 12))
+                     ^^
+
+Options are keyword/value pairs, like `:after true`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect a string inside a `menu` form:
+
+1| (menu m "x")
+           ^^^
+
+A menu holds sections like `(section ...)`, submenus like `(submenu ...)`, and items written as maps like `{:label "Open" :action "app.open"}`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect a keyword inside a `menu` form:
+
+1| (menu m :a 1)
+           ^^
+
+A menu holds sections like `(section ...)`, submenus like `(submenu ...)`, and items written as maps like `{:label "Open" :action "app.open"}`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect a string as the key of a menu item:
+
+1| (menu m {"a" 1})
+            ^^^
+
+An item is a map of attributes: keywords followed by values, like `{:label "Open" :action "app.open"}`.
+
+
+-- MALFORMED USING FORM --------------------------------------------- window.rsm
+
+I could not make sense of this `using` form:
+
+1| (using Gtk)
+   ^^^^^^^^^^^
+
+It should look like this: `(using Gtk 4.0)`
+
+
+-- MALFORMED TEMPLATE FORM ------------------------------------------ window.rsm
+
+I could not make sense of this `template` form:
+
+1| (template)
+   ^^^^^^^^^^
+
+It should look like this: `(template MyWindow :extends Adw.ApplicationWindow ...)`
+
+
+-- MALFORMED ON FORM ------------------------------------------------ window.rsm
+
+I could not make sense of this `on` form:
+
+1| (Gtk.Box (on clicked))
+            ^^^^^^^^^^^^
+
+It should look like this: `(on clicked save_file)`
+
+
+-- MALFORMED TAG FORM ----------------------------------------------- window.rsm
+
+I could not make sense of this `tag` form:
+
+1| (Gtk.Box (tag))
+            ^^^^^
+
+It should look like this: `(tag name :attribute value content)`
+
+
+-- MALFORMED _ FORM ------------------------------------------------- window.rsm
+
+I could not make sense of this `_` form:
+
+1| (Gtk.Box :b (_ 1))
+               ^^^^^
+
+It should look like this: `(_ "Hello" :context "menu")`
+
+
+-- MALFORMED BIND FORM ---------------------------------------------- window.rsm
+
+I could not make sense of this `bind` form:
+
+1| (Gtk.Box :b (bind x))
+               ^^^^^^^^
+
+It should look like this: `(bind template.property)`
+
+
+-- MALFORMED MENU FORM ---------------------------------------------- window.rsm
+
+I could not make sense of this `menu` form:
+
+1| (menu)
+   ^^^^^^
+
+It should look like this: `(menu primary-menu (section {:label "Open" :action "app.open"}))`
+
+
+-- MALFORMED MENU ITEM FORM ----------------------------------------- window.rsm
+
+I could not make sense of this `menu item` form:
+
+1| (menu m (section {}))
+                    ^^
+
+It should look like this: `{:label "Open" :action "app.open"}`
+
+
+-- MALFORMED MARGINS FORM ------------------------------------------- window.rsm
+
+I could not make sense of this `margins` form:
+
+1| (Gtk.Box (margins))
+            ^^^^^^^^^
+
+It should look like this: `(margins :all 12)`
+
+
+-- MALFORMED SETTERS FORM ------------------------------------------- window.rsm
+
+I could not make sense of this `setters` form:
+
+1| (Gtk.Box (setters))
+            ^^^^^^^^^
+
+It should look like this: `(setters {box.orientation vertical})`
+
+
+-- MALFORMED STYLES FORM -------------------------------------------- window.rsm
+
+I could not make sense of this `styles` form:
+
+1| (Gtk.Box (styles))
+            ^^^^^^^^
+
+It should look like this: `(styles ["suggested-action" "pill"])`
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `using` form where it is not allowed:
+
+1| (Gtk.Box (using Adw 1))
+            ^^^^^^^^^^^^^
+
+A `using` form can only be used at the top level of a file.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `menu` form where it is not allowed:
+
+1| (Gtk.Box (menu m))
+            ^^^^^^^^
+
+A `menu` form can only be used at the top level of a file.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `template` form where it is not allowed:
+
+1| (Gtk.Box :a (template T))
+               ^^^^^^^^^^^^
+
+A `template` form can only be used at the top level of a file, or directly inside an object.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `on` form where it is not allowed:
+
+1| (on clicked f)
+   ^^^^^^^^^^^^^^
+
+A `on` form can only be used directly inside an object or a template.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `tag` form where it is not allowed:
+
+1| (tag x)
+   ^^^^^^^
+
+A `tag` form can only be used directly inside an object or a template.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `margins` form where it is not allowed:
+
+1| (margins :all 1)
+   ^^^^^^^^^^^^^^^^
+
+A `margins` form can only be used directly inside an object or a template.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `setters` form where it is not allowed:
+
+1| (setters {a.b 1})
+   ^^^^^^^^^^^^^^^^^
+
+A `setters` form can only be used directly inside an object or a template.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `styles` form where it is not allowed:
+
+1| (styles ["a"])
+   ^^^^^^^^^^^^^^
+
+A `styles` form can only be used directly inside an object or a template.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `_` form where it is not allowed:
+
+1| (_ "x")
+   ^^^^^^^
+
+A `_` form can only be used as the value of a property.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `bind` form where it is not allowed:
+
+1| (bind a.b)
+   ^^^^^^^^^^
+
+A `bind` form can only be used as the value of a property.
+
+
+-- INVALID LIST ----------------------------------------------------- window.rsm
+
+I found an empty list:
+
+1| ()
+   ^^
+
+A list has to start with a type name like `Gtk.Label`, a relation like `:top`, or a form like `on`.
+
+
+-- INVALID LIST ----------------------------------------------------- window.rsm
+
+I found a list that starts with a string:
+
+1| ("a")
+   ^^^^^
+
+A list has to start with a type name like `Gtk.Label`, a relation like `:top`, or a form like `on`.
+
+
+-- MISSING VALUE ---------------------------------------------------- window.rsm
+
+The keyword `:b` has no value after it:
+
+1| (Gtk.Box :b)
+            ^^
+
+Every keyword needs exactly one value, like `:b 12`.
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:id` needs a symbol, but I found a string:
+
+1| (Gtk.Box :id "x")
+                ^^^
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:context` needs a string, but I found an integer:
+
+1| (Gtk.Label :label (_ "x" :context 1))
+                                     ^
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:after` needs `true` or `false`, but I found an integer:
+
+1| (Gtk.Button (on clicked f :after 1))
+                                    ^
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:all` needs an integer, but I found a string:
+
+1| (Gtk.Box (margins :all "x"))
+                          ^^^
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:a` needs a string, a number, `true`, `false` or a symbol, but I found a vector:
+
+1| (Gtk.Box (tag x :a [1]))
+                      ^^^
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:a` needs a string, a number, `true`, `false`, a symbol or `(_ "text")`, but I found a vector:
+
+1| (menu m {:a [x]})
+               ^^^
+
+
+-- UNKNOWN OPTION --------------------------------------------------- window.rsm
+
+The `on` form has no option called `:afte`:
+
+2|   (on clicked f :afte true))
+                   ^^^^^
+
+The options it understands are `:after`, `:object` and `:swapped`.
+
+Did you mean `:after`?
+
+
+-- UNKNOWN OPTION --------------------------------------------------- window.rsm
+
+The `on` form has no option called `:zzzzzz`:
+
+1| (Gtk.Button (on clicked f :zzzzzz true))
+                             ^^^^^^^
+
+The options it understands are `:after`, `:object` and `:swapped`.
+
+
+-- MAPS ARE NOT USED YET -------------------------------------------- window.rsm
+
+I found a map, but nothing in Rasma uses maps yet:
+
+1| (Gtk.Box :b {:c 1})
+               ^^^^^^
+
+
+-- DUPLICATE ID ----------------------------------------------------- window.rsm
+
+Two objects have the id `title`. The first one is here:
+
+2|   (Gtk.Label :id title)
+                    ^^^^^
+
+and the second one is here:
+
+3|   (Gtk.Label :id title))
+                    ^^^^^
+
+Ids must be unique within a file.
+
+
+-- DUPLICATE PROPERTY ----------------------------------------------- window.rsm
+
+I found `:b` twice in the same object. The first one is here:
+
+1| (Gtk.Box :b 1 :b 2)
+            ^^
+
+and the second one is here:
+
+1| (Gtk.Box :b 1 :b 2)
+                 ^^
+
+
+-- DUPLICATE PROPERTY ----------------------------------------------- window.rsm
+
+I found `:margin-top` twice in the same object. The first one is here:
+
+2|   :margin-top 4
+     ^^^^^^^^^^^
+
+and the second one (it comes from a `margins` form) is here:
+
+3|   (margins :all 12))
+              ^^^^
+
+
+-- DUPLICATE PROPERTY ----------------------------------------------- window.rsm
+
+I found `:margin-top` twice in the same object. The first one (it comes from a `margins` form) is here:
+
+1| (Gtk.Box (margins :top 1) (margins :all 2))
+                     ^^^^
+
+and the second one (it comes from a `margins` form) is here:
+
+1| (Gtk.Box (margins :top 1) (margins :all 2))
+                                      ^^^^
+
+
+-- DUPLICATE OPTION ------------------------------------------------- window.rsm
+
+I found `:all` twice in the same `margins` form. The first one is here:
+
+1| (Gtk.Box (margins :all 1 :all 2))
+                     ^^^^
+
+and the second one is here:
+
+1| (Gtk.Box (margins :all 1 :all 2))
+                            ^^^^
+
+
+-- DUPLICATE OPTION ------------------------------------------------- window.rsm
+
+I found `a.b` twice in the same `setters` form. The first one is here:
+
+1| (Gtk.Box (setters {a.b 1 a.b 2}))
+                      ^^^
+
+and the second one is here:
+
+1| (Gtk.Box (setters {a.b 1 a.b 2}))
+                            ^^^
+
+
+-- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
+
+I found the attribute `:a` twice in the same tag. The first one is here:
+
+1| (Gtk.Box (tag x :a 1 :a 2))
+                   ^^
+
+and the second one is here:
+
+1| (Gtk.Box (tag x :a 1 :a 2))
+                        ^^
+
+
+-- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
+
+I found the attribute `:label` twice in the same menu item. The first one is here:
+
+3|     {:label "About"
+        ^^^^^^
+
+and the second one is here:
+
+4|      :label "Info"}))
+        ^^^^^^
+
+
+-- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
+
+I found the attribute `:a` twice in the same section. The first one is here:
+
+1| (menu m (section :a 1 :a 2))
+                    ^^
+
+and the second one is here:
+
+1| (menu m (section :a 1 :a 2))
+                         ^^
+
+
+-- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
+
+I found the attribute `:a` twice in the same submenu. The first one is here:
+
+1| (menu m (submenu :a 1 :a 2))
+                    ^^
+
+and the second one is here:
+
+1| (menu m (submenu :a 1 :a 2))
+                         ^^
+
+
+-- MORE THAN ONE TEMPLATE ------------------------------------------- window.rsm
+
+I found a second template in this file:
+
+2| (template B :extends Gtk.Box)
+   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The first one is here:
+
+1| (template A :extends Gtk.Box)
+   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+GTK loads a template by its type, so a file should hold only one. Put each template in its own file.
+
+
+-- RESERVED ID ------------------------------------------------------ window.rsm
+
+`template` cannot be used as an id:
+
+1| (Gtk.Label :id template)
+                  ^^^^^^^^
+
+In a binding, `template` means the template being defined, so no object can be called that. Please pick another id.
+
+
+-- INVALID TAG NAME ------------------------------------------------- window.rsm
+
+I do not recognize `a/b` as a tag name:
+
+1| (Gtk.Box (tag a/b))
+                 ^^^
+
+A tag name is the name of the XML element, made of letters, digits, `-` and `_`, like `(tag condition ...)`.
+
+
+-- UNKNOWN TYPE NAME ------------------------------------------------ window.rsm
+
+I do not recognize the type name `Label`:
+
+2|   (Label :label "Hi"))
+      ^^^^^
+
+A type from a library is written `Namespace.Class`, like `Gtk.Box`. Your own widget is written `app/Name`, like `app/Label`.
+
+
+-- UNKNOWN TYPE NAME ------------------------------------------------ window.rsm
+
+I do not recognize the type name `Window`:
+
+1| (template T :extends Window)
+                        ^^^^^^
+
+A type from a library is written `Namespace.Class`, like `Gtk.Box`. Your own widget is written `app/Name`, like `app/Window`.
+
+
+-- INVALID TEMPLATE NAME -------------------------------------------- window.rsm
+
+I do not recognize the template name `app/X`:
+
+1| (template app/X)
+             ^^^^^
+
+A template for your own widget is named plainly, like `(template MyWindow ...)`. A template for a library type uses its full name, like `(template Gtk.ListItem ...)`.
+
+
+-- UNKNOWN ID ------------------------------------------------------- window.rsm
+
+I cannot find an object with the id `nobody`:
+
+1| (Gtk.Label :label (bind nobody.x))
+                           ^^^^^^^^
+
+An object gets an id with `:id`, like `:id nobody`.
+
+
+-- UNKNOWN ID ------------------------------------------------------- window.rsm
+
+I cannot find an object with the id `bax`:
+
+3|   (setters {bax.orientation vertical}))
+               ^^^^^^^^^^^^^^^
+
+An object gets an id with `:id`, like `:id bax`.
+
+Did you mean `box`?
+
+
+-- NO TEMPLATE HERE ------------------------------------------------- window.rsm
+
+I found `template`, but this file has no template:
+
+1| (Gtk.Label :label (bind template.x))
+                           ^^^^^^^^^^
+
+`template` refers to the template being defined, so it can only be used inside a `(template ...)`.
+
+
+-- MISSING USING FORM ----------------------------------------------- window.rsm
+
+This file uses Gtk, but it never says which version:
+
+1| (Gtk.Window
+   ^^^^^^^^^^^
+
+Add `(using Gtk 4.0)` near the top of the file.

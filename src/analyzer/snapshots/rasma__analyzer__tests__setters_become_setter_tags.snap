@@ -1,0 +1,38 @@
+---
+source: src/analyzer/tests.rs
+expression: "printed.join(\"\\n\")"
+---
+{:kind :tag
+ :name "condition"
+ :attributes []
+ :content [{:kind :string, :value "max-width: 500sp"}]}
+{:kind :tag
+ :name "setter"
+ :attributes [{:name "object", :value {:kind :symbol, :value a}}
+              {:name "property", :value {:kind :symbol, :value b}}]
+ :content [{:kind :string, :value "s"}]}
+{:kind :tag
+ :name "setter"
+ :attributes [{:name "object", :value {:kind :symbol, :value a}}
+              {:name "property", :value {:kind :symbol, :value c}}]
+ :content [{:kind :integer, :value 1}]}
+{:kind :tag
+ :name "setter"
+ :attributes [{:name "object", :value {:kind :symbol, :value a}}
+              {:name "property", :value {:kind :symbol, :value d}}]
+ :content [{:kind :float, :value 1.5}]}
+{:kind :tag
+ :name "setter"
+ :attributes [{:name "object", :value {:kind :symbol, :value a}}
+              {:name "property", :value {:kind :symbol, :value e}}]
+ :content [{:kind :boolean, :value true}]}
+{:kind :tag
+ :name "setter"
+ :attributes [{:name "object", :value {:kind :symbol, :value a}}
+              {:name "property", :value {:kind :symbol, :value f}}]
+ :content [{:kind :symbol, :value sym}]}
+{:kind :tag
+ :name "setter"
+ :attributes [{:name "object", :value {:kind :symbol, :value a}}
+              {:name "property", :value {:kind :symbol, :value g}}]
+ :content [{:kind :translatable, :text "Hi", :context nil, :comments nil}]}

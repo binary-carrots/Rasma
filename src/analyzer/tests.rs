@@ -1,0 +1,1007 @@
+use super::*;
+use crate::error::AttributeOwner;
+use crate::model::{Body, MenuChild, Object, Origin, Template, TypeName};
+use crate::reader::read_all;
+
+// --- Helpers ---------------------------------------------------------------
+
+/// Analyzes `source` exactly as written.
+fn analyze_raw(source: &str) -> Result<Model, Vec<Error>> {
+    let forms = read_all(source).unwrap_or_else(|error| panic!("{source}: {error:?}"));
+    analyze(&forms, source)
+}
+
+/// Analyzes `source`, adding the `(using Gtk 4.0)` that every file needs
+/// after it, so that it does not change any line or column.
+fn analyze_source(source: &str) -> Result<Model, Vec<Error>> {
+    if source.contains("(using Gtk") {
+        analyze_raw(source)
+    } else {
+        analyze_raw(&format!("{source}\n(using Gtk 4.0)"))
+    }
+}
+
+fn model(source: &str) -> Model {
+    analyze_source(source).unwrap_or_else(|errors| panic!("{source}: {errors:?}"))
+}
+
+fn errors(source: &str) -> Vec<Error> {
+    match analyze_source(source) {
+        Ok(_) => panic!("{source} has no errors"),
+        Err(errors) => errors,
+    }
+}
+
+/// The error in `source`, which must be the only one.
+fn error(source: &str) -> Error {
+    let mut errors = errors(source);
+    assert_eq!(errors.len(), 1, "{source}: {errors:?}");
+    errors.remove(0)
+}
+
+fn codes(source: &str) -> Vec<&'static str> {
+    errors(source).iter().map(|e| e.kind.code()).collect()
+}
+
+fn check_first(cases: &[(&str, ErrorKind)]) {
+    for (source, expected) in cases {
+        assert_eq!(errors(source)[0].kind, *expected, "{source}");
+    }
+}
+
+fn location(span: Span) -> [usize; 4] {
+    [
+        span.start.line,
+        span.start.column,
+        span.end.line,
+        span.end.column,
+    ]
+}
+
+/// The first object of `source`.
+fn object(source: &str) -> Object {
+    model(source).objects.remove(0)
+}
+
+fn template(source: &str) -> Template {
+    model(source).template.expect("no template")
+}
+
+/// The items of a list as EDN, for comparing with text.
+fn printed<T>(items: &[T], to_edn: impl Fn(&T) -> crate::edn::Edn) -> Vec<String> {
+    items.iter().map(|item| to_edn(item).to_string()).collect()
+}
+
+/// The properties as `name value`, with the value as EDN.
+fn properties(body: &Body) -> Vec<String> {
+    body.properties
+        .iter()
+        .map(|p| format!("{} {}", p.name, p.value.to_edn()))
+        .collect()
+}
+
+fn property_names(body: &Body) -> Vec<&str> {
+    body.properties.iter().map(|p| p.name.as_str()).collect()
+}
+
+fn types(objects: &[Object]) -> Vec<&str> {
+    objects.iter().map(|o| o.type_name.name.as_str()).collect()
+}
+
+fn type_and_origin(name: &TypeName) -> (&str, Origin) {
+    (&name.name, name.origin)
+}
+
+// --- Declarations ----------------------------------------------------------
+
+#[test]
+fn using_keeps_the_version_as_written() {
+    let model = model("(using Gtk 4.10)\n(using Adw 1)");
+    let usings: Vec<(&str, &str)> = model
+        .usings
+        .iter()
+        .map(|using| (using.library.as_str(), using.version.as_str()))
+        .collect();
+    assert_eq!(usings, [("Gtk", "4.10"), ("Adw", "1")]);
+}
+
+#[test]
+fn malformed_using() {
+    for source in [
+        "(using Gtk)",
+        "(using \"Gtk\" 4.0)",
+        "(using Gtk four)",
+        "(using Gtk 4.0 5)",
+        "(using)\n(using Gtk 4.0)",
+    ] {
+        let expected = ErrorKind::MalformedForm(Form::Using);
+        assert_eq!(error(source).kind, expected, "{source}");
+    }
+}
+
+#[test]
+fn gtk_must_be_declared() {
+    for (source, line, column) in [
+        ("(Gtk.Window)", 1, 1),
+        ("(using Adw 1)\n(Gtk.Window)", 2, 1),
+        ("(template T :extends Gtk.Box)", 1, 1),
+        ("; a comment\n  (Gtk.Window)", 2, 3),
+        ("(menu m {:label \"x\"})", 1, 1),
+    ] {
+        let errors = analyze_raw(source).unwrap_err();
+        assert_eq!(errors.len(), 1, "{source}");
+        assert_eq!(errors[0].kind, ErrorKind::MissingUsing { library: "Gtk" });
+        assert_eq!(location(errors[0].span)[..2], [line, column], "{source}");
+    }
+    for source in [
+        "",
+        "; only a comment",
+        "(using Adw 1)",
+        "(using Adw 1)\n(Gtk.Window)\n(using Gtk 4.0)",
+    ] {
+        assert!(analyze_raw(source).is_ok(), "{source}");
+    }
+}
+
+#[test]
+fn a_missing_using_next_to_other_errors() {
+    let codes = |source| -> Vec<&str> {
+        let errors = analyze_raw(source).unwrap_err();
+        errors.iter().map(|e| e.kind.code()).collect()
+    };
+    // a broken `using` is the real problem
+    assert_eq!(codes("(using Gtk)\n(Gtk.Window)"), ["malformed-form"]);
+    assert_eq!(codes("(Gtk.Box :a)"), ["missing-using", "missing-value"]);
+}
+
+// --- Objects and values ----------------------------------------------------
+
+#[test]
+fn an_object_with_properties_children_and_relations() {
+    let object = object(
+        "(Gtk.Box
+           :id box
+           :orientation vertical
+           (Gtk.Label :label \"Hi\")
+           :spacing 12
+           (:end (Gtk.Button :label \"Go\")))",
+    );
+    assert_eq!(object.type_name.name, "Gtk.Box");
+    assert_eq!(object.body.id.as_ref().unwrap().name, "box");
+    assert_eq!(
+        properties(&object.body),
+        [
+            "orientation {:kind :symbol, :value vertical}",
+            "spacing {:kind :integer, :value 12}"
+        ]
+    );
+    assert_eq!(types(&object.body.children), ["Gtk.Label"]);
+    assert_eq!(object.body.relations[0].name, "end");
+    assert_eq!(types(&object.body.relations[0].children), ["Gtk.Button"]);
+}
+
+#[test]
+fn every_kind_of_value() {
+    let source = "(Gtk.Entry :id e)
+        (Gtk.Thing :a \"s\" :b 1 :c 1.5 :d true :e nil :f sym :g [x 2]
+          :h (_ \"Hi\") :i (_ \"Open\" :context \"menu\" :comments \"A verb\")
+          :j (bind e.text) :k (Gtk.Label))";
+    let thing = &model(source).objects[1];
+    assert_eq!(
+        properties(&thing.body)[..10],
+        [
+            "a {:kind :string, :value \"s\"}",
+            "b {:kind :integer, :value 1}",
+            "c {:kind :float, :value 1.5}",
+            "d {:kind :boolean, :value true}",
+            "e {:kind :nil, :value nil}",
+            "f {:kind :symbol, :value sym}",
+            "g {:kind :vector, :items [{:kind :symbol, :value x} {:kind :integer, :value 2}]}",
+            "h {:kind :translatable, :text \"Hi\", :context nil, :comments nil}",
+            "i {:kind :translatable, :text \"Open\", :context \"menu\", :comments \"A verb\"}",
+            "j {:kind :binding, :source \"e\", :property \"text\"}",
+        ]
+    );
+    let crate::model::Value::Object(label) = &thing.body.properties[10].value else {
+        panic!("not an object")
+    };
+    assert_eq!(label.type_name.name, "Gtk.Label");
+}
+
+#[test]
+fn signals() {
+    let source = "(Gtk.Button :id other
+           (on clicked any_name_at_all)
+           (on notify::label save :after true :swapped false :object other))";
+    let button = object(source);
+    let printed = printed(&button.body.signals, |s| s.to_edn());
+    assert_eq!(
+        printed,
+        [
+            "{:kind :signal, :name \"clicked\", :callback \"any_name_at_all\", :options {}}",
+            "{:kind :signal\n :name \"notify::label\"\n :callback \"save\"\n \
+             :options {:after true, :swapped false, :object \"other\"}}",
+        ]
+    );
+}
+
+#[test]
+fn spans_point_back_at_the_source() {
+    let object = object("(Gtk.Box\n  :spacing 12\n  (Gtk.Label))");
+    let property = &object.body.properties[0];
+    assert_eq!(location(object.span), [1, 1, 3, 15]);
+    assert_eq!(location(object.type_name.span), [1, 2, 1, 9]);
+    assert_eq!(location(property.span), [2, 3, 2, 14]);
+    assert_eq!(location(property.name_span), [2, 3, 2, 11]);
+    assert_eq!(location(object.body.children[0].span), [3, 3, 3, 14]);
+}
+
+// --- Type names ------------------------------------------------------------
+
+#[test]
+fn the_two_spellings_of_a_type_name() {
+    let model = model("(Gtk.Box)\n(app/MyWidget)");
+    let names: Vec<_> = model
+        .objects
+        .iter()
+        .map(|object| type_and_origin(&object.type_name))
+        .collect();
+    assert_eq!(
+        names,
+        [("Gtk.Box", Origin::Library), ("MyWidget", Origin::App)]
+    );
+}
+
+#[test]
+fn invalid_type_names() {
+    for name in [
+        "Box",
+        "Gtk.",
+        ".Box",
+        "_Gtk.Box",
+        "Gtk.Box.Extra",
+        "app/",
+        "app/a.b",
+        "Foo/Bar",
+        "Concessio/Permissions",
+        "app/Foo/Bar",
+    ] {
+        let error = error(&format!("({name})"));
+        let name = name.to_string();
+        assert_eq!(location(error.span), [1, 2, 1, 2 + name.len()]);
+        assert_eq!(error.kind, ErrorKind::InvalidTypeName { name });
+    }
+    for source in ["(Gtk.Box :child (Label))", "(Gtk.Box (:top (Label)))"] {
+        assert_eq!(codes(source), ["invalid-type-name"], "{source}");
+    }
+}
+
+#[test]
+fn a_bad_type_name_does_not_hide_the_problems_inside() {
+    for (source, expected) in [
+        ("(Box :spacing)", ["invalid-type-name", "missing-value"]),
+        ("(Gtk.Box (Label))\n(Box)", ["invalid-type-name"; 2]),
+        // names that are not special
+        ("(callback f)", ["invalid-type-name", "unexpected-form"]),
+        ("(type MyWidget)", ["invalid-type-name", "unexpected-form"]),
+        (
+            "(Gtk.Box (set a))",
+            ["invalid-type-name", "unexpected-form"],
+        ),
+        (
+            "(section {:a 1})",
+            ["invalid-type-name", "map-not-supported"],
+        ),
+    ] {
+        assert_eq!(codes(source), expected, "{source}");
+    }
+}
+
+// --- Templates -------------------------------------------------------------
+
+#[test]
+fn a_template() {
+    let model = model(
+        "(Gtk.Adjustment :id adjustment)
+         (template MainWindow
+           :extends Adw.ApplicationWindow
+           :title \"Hi\"
+           :id window
+           (Gtk.Label :label (bind template.x))
+           (tag condition \"x\"))",
+    );
+    assert_eq!(types(&model.objects), ["Gtk.Adjustment"]);
+    let template = model.template.unwrap();
+    assert_eq!(type_and_origin(&template.name), ("MainWindow", Origin::App));
+    assert_eq!(
+        type_and_origin(&template.extends.unwrap()),
+        ("Adw.ApplicationWindow", Origin::Library)
+    );
+    assert_eq!(template.body.id.as_ref().unwrap().name, "window");
+    assert_eq!(property_names(&template.body), ["title"]);
+    assert_eq!(types(&template.body.children), ["Gtk.Label"]);
+    assert_eq!(template.body.tags[0].name, "condition");
+}
+
+#[test]
+fn template_names() {
+    for (name, origin) in [
+        ("MainWindow", Origin::App),
+        ("Main-Window_2", Origin::App),
+        ("Gtk.ListItem", Origin::Library),
+    ] {
+        let template = template(&format!("(template {name})"));
+        assert_eq!(type_and_origin(&template.name), (name, origin));
+        assert_eq!(template.extends, None);
+    }
+    for name in ["app/MainWindow", "a/b", "Gtk.", "a.b.c"] {
+        let expected = ErrorKind::InvalidTemplateName {
+            name: name.to_string(),
+        };
+        assert_eq!(error(&format!("(template {name})")).kind, expected);
+    }
+}
+
+#[test]
+fn extends_uses_the_spellings_of_existing_types() {
+    let parent = template("(template T :extends app/BaseWindow)").extends;
+    assert_eq!(
+        type_and_origin(&parent.unwrap()),
+        ("BaseWindow", Origin::App)
+    );
+    check_first(&[(
+        "(template T :extends Window)",
+        ErrorKind::InvalidTypeName {
+            name: "Window".to_string(),
+        },
+    )]);
+}
+
+#[test]
+fn a_nested_template_is_a_separate_document() {
+    let source = "(Gtk.ListView :id label
+        :factory (Gtk.BuilderListItemFactory
+                   (template Gtk.ListItem (Gtk.Label :id label))))";
+    let model = model(source);
+    assert_eq!(model.template, None);
+    let crate::model::Value::Object(factory) = &model.objects[0].body.properties[0].value else {
+        panic!("not an object")
+    };
+    assert_eq!(factory.body.templates[0].name.name, "Gtk.ListItem");
+
+    let inner_used_outside = "(Gtk.Box
+        (Gtk.Thing (template T (Gtk.Label :id inner)))
+        (Gtk.Label :label (bind inner.text)))";
+    let outer_used_inside = "(Gtk.Box :id inner
+        (Gtk.Thing (template T (Gtk.Label :label (bind inner.text)))))";
+    for source in [inner_used_outside, outer_used_inside] {
+        let expected = ErrorKind::UnknownId {
+            name: "inner".to_string(),
+            suggestion: None,
+        };
+        assert_eq!(error(source).kind, expected, "{source}");
+    }
+}
+
+#[test]
+fn only_one_template_at_the_top_level() {
+    let error = error("(template A :extends Gtk.Box)\n(template B :extends Gtk.Box)");
+    let ErrorKind::MultipleTemplates { first } = error.kind else {
+        panic!("{error:?}")
+    };
+    assert_eq!((first.start.line, error.span.start.line), (1, 2));
+}
+
+// --- Tags ------------------------------------------------------------------
+
+#[test]
+fn a_tag_mirrors_an_xml_element() {
+    let content = "\"s\" 1 1.5 true sym (_ \"Hi\") (tag inner \"deep\" :name n)";
+    let source = format!("(Gtk.Box (tag marks) (tag x :object nobody {content}))");
+    let printed = printed(&object(&source).body.tags, |tag| tag.to_edn());
+    assert_eq!(
+        printed[0],
+        "{:kind :tag, :name \"marks\", :attributes [], :content []}"
+    );
+    insta::assert_snapshot!(printed[1]);
+}
+
+#[test]
+fn attributes_and_content_may_come_in_any_order() {
+    let tag = |source| printed(&object(source).body.tags, |tag| tag.to_edn());
+    let expected = tag("(Gtk.Box (tag setter :object a :property p value))");
+    for source in [
+        "(Gtk.Box (tag setter value :object a :property p))",
+        "(Gtk.Box (tag setter :object a value :property p))",
+    ] {
+        assert_eq!(tag(source), expected);
+    }
+}
+
+#[test]
+fn invalid_tag_names() {
+    for name in ["a/b", "a.b", "1a", "app/x", "a:b"] {
+        let error = error(&format!("(Gtk.Box (tag {name}))"));
+        let name = name.to_string();
+        assert_eq!(error.kind, ErrorKind::InvalidTagName { name });
+    }
+}
+
+#[test]
+fn attribute_values_must_be_simple() {
+    for (value, found) in [
+        ("[1]", Found::Vector),
+        ("(Gtk.Label)", Found::List),
+        ("(_ \"x\")", Found::List),
+        ("nil", Found::Nil),
+    ] {
+        let expected = ErrorKind::WrongValueType {
+            keyword: "a".to_string(),
+            expected: Expected::Scalar,
+            found,
+        };
+        assert_eq!(
+            error(&format!("(Gtk.Box (tag x :a {value}))")).kind,
+            expected
+        );
+    }
+}
+
+// --- Structure errors ------------------------------------------------------
+
+#[test]
+fn unexpected_forms() {
+    for (source, found, place) in [
+        ("42", Found::Integer, Place::TopLevel),
+        ("\"text\"", Found::String, Place::TopLevel),
+        ("[a]", Found::Vector, Place::TopLevel),
+        ("{:a 1}", Found::Map, Place::TopLevel),
+        (":keyword", Found::Keyword, Place::TopLevel),
+        ("sym", Found::Symbol, Place::TopLevel),
+        ("(:top (Gtk.Box))", Found::Relation, Place::TopLevel),
+        ("(Gtk.Box \"text\")", Found::String, Place::Object),
+        ("(Gtk.Box 1)", Found::Integer, Place::Object),
+        ("(Gtk.Box (:top \"x\"))", Found::String, Place::Relation),
+        ("(Gtk.Box (:top ()))", Found::List, Place::Relation),
+        ("(Gtk.Box (tag x [a]))", Found::Vector, Place::Tag),
+        ("(Gtk.Box (tag x (Gtk.Label)))", Found::List, Place::Tag),
+        ("(Gtk.Box (tag x nil))", Found::Nil, Place::Tag),
+        ("(Gtk.Box :b [:c])", Found::Keyword, Place::Value),
+        ("(Gtk.Box :b (:c))", Found::Relation, Place::Value),
+        ("(Gtk.Box (on a f 1))", Found::Integer, Place::Options),
+        ("(Gtk.Box (margins 12))", Found::Integer, Place::Options),
+    ] {
+        let expected = ErrorKind::UnexpectedForm { found, place };
+        assert_eq!(error(source).kind, expected, "{source}");
+    }
+}
+
+#[test]
+fn invalid_lists() {
+    let head = |found| ErrorKind::InvalidListHead { found };
+    check_first(&[
+        ("()", ErrorKind::EmptyList),
+        ("(Gtk.Box ())", ErrorKind::EmptyList),
+        ("(Gtk.Box :a ())", ErrorKind::EmptyList),
+        ("(\"a\")", head(Found::String)),
+        ("(1 2)", head(Found::Integer)),
+        ("(Gtk.Box ([]))", head(Found::Vector)),
+    ]);
+}
+
+#[test]
+fn forms_in_the_wrong_place() {
+    for (source, form) in [
+        ("(using Gtk 4.0)\n(Gtk.Box (using Adw 1))", Form::Using),
+        ("(on clicked f)", Form::On),
+        ("(Gtk.Box :a (on clicked f))", Form::On),
+        ("(Gtk.Box (:top (on clicked f)))", Form::On),
+        ("(Gtk.Box (tag x (on clicked f)))", Form::On),
+        ("(tag x)", Form::Tag),
+        ("(Gtk.Box :a (tag x))", Form::Tag),
+        ("(Gtk.Box (:top (tag x)))", Form::Tag),
+        ("(_ \"x\")", Form::Translate),
+        ("(Gtk.Box (_ \"x\"))", Form::Translate),
+        ("(bind a.b)", Form::Bind),
+        ("(Gtk.Box (bind a.b))", Form::Bind),
+        ("(Gtk.Box (tag x (bind a.b)))", Form::Bind),
+        ("(Gtk.Box :a (template T))", Form::Template),
+        ("(margins :all 1)", Form::Margins),
+        ("(Gtk.Box :a (margins :all 1))", Form::Margins),
+        ("(Gtk.Box (:top (margins :all 1)))", Form::Margins),
+        ("(styles [\"a\"])", Form::Styles),
+        ("(Gtk.Box (tag x (styles [\"a\"])))", Form::Styles),
+        ("(setters {a.b c})", Form::Setters),
+        ("(Gtk.Box :a (setters {a.b c}))", Form::Setters),
+        ("(Gtk.Box (menu m))", Form::Menu),
+        ("(Gtk.Box :a (menu m))", Form::Menu),
+        ("(Gtk.Box (:top (menu m)))", Form::Menu),
+        ("(Gtk.Box (tag x (menu m)))", Form::Menu),
+    ] {
+        let expected = ErrorKind::MisplacedForm(form);
+        assert_eq!(error(source).kind, expected, "{source}");
+    }
+}
+
+#[test]
+fn malformed_forms() {
+    for (source, form) in [
+        ("(Gtk.Box (on clicked))", Form::On),
+        ("(Gtk.Box (on \"x\" f))", Form::On),
+        ("(Gtk.Box (on clicked \"f\"))", Form::On),
+        ("(Gtk.Box (tag))", Form::Tag),
+        ("(Gtk.Box (tag \"x\"))", Form::Tag),
+        ("(Gtk.Box (tag :a 1))", Form::Tag),
+        ("(Gtk.Box :b (bind x))", Form::Bind),
+        ("(Gtk.Box :b (bind x.))", Form::Bind),
+        ("(Gtk.Box :b (bind .x))", Form::Bind),
+        ("(Gtk.Box :b (bind a.b c.d))", Form::Bind),
+        ("(Gtk.Box :b (bind \"a.b\"))", Form::Bind),
+        ("(Gtk.Box :b (_ 1))", Form::Translate),
+        ("(Gtk.Box :b (_))", Form::Translate),
+        ("(template)", Form::Template),
+        ("(template \"T\")", Form::Template),
+        ("(menu)", Form::Menu),
+        ("(menu \"m\")", Form::Menu),
+        ("(menu :m)", Form::Menu),
+        ("(menu 1)", Form::Menu),
+        ("(Gtk.Box (margins))", Form::Margins),
+        ("(Gtk.Label (styles))", Form::Styles),
+        ("(Gtk.Label (styles []))", Form::Styles),
+        ("(Gtk.Label (styles \"a\"))", Form::Styles),
+        ("(Gtk.Label (styles [\"a\"] [\"b\"]))", Form::Styles),
+        ("(Gtk.Box (setters))", Form::Setters),
+        ("(Gtk.Box (setters {}))", Form::Setters),
+        ("(Gtk.Box (setters [a b]))", Form::Setters),
+        ("(Gtk.Box (setters {a.b c} {d.e f}))", Form::Setters),
+        ("(Gtk.Box (setters {box vertical}))", Form::Setters),
+        ("(Gtk.Box (setters {a.b.c 1}))", Form::Setters),
+        ("(Gtk.Box (setters {\"a.b\" 1}))", Form::Setters),
+        ("(Gtk.Box (setters {:a 1}))", Form::Setters),
+    ] {
+        let expected = ErrorKind::MalformedForm(form);
+        assert_eq!(error(source).kind, expected, "{source}");
+    }
+}
+
+#[test]
+fn a_keyword_without_a_value() {
+    for (source, keyword) in [
+        ("(Gtk.Box :spacing)", "spacing"),
+        ("(Gtk.Box :b :c 1)", "b"),
+        ("(Gtk.Box (tag x :b))", "b"),
+        ("(Gtk.Box :id)", "id"),
+        ("(Gtk.Box :id :b 1)", "id"),
+        ("(Gtk.Box (margins :all))", "all"),
+        ("(menu m (section :label))", "label"),
+        ("(menu m (submenu :label :icon \"x\"))", "label"),
+    ] {
+        let keyword = keyword.to_string();
+        let expected = ErrorKind::MissingValue { keyword };
+        assert_eq!(error(source).kind, expected, "{source}");
+    }
+}
+
+#[test]
+fn values_of_the_wrong_type() {
+    for (source, keyword, expected, found) in [
+        (
+            "(Gtk.Label :id \"x\")",
+            "id",
+            Expected::Symbol,
+            Found::String,
+        ),
+        (
+            "(template T :extends \"Gtk.Box\")",
+            "extends",
+            Expected::Symbol,
+            Found::String,
+        ),
+        (
+            "(Gtk.Button (on clicked f :after 1))",
+            "after",
+            Expected::Boolean,
+            Found::Integer,
+        ),
+        (
+            "(Gtk.Label :label (_ \"x\" :context 1))",
+            "context",
+            Expected::String,
+            Found::Integer,
+        ),
+        (
+            "(Gtk.Box (margins :all \"12\"))",
+            "all",
+            Expected::Integer,
+            Found::String,
+        ),
+        (
+            "(Gtk.Box (margins :all 1.5))",
+            "all",
+            Expected::Integer,
+            Found::Float,
+        ),
+    ] {
+        let expected = ErrorKind::WrongValueType {
+            keyword: keyword.to_string(),
+            expected,
+            found,
+        };
+        assert_eq!(error(source).kind, expected, "{source}");
+    }
+}
+
+#[test]
+fn unknown_options() {
+    for (source, form, option, allowed, suggestion) in [
+        (
+            "(Gtk.Button (on clicked f :afte true))",
+            Form::On,
+            "afte",
+            vec!["after", "object", "swapped"],
+            Some("after"),
+        ),
+        (
+            "(Gtk.Label :label (_ \"x\" :contex \"m\"))",
+            Form::Translate,
+            "contex",
+            vec!["comments", "context"],
+            Some("context"),
+        ),
+        (
+            "(Gtk.Box (margins :tp 1))",
+            Form::Margins,
+            "tp",
+            vec!["all", "block", "bottom", "end", "inline", "start", "top"],
+            Some("top"),
+        ),
+    ] {
+        let expected = ErrorKind::UnknownOption {
+            form,
+            option: option.to_string(),
+            allowed,
+            suggestion,
+        };
+        assert_eq!(error(source).kind, expected, "{source}");
+    }
+}
+
+#[test]
+fn maps_are_not_supported_yet() {
+    for source in [
+        "(Gtk.Box :b {:c 1})",
+        "(Gtk.Box {:c 1})",
+        "(Gtk.Box :b [{:c 1}])",
+        "(Gtk.Box (tag x {:a 1}))",
+    ] {
+        assert_eq!(error(source).kind, ErrorKind::MapNotSupported, "{source}");
+    }
+}
+
+// --- Duplicates and ids ----------------------------------------------------
+
+#[test]
+fn the_same_id_twice() {
+    for source in [
+        "(Gtk.Label :id a)\n(Gtk.Label :id a)",
+        "(menu a)\n(Gtk.Box :id a)",
+        "(menu a)\n(menu a)",
+    ] {
+        let error = error(source);
+        let ErrorKind::DuplicateId { id, first } = error.kind else {
+            panic!("{error:?}")
+        };
+        assert_eq!(id, "a");
+        assert_eq!((first.start.line, error.span.start.line), (1, 2));
+    }
+}
+
+#[test]
+fn template_cannot_be_an_id() {
+    let error = error("(Gtk.Box (Gtk.Label :id template))");
+    assert_eq!(error.kind, ErrorKind::ReservedId);
+    assert_eq!(location(error.span), [1, 25, 1, 33]);
+    assert_eq!(codes("(menu template)"), ["reserved-id"]);
+    model("(Gtk.Label :id my-template)");
+}
+
+#[test]
+fn the_same_property_twice() {
+    for (source, name, from, first_from) in [
+        ("(Gtk.Box :spacing 1\n :spacing 2)", "spacing", None, None),
+        ("(Gtk.Label :id a\n :id b)", "id", None, None),
+        (
+            "(Gtk.Box :margin-top 4\n (margins :all 12))",
+            "margin-top",
+            Some(Form::Margins),
+            None,
+        ),
+        (
+            "(Gtk.Box (margins :all 12)\n :margin-top 4)",
+            "margin-top",
+            None,
+            Some(Form::Margins),
+        ),
+        (
+            "(Gtk.Box (margins :top 1)\n (margins :all 2))",
+            "margin-top",
+            Some(Form::Margins),
+            Some(Form::Margins),
+        ),
+    ] {
+        let error = error(source);
+        let ErrorKind::DuplicateProperty { first, .. } = error.kind else {
+            panic!("{source}: {error:?}")
+        };
+        let expected = ErrorKind::DuplicateProperty {
+            name: name.to_string(),
+            first,
+            from,
+            first_from,
+        };
+        assert_eq!(error.kind, expected, "{source}");
+        assert_eq!((first.start.line, error.span.start.line), (1, 2));
+    }
+}
+
+#[test]
+fn the_same_attribute_or_option_twice() {
+    for (source, expected_owner) in [
+        ("(Gtk.Box (tag x :a 1 :a 2))", AttributeOwner::Tag),
+        ("(menu m {:a 1 :a 2})", AttributeOwner::MenuItem),
+        ("(menu m (section :a 1 :a 2))", AttributeOwner::Section),
+        ("(menu m (submenu :a 1 :a 2))", AttributeOwner::Submenu),
+    ] {
+        let error = error(source);
+        let ErrorKind::DuplicateAttribute { name, owner, first } = error.kind else {
+            panic!("{source}: {error:?}")
+        };
+        assert_eq!((name.as_str(), owner), ("a", expected_owner));
+        assert!(first.start.offset < error.span.start.offset);
+    }
+    for (source, expected_form, expected_name) in [
+        ("(Gtk.Box (margins :all 1 :all 2))", Form::Margins, ":all"),
+        ("(Gtk.Box (setters {b.a 1 b.a 2}))", Form::Setters, "b.a"),
+    ] {
+        let error = error(source);
+        let ErrorKind::DuplicateOption { form, name, first } = error.kind else {
+            panic!("{source}: {error:?}")
+        };
+        assert_eq!((form, name.as_str()), (expected_form, expected_name));
+        assert!(first.start.offset < error.span.start.offset);
+    }
+}
+
+#[test]
+fn unknown_ids() {
+    for (source, name, suggestion) in [
+        (
+            "(Gtk.Label :label (bind layuot.text))\n(Gtk.Box :id layout)",
+            "layuot",
+            Some("layout"),
+        ),
+        ("(Gtk.Box (on a f :object nobody))", "nobody", None),
+        ("(Gtk.Label :label (bind template.x))", "template", None),
+        (
+            "(template T (Gtk.L :label (bind templat.x)))",
+            "templat",
+            Some("template"),
+        ),
+        (
+            "(Gtk.Box :id box)\n(Adw.Breakpoint (setters {bax.a 1}))",
+            "bax",
+            Some("box"),
+        ),
+    ] {
+        let expected = ErrorKind::UnknownId {
+            name: name.to_string(),
+            suggestion: suggestion.map(str::to_string),
+        };
+        assert_eq!(error(source).kind, expected, "{source}");
+    }
+}
+
+#[test]
+fn an_id_may_be_used_before_it_is_defined() {
+    model("(Gtk.Box (Gtk.Label :label (bind later.text)) (Gtk.Entry :id later))");
+    model("(Adw.Breakpoint (setters {later.x 1}))\n(Gtk.Box :id later)");
+}
+
+// --- Shorthand -------------------------------------------------------------
+
+#[test]
+fn margins() {
+    for (options, expected) in [
+        (":all 12", [Some(12), Some(12), Some(12), Some(12)]),
+        (":inline 8 :block 4", [Some(4), Some(4), Some(8), Some(8)]),
+        (":end 4 :top 1", [Some(1), None, None, Some(4)]),
+        (
+            ":top 1 :bottom 2 :start 3 :end 4",
+            [Some(1), Some(2), Some(3), Some(4)],
+        ),
+        // the more specific option wins, whatever the order
+        (":all 12 :top 24", [Some(24), Some(12), Some(12), Some(12)]),
+        (":top 24 :all 12", [Some(24), Some(12), Some(12), Some(12)]),
+        (
+            ":all 1 :inline 2 :start 3",
+            [Some(1), Some(1), Some(3), Some(2)],
+        ),
+    ] {
+        let object = object(&format!("(Gtk.Box (margins {options}))"));
+        let names = ["margin-top", "margin-bottom", "margin-start", "margin-end"];
+        let expected: Vec<String> = names
+            .iter()
+            .zip(expected)
+            .filter_map(|(name, value)| {
+                Some(format!("{name} {{:kind :integer, :value {}}}", value?))
+            })
+            .collect();
+        assert_eq!(properties(&object.body), expected, "{options}");
+    }
+}
+
+#[test]
+fn margins_sit_among_the_other_properties() {
+    let object = object("(Gtk.Box :a 3 (margins :top 1) (Gtk.Label) :b true)");
+    assert_eq!(property_names(&object.body), ["a", "margin-top", "b"]);
+    let template = template("(template T :extends Gtk.Box (margins :all 1))");
+    assert_eq!(template.body.properties.len(), 4);
+}
+
+#[test]
+fn a_margin_points_at_the_option_that_set_it() {
+    let object = object("(Gtk.Box (margins :all 12 :top 24))");
+    let [top, bottom, ..] = &object.body.properties[..] else {
+        panic!("no margins")
+    };
+    assert_eq!(location(top.span), [1, 27, 1, 34]);
+    assert_eq!(location(bottom.span), [1, 19, 1, 26]);
+    assert_eq!(top.from, Some(Form::Margins));
+}
+
+#[test]
+fn styles_become_a_style_tag() {
+    let label = object("(Gtk.Label :css-classes [\"a\"] (styles [\"pill\" \"b\"]))");
+    assert_eq!(property_names(&label.body), ["css-classes"]);
+    insta::assert_snapshot!(label.body.tags[0].to_edn().to_string());
+
+    let errors = errors("(Gtk.Label (styles [\"a\" b 1]))");
+    let kinds: Vec<_> = errors.iter().map(|e| e.kind.clone()).collect();
+    let place = Place::Styles;
+    let expected =
+        [Found::Symbol, Found::Integer].map(|found| ErrorKind::UnexpectedForm { found, place });
+    assert_eq!(kinds, expected);
+}
+
+#[test]
+fn setters_become_setter_tags() {
+    let source = "(Gtk.Box :id a)
+        (Adw.Breakpoint
+          (tag condition \"max-width: 500sp\")
+          (setters {a.b \"s\" a.c 1 a.d 1.5 a.e true a.f sym a.g (_ \"Hi\")}))";
+    let breakpoint = &model(source).objects[1];
+    let printed = printed(&breakpoint.body.tags, |tag| tag.to_edn());
+    insta::assert_snapshot!(printed.join("\n"));
+}
+
+#[test]
+fn setters_errors() {
+    check_first(&[(
+        "(Gtk.Box (setters {box.child [x]}))",
+        ErrorKind::UnexpectedForm {
+            found: Found::Vector,
+            place: Place::Setters,
+        },
+    )]);
+    // an unknown object is reported at the key the user wrote
+    let error = error("(Gtk.Box (setters {bax.orientation vertical}))");
+    assert_eq!(location(error.span), [1, 20, 1, 35]);
+    assert_eq!(codes("(Gtk.Box (setters {a.b (_ 1)}))"), ["malformed-form"]);
+}
+
+// --- Menus -----------------------------------------------------------------
+
+#[test]
+fn a_menu() {
+    let source = "(menu primary-menu
+        (section
+          {:label (_ \"Preferences\" :context \"c\") :action \"app.preferences\"}
+          {:n 1 :f 1.5 :b true :s sym})
+        (submenu :label (_ \"Sort\") :icon \"view-sort\"
+          {:label \"By Name\"}
+          (section {:label \"Nested\"}))
+        {:label \"Direct\"})
+      (menu empty)";
+    let model = model(source);
+    let printed = printed(&model.menus, |menu| menu.to_edn());
+    insta::assert_snapshot!(printed.join("\n"));
+}
+
+#[test]
+fn menu_spans() {
+    let model = model("(menu m\n  (section\n    {:label \"x\"}))");
+    let menu = &model.menus[0];
+    let MenuChild::Section(section) = &menu.children[0] else {
+        panic!("not a section")
+    };
+    let MenuChild::Item(item) = &section.children[0] else {
+        panic!("not an item")
+    };
+    assert_eq!(location(menu.span), [1, 1, 3, 19]);
+    assert_eq!(location(section.span), [2, 3, 3, 18]);
+    assert_eq!(location(item.span), [3, 5, 3, 17]);
+}
+
+#[test]
+fn unexpected_things_in_a_menu() {
+    for source in [
+        "(menu m \"x\")",
+        "(menu m 1)",
+        "(menu m [a])",
+        "(menu m sym)",
+        "(menu m (item {:label \"x\"}))",
+        "(menu m (Gtk.Box))",
+        "(menu m (section \"x\"))",
+        "(menu m (section (Gtk.Box)))",
+        // a menu has no attributes; the pair is reported once
+        "(menu m :label \"x\" {:label \"y\"})",
+    ] {
+        let error = error(source);
+        let ErrorKind::UnexpectedForm { place, .. } = error.kind else {
+            panic!("{source}: {error:?}")
+        };
+        assert_eq!(place, Place::Menu, "{source}");
+    }
+    assert_eq!(codes("(menu m (section {}))"), ["empty-menu-item"]);
+}
+
+#[test]
+fn menu_item_keys_and_values() {
+    check_first(&[(
+        "(menu m {\"label\" \"x\"})",
+        ErrorKind::UnexpectedForm {
+            found: Found::String,
+            place: Place::MenuItem,
+        },
+    )]);
+    for (value, found) in [
+        ("[a]", Found::Vector),
+        ("{:a 1}", Found::Map),
+        ("nil", Found::Nil),
+        (":a", Found::Keyword),
+        ("(Gtk.Box)", Found::List),
+    ] {
+        let expected = ErrorKind::WrongValueType {
+            keyword: "label".to_string(),
+            expected: Expected::MenuValue,
+            found,
+        };
+        let source = format!("(menu m {{:label {value}}})");
+        assert_eq!(error(&source).kind, expected, "{source}");
+    }
+}
+
+// --- Reporting -------------------------------------------------------------
+
+#[test]
+fn all_errors_are_collected_in_source_order() {
+    assert_eq!(
+        codes("(Gtk.Box :b)\n(Gtk.Box :d 1 :d 2)\n42"),
+        ["missing-value", "duplicate-property", "unexpected-form"]
+    );
+    let lines: Vec<usize> = errors("(Gtk.Box (:top 1))\n(Gtk.Box :c)\n(Gtk.Box \"x\")")
+        .iter()
+        .map(|error| error.span.start.line)
+        .collect();
+    assert_eq!(lines, [1, 2, 3]);
+}
+
+#[test]
+fn reference_errors_wait_until_the_structure_is_clean() {
+    let unknown = "(Gtk.Label :label (bind nobody.x))";
+    assert_eq!(codes(unknown), ["unknown-id"]);
+    assert_eq!(
+        codes(&format!("{unknown}\n(Gtk.Box :d)")),
+        ["missing-value"]
+    );
+}

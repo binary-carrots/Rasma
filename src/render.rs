@@ -1,0 +1,555 @@
+//! Turns errors and the source text into messages for people to read.
+
+use crate::ast::Span;
+use crate::error::{
+    Error, ErrorKind, Expected, FloatProblem, Form, Found, KeywordProblem, Place, Unsupported,
+};
+
+const WIDTH: usize = 80;
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RenderOptions<'a> {
+    /// A name to show in each header.
+    pub file: Option<&'a str>,
+    /// Show at most this many errors. `None` shows all.
+    pub max: Option<usize>,
+    /// Extra text for the line that says how many were not shown.
+    pub more: Option<&'a str>,
+}
+
+/// Renders `errors`, one after the other. `source` is the text they are about.
+pub fn render_errors(errors: &[Error], source: &str, options: &RenderOptions) -> String {
+    let shown = options.max.unwrap_or(errors.len()).min(errors.len());
+    let hidden = errors.len() - shown;
+    let mut parts: Vec<String> = errors[..shown]
+        .iter()
+        .map(|error| render_error(error, source, options.file))
+        .collect();
+    if hidden > 0 {
+        let more = options.more.map(|m| format!(" {m}")).unwrap_or_default();
+        parts.push(format!(
+            "... and {} not shown.{more}",
+            plural(hidden, "more error")
+        ));
+    }
+    parts.join("\n\n")
+}
+
+pub fn render_error(error: &Error, source: &str, file: Option<&str>) -> String {
+    let lines = source_lines(source);
+    let message = describe(error);
+    let mut parts = vec![header(&message.title, file)];
+    parts.extend(message.parts.into_iter().map(|part| match part {
+        Part::Text(text) => text,
+        Part::Excerpt(span) => excerpt(&lines, span),
+    }));
+    parts.join("\n\n")
+}
+
+pub fn plural(count: usize, noun: &str) -> String {
+    let ending = if count == 1 { "" } else { "s" };
+    format!("{count} {noun}{ending}")
+}
+
+/// Splits on the same line breaks the reader counts: `\n`, `\r\n` and `\r`.
+fn source_lines(source: &str) -> Vec<&str> {
+    source
+        .split('\n')
+        .flat_map(|line| line.strip_suffix('\r').unwrap_or(line).split('\r'))
+        .collect()
+}
+
+fn header(title: &str, file: Option<&str>) -> String {
+    let left = format!("-- {title} ");
+    let right = file.map(|file| format!(" {file}")).unwrap_or_default();
+    let used = left.chars().count() + right.chars().count();
+    let dashes = "-".repeat(WIDTH.saturating_sub(used).max(3));
+    format!("{left}{dashes}{right}")
+}
+
+/// Shows the source line a span starts on, with carets under the span. A span
+/// that continues on later lines is underlined to the end of its first line.
+/// Tabs are copied into the padding, so that the carets stay under the right
+/// characters.
+fn excerpt(lines: &[&str], span: Span) -> String {
+    let Span { start, end } = span;
+    let line = lines.get(start.line - 1).copied().unwrap_or_default();
+    let end_column = if end.line == start.line {
+        end.column
+    } else {
+        line.chars().count() + 1
+    };
+    let padding: String = line
+        .chars()
+        .take(start.column - 1)
+        .map(|c| if c == '\t' { '\t' } else { ' ' })
+        .collect();
+    let carets = "^".repeat(end_column.saturating_sub(start.column).max(1));
+    let gutter = format!("{}| ", start.line);
+    let blank_gutter = " ".repeat(gutter.len());
+    format!("{gutter}{line}\n{blank_gutter}{padding}{carets}")
+}
+
+struct Message {
+    title: String,
+    parts: Vec<Part>,
+}
+
+enum Part {
+    Text(String),
+    Excerpt(Span),
+}
+
+impl Message {
+    fn new(title: impl Into<String>) -> Message {
+        Message {
+            title: title.into(),
+            parts: Vec::new(),
+        }
+    }
+
+    fn text(mut self, text: impl Into<String>) -> Message {
+        self.parts.push(Part::Text(text.into()));
+        self
+    }
+
+    fn excerpt(mut self, span: Span) -> Message {
+        self.parts.push(Part::Excerpt(span));
+        self
+    }
+
+    fn did_you_mean(self, suggestion: Option<String>) -> Message {
+        match suggestion {
+            Some(suggestion) => self.text(format!("Did you mean `{suggestion}`?")),
+            None => self,
+        }
+    }
+}
+
+fn describe(error: &Error) -> Message {
+    let span = error.span;
+    match &error.kind {
+        ErrorKind::InvalidKeyword(problem) => invalid_keyword(*problem, span),
+        ErrorKind::IntegerOutOfRange => Message::new("INTEGER OUT OF RANGE")
+            .text("This number is too large for me to represent:")
+            .excerpt(span)
+            .text(format!(
+                "Integers must fit in 64 bits, so they go from {} to {}.",
+                i64::MIN,
+                i64::MAX
+            )),
+        ErrorKind::FloatOutOfRange(FloatProblem::TooSmall) => Message::new("FLOAT OUT OF RANGE")
+            .text("This number is so close to zero that it would silently become 0.0:")
+            .excerpt(span)
+            .text("If you meant zero, write `0.0`."),
+        ErrorKind::FloatOutOfRange(FloatProblem::TooLarge) => Message::new("FLOAT OUT OF RANGE")
+            .text("This number is too large for me to represent as a float:")
+            .excerpt(span)
+            .text("Floats go up to about 1.8e308."),
+        ErrorKind::UnclosedString => Message::new("UNCLOSED STRING")
+            .text("I found the start of a string, but I never found the end:")
+            .excerpt(span)
+            .text(
+                "A string must end with a `\"` on the same line. \
+                 To put a line break inside a string, write `\\n`.",
+            ),
+        ErrorKind::InvalidEscape { character } => Message::new("INVALID ESCAPE")
+            .text(format!("I do not know the escape `\\{character}`:"))
+            .excerpt(span)
+            .text(
+                "These are the escapes I understand: `\\\"`, `\\\\`, `\\n` and `\\t`. \
+                 To write a backslash, use `\\\\`.",
+            ),
+        ErrorKind::UnclosedCollection(collection) => {
+            let name = collection.name();
+            let opener = collection.opener();
+            let closer = collection.closer();
+            Message::new(format!("UNCLOSED {}", name.to_uppercase()))
+                .text(format!(
+                    "I found the start of a {name}, but I never found the closing `{closer}`:"
+                ))
+                .excerpt(span)
+                .text(format!(
+                    "Every `{opener}` needs a matching `{closer}` after it. \
+                     Check where this {name} should end."
+                ))
+        }
+        ErrorKind::UnexpectedCloser { character } => Message::new("UNEXPECTED CLOSING BRACKET")
+            .text(format!(
+                "I found a `{character}` that does not close anything:"
+            ))
+            .excerpt(span)
+            .text(format!(
+                "Every closing bracket needs a matching opening bracket before it. \
+                 Maybe there is one `{character}` too many?"
+            )),
+        ErrorKind::MismatchedCloser {
+            collection,
+            opener,
+            found,
+        } => {
+            let closer = collection.closer();
+            Message::new("MISMATCHED BRACKET")
+                .text(format!(
+                    "I was reading a {} that starts here:",
+                    collection.name()
+                ))
+                .excerpt(*opener)
+                .text(format!(
+                    "I expected it to end with `{closer}`, but I found `{found}`:"
+                ))
+                .excerpt(span)
+                .text(format!(
+                    "A `{}` must be closed by `{closer}`.",
+                    collection.opener()
+                ))
+        }
+        ErrorKind::OddMap { count } => Message::new("INCOMPLETE MAP")
+            .text(format!(
+                "A map needs a value for every key, but this map has {}:",
+                plural(*count, "form")
+            ))
+            .excerpt(span)
+            .text(
+                "Keys and values come in pairs, like `{:a 1 :b 2}`. \
+                 Is a value missing, or is there an extra key?",
+            ),
+        ErrorKind::UnsupportedSyntax(unsupported) => Message::new("UNSUPPORTED SYNTAX")
+            .text(format!(
+                "I found a `{}`, which Rasma does not support:",
+                unsupported.character()
+            ))
+            .excerpt(span)
+            .text(match unsupported {
+                Unsupported::Hash => "Rasma has no sets, tagged literals or `#_` discards.",
+                Unsupported::Backslash => "Rasma has no character literals. Use a string instead.",
+                Unsupported::Caret => "Rasma has no metadata.",
+            }),
+
+        ErrorKind::MalformedForm(form) => malformed(form.name(), form.usage(), span),
+        ErrorKind::EmptyMenuItem => {
+            malformed("menu item", "{:label \"Open\" :action \"app.open\"}", span)
+        }
+        ErrorKind::MisplacedForm(form) => Message::new("MISPLACED FORM")
+            .text(format!(
+                "I found a `{}` form where it is not allowed:",
+                form.name()
+            ))
+            .excerpt(span)
+            .text(format!(
+                "A `{}` form can only be used {}",
+                form.name(),
+                allowed_place(*form)
+            )),
+        ErrorKind::UnexpectedForm { found, place } => {
+            let (place, hint) = describe_place(*place);
+            Message::new("UNEXPECTED FORM")
+                .text(format!("I did not expect {} {place}:", phrase(*found)))
+                .excerpt(span)
+                .text(hint)
+        }
+        ErrorKind::EmptyList => invalid_list("I found an empty list:".to_string(), span),
+        ErrorKind::InvalidListHead { found } => invalid_list(
+            format!("I found a list that starts with {}:", phrase(*found)),
+            span,
+        ),
+        ErrorKind::MissingValue { keyword } => Message::new("MISSING VALUE")
+            .text(format!("The keyword `:{keyword}` has no value after it:"))
+            .excerpt(span)
+            .text(format!(
+                "Every keyword needs exactly one value, like `:{keyword} 12`."
+            )),
+        ErrorKind::WrongValueType {
+            keyword,
+            expected,
+            found,
+        } => Message::new("WRONG KIND OF VALUE")
+            .text(format!(
+                "`:{keyword}` needs {}, but I found {}:",
+                expected_phrase(*expected),
+                phrase(*found)
+            ))
+            .excerpt(span),
+        ErrorKind::UnknownOption {
+            form,
+            option,
+            allowed,
+            suggestion,
+        } => {
+            let allowed: Vec<String> = allowed.iter().map(|name| format!("`:{name}`")).collect();
+            Message::new("UNKNOWN OPTION")
+                .text(format!(
+                    "The `{}` form has no option called `:{option}`:",
+                    form.name()
+                ))
+                .excerpt(span)
+                .text(format!(
+                    "The options it understands are {}.",
+                    join_and(&allowed)
+                ))
+                .did_you_mean(suggestion.map(|name| format!(":{name}")))
+        }
+        ErrorKind::MapNotSupported => Message::new("MAPS ARE NOT USED YET")
+            .text("I found a map, but nothing in Rasma uses maps yet:")
+            .excerpt(span),
+        ErrorKind::DuplicateId { id, first } => Message::new("DUPLICATE ID")
+            .text(format!(
+                "Two objects have the id `{id}`. The first one is here:"
+            ))
+            .excerpt(*first)
+            .text("and the second one is here:")
+            .excerpt(span)
+            .text("Ids must be unique within a file."),
+        ErrorKind::ReservedId => Message::new("RESERVED ID")
+            .text("`template` cannot be used as an id:")
+            .excerpt(span)
+            .text(
+                "In a binding, `template` means the template being defined, \
+                 so no object can be called that. Please pick another id.",
+            ),
+        ErrorKind::DuplicateProperty {
+            name,
+            first,
+            from,
+            first_from,
+        } => {
+            let origin = |form: &Option<Form>| match form {
+                Some(form) => format!(" (it comes from a `{}` form)", form.name()),
+                None => String::new(),
+            };
+            Message::new("DUPLICATE PROPERTY")
+                .text(format!(
+                    "I found `:{name}` twice in the same object. The first one{} is here:",
+                    origin(first_from)
+                ))
+                .excerpt(*first)
+                .text(format!("and the second one{} is here:", origin(from)))
+                .excerpt(span)
+        }
+        ErrorKind::DuplicateOption { form, name, first } => Message::new("DUPLICATE OPTION")
+            .text(format!(
+                "I found `{name}` twice in the same `{}` form. The first one is here:",
+                form.name()
+            ))
+            .excerpt(*first)
+            .text("and the second one is here:")
+            .excerpt(span),
+        ErrorKind::DuplicateAttribute { name, first, owner } => Message::new("DUPLICATE ATTRIBUTE")
+            .text(format!(
+                "I found the attribute `:{name}` twice in the same {}. \
+                     The first one is here:",
+                owner.name()
+            ))
+            .excerpt(*first)
+            .text("and the second one is here:")
+            .excerpt(span),
+        ErrorKind::InvalidTagName { name } => Message::new("INVALID TAG NAME")
+            .text(format!("I do not recognize `{name}` as a tag name:"))
+            .excerpt(span)
+            .text(
+                "A tag name is the name of the XML element, made of letters, digits, \
+                 `-` and `_`, like `(tag condition ...)`.",
+            ),
+        ErrorKind::MultipleTemplates { first } => Message::new("MORE THAN ONE TEMPLATE")
+            .text("I found a second template in this file:")
+            .excerpt(span)
+            .text("The first one is here:")
+            .excerpt(*first)
+            .text(
+                "GTK loads a template by its type, so a file should hold only one. \
+                 Put each template in its own file.",
+            ),
+        ErrorKind::InvalidTypeName { name } => Message::new("UNKNOWN TYPE NAME")
+            .text(format!("I do not recognize the type name `{name}`:"))
+            .excerpt(span)
+            .text(format!(
+                "A type from a library is written `Namespace.Class`, like `Gtk.Box`. \
+                 Your own widget is written `app/Name`, like `app/{name}`."
+            )),
+        ErrorKind::InvalidTemplateName { name } => Message::new("INVALID TEMPLATE NAME")
+            .text(format!("I do not recognize the template name `{name}`:"))
+            .excerpt(span)
+            .text(
+                "A template for your own widget is named plainly, like \
+                 `(template MyWindow ...)`. A template for a library type uses its full \
+                 name, like `(template Gtk.ListItem ...)`.",
+            ),
+        ErrorKind::MissingUsing { library } => Message::new("MISSING USING FORM")
+            .text(format!(
+                "This file uses {library}, but it never says which version:"
+            ))
+            .excerpt(span)
+            .text(format!(
+                "Add `{}` near the top of the file.",
+                Form::Using.usage()
+            )),
+        ErrorKind::UnknownId { name, .. } if name == "template" => Message::new("NO TEMPLATE HERE")
+            .text("I found `template`, but this file has no template:")
+            .excerpt(span)
+            .text(
+                "`template` refers to the template being defined, so it can only be \
+                     used inside a `(template ...)`.",
+            ),
+        ErrorKind::UnknownId { name, suggestion } => Message::new("UNKNOWN ID")
+            .text(format!("I cannot find an object with the id `{name}`:"))
+            .excerpt(span)
+            .text(format!(
+                "An object gets an id with `:id`, like `:id {name}`."
+            ))
+            .did_you_mean(suggestion.clone()),
+    }
+}
+
+fn invalid_keyword(problem: KeywordProblem, span: Span) -> Message {
+    let message = Message::new("INVALID KEYWORD");
+    match problem {
+        KeywordProblem::Empty => message
+            .text("I found a colon with no name after it:")
+            .excerpt(span)
+            .text("A keyword is a colon followed by a name, like `:title`."),
+        KeywordProblem::DoubleColon => message
+            .text("I found a keyword that starts with two colons:")
+            .excerpt(span)
+            .text("A keyword has a single colon, like `:title`."),
+        KeywordProblem::BadStart(character) => message
+            .text(format!(
+                "A keyword name must start with a letter, but this one starts with `{character}`:"
+            ))
+            .excerpt(span)
+            .text(
+                "Keyword names start with a letter and continue with letters, digits, \
+                 `-` and `_`.",
+            ),
+        KeywordProblem::BadCharacter(character) => {
+            let message = message
+                .text(format!(
+                    "I found a character that is not allowed in a keyword: `{character}`"
+                ))
+                .excerpt(span)
+                .text("Keyword names can only contain letters, digits, `-` and `_`.");
+            if character == '.' {
+                message.text("Dots are for type names like `Gtk.Label`, not for keyword names.")
+            } else {
+                message
+            }
+        }
+    }
+}
+
+fn malformed(name: &str, usage: &str, span: Span) -> Message {
+    Message::new(format!("MALFORMED {} FORM", name.to_uppercase()))
+        .text(format!("I could not make sense of this `{name}` form:"))
+        .excerpt(span)
+        .text(format!("It should look like this: `{usage}`"))
+}
+
+fn invalid_list(first: String, span: Span) -> Message {
+    Message::new("INVALID LIST").text(first).excerpt(span).text(
+        "A list has to start with a type name like `Gtk.Label`, a relation like \
+             `:top`, or a form like `on`.",
+    )
+}
+
+fn allowed_place(form: Form) -> &'static str {
+    match form {
+        Form::Using | Form::Menu => "at the top level of a file.",
+        Form::On | Form::Tag | Form::Margins | Form::Setters | Form::Styles => {
+            "directly inside an object or a template."
+        }
+        Form::Translate | Form::Bind => "as the value of a property.",
+        Form::Template => "at the top level of a file, or directly inside an object.",
+    }
+}
+
+fn phrase(found: Found) -> &'static str {
+    match found {
+        Found::String => "a string",
+        Found::Integer => "an integer",
+        Found::Float => "a float",
+        Found::Boolean => "a boolean",
+        Found::Nil => "nil",
+        Found::Symbol => "a symbol",
+        Found::Keyword => "a keyword",
+        Found::List => "a list",
+        Found::Vector => "a vector",
+        Found::Map => "a map",
+        Found::Relation => "a relation",
+    }
+}
+
+fn expected_phrase(expected: Expected) -> &'static str {
+    match expected {
+        Expected::Symbol => "a symbol",
+        Expected::String => "a string",
+        Expected::Boolean => "`true` or `false`",
+        Expected::Integer => "an integer",
+        Expected::Scalar => "a string, a number, `true`, `false` or a symbol",
+        Expected::MenuValue => "a string, a number, `true`, `false`, a symbol or `(_ \"text\")`",
+    }
+}
+
+/// A phrase for the place, and what is expected there.
+fn describe_place(place: Place) -> (&'static str, &'static str) {
+    match place {
+        Place::TopLevel => (
+            "at the top level of a file",
+            "Here I expect declarations like `(using Gtk 4.0)`, a `(template ...)`, or \
+             objects like `(Gtk.Window ...)`.",
+        ),
+        Place::Object => (
+            "inside an object",
+            "Inside an object I expect properties like `:spacing 12`, child objects like \
+             `(Gtk.Label ...)`, relations like `(:top ...)`, and forms like `(on ...)`.",
+        ),
+        Place::Relation => (
+            "inside a relation",
+            "A relation like `(:top ...)` holds child objects such as `(Adw.HeaderBar)`.",
+        ),
+        Place::Value => (
+            "as a value",
+            "A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, \
+             an object like `(Gtk.Label ...)`, `(_ \"text\")` or `(bind template.property)`.",
+        ),
+        Place::Styles => (
+            "inside a `styles` form",
+            "A `styles` form takes one vector of strings, like \
+             `(styles [\"suggested-action\" \"pill\"])`.",
+        ),
+        Place::Setters => (
+            "inside a `setters` form",
+            "Each value in a `setters` map is a string, a number, `true`, `false`, a symbol \
+             or `(_ \"text\")`.",
+        ),
+        Place::Menu => (
+            "inside a `menu` form",
+            "A menu holds sections like `(section ...)`, submenus like `(submenu ...)`, and \
+             items written as maps like `{:label \"Open\" :action \"app.open\"}`.",
+        ),
+        Place::MenuItem => (
+            "as the key of a menu item",
+            "An item is a map of attributes: keywords followed by values, like \
+             `{:label \"Open\" :action \"app.open\"}`.",
+        ),
+        Place::Tag => (
+            "inside a `tag` form",
+            "A `tag` holds attributes like `:object breakpoint_bin`, and content such as a \
+             string, a number, a symbol, `(_ \"text\")` or another `(tag ...)`.",
+        ),
+        Place::Options => (
+            "among the options of a form",
+            "Options are keyword/value pairs, like `:after true`.",
+        ),
+    }
+}
+
+/// Joins `items` as a list in prose: "a", "a and b", "a, b and c".
+fn join_and(items: &[String]) -> String {
+    match items {
+        [] => String::new(),
+        [only] => only.clone(),
+        [first @ .., last] => format!("{} and {last}", first.join(", ")),
+    }
+}
+
+#[cfg(test)]
+mod tests;

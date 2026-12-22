@@ -1,0 +1,227 @@
+use super::*;
+use crate::compiler::compile;
+
+fn errors(source: &str) -> Vec<Error> {
+    match compile(source).model {
+        Ok(_) => panic!("{source:?} has no errors"),
+        Err(errors) => errors,
+    }
+}
+
+fn render(source: &str) -> String {
+    render_error(&errors(source)[0], source, Some("window.rsm"))
+}
+
+/// Adds the `(using Gtk 4.0)` every file needs at the end, so that it does
+/// not change any line or column.
+fn with_gtk(source: &str) -> String {
+    format!("{source}\n(using Gtk 4.0)")
+}
+
+#[test]
+fn a_message_shows_the_source() {
+    assert_eq!(
+        render("(Gtk.Label\n  :label \"Hello\n  :xalign 0)"),
+        r#"-- UNCLOSED STRING -------------------------------------------------- window.rsm
+
+I found the start of a string, but I never found the end:
+
+2|   :label "Hello
+            ^^^^^^
+
+A string must end with a `"` on the same line. To put a line break inside a string, write `\n`."#
+    );
+}
+
+#[test]
+fn a_message_can_show_two_places() {
+    assert_eq!(
+        render("(Gtk.Box\n  :spacing 12]"),
+        "\
+-- MISMATCHED BRACKET ----------------------------------------------- window.rsm
+
+I was reading a list that starts here:
+
+1| (Gtk.Box
+   ^
+
+I expected it to end with `)`, but I found `]`:
+
+2|   :spacing 12]
+                ^
+
+A `(` must be closed by `)`."
+    );
+}
+
+/// The excerpt of the first error: the source line and the carets.
+fn excerpt_of(source: &str) -> [String; 2] {
+    let text = render(source);
+    let mut lines = text
+        .lines()
+        .skip_while(|line| !line.starts_with(|c: char| c.is_ascii_digit()));
+    [lines.next(), lines.next()].map(|line| line.unwrap().to_string())
+}
+
+#[test]
+fn a_span_over_several_lines_is_underlined_on_the_first() {
+    assert_eq!(excerpt_of("{:a 1\n :b}"), ["1| {:a 1", "   ^^^^^"]);
+}
+
+#[test]
+fn tabs_are_kept_in_the_padding() {
+    assert_eq!(excerpt_of("(a\n\t::b)"), ["2| \t::b)", "   \t^^^"]);
+    assert_eq!(excerpt_of("(a\t::b)"), ["1| (a\t::b)", "     \t^^^"]);
+    let far_down = "\n".repeat(9) + "\t::b";
+    assert_eq!(excerpt_of(&far_down), ["10| \t::b", "    \t^^^"]);
+}
+
+#[test]
+fn an_emoji_is_one_column() {
+    assert_eq!(excerpt_of("(a 😀 ::b)"), ["1| (a 😀 ::b)", "        ^^^"]);
+}
+
+#[test]
+fn every_kind_of_line_break() {
+    for source in ["(a\n  ::b)", "(a\r\n  ::b)", "(a\r  ::b)"] {
+        assert_eq!(excerpt_of(source)[0], "2|   ::b)", "{source:?}");
+    }
+    assert_eq!(source_lines("a\nb\r\nc\rd\n"), ["a", "b", "c", "d", ""]);
+    assert_eq!(source_lines("a\r\r\nb"), ["a", "", "b"]);
+}
+
+#[test]
+fn the_header_fills_the_line() {
+    let source = "(a ::b)";
+    let with_file = render(source);
+    let header = with_file.lines().next().unwrap();
+    assert_eq!(header.len(), 80);
+    assert!(header.starts_with("-- INVALID KEYWORD -") && header.ends_with(" window.rsm"));
+
+    let without_file = render_error(&errors(source)[0], source, None);
+    let header = without_file.lines().next().unwrap();
+    assert_eq!(header.len(), 80);
+    assert!(header.ends_with("--"));
+}
+
+#[test]
+fn several_errors() {
+    let source = with_gtk("(Gtk.Box :b)\n(Gtk.Box :d)\n(Gtk.Box :f)");
+    let errors = errors(&source);
+    let render = |max| {
+        let more = Some("Use --max-errors.");
+        let file = Some("x.rsm");
+        render_errors(&errors, &source, &RenderOptions { file, max, more })
+    };
+    let count = |text: &str| text.matches("-- MISSING VALUE").count();
+
+    assert_eq!(count(&render(None)), 3);
+    assert!(!render(None).contains("not shown"));
+    assert_eq!(count(&render(Some(2))), 2);
+    assert!(render(Some(2)).ends_with("... and 1 more error not shown. Use --max-errors."));
+    assert!(render(Some(1)).ends_with("... and 2 more errors not shown. Use --max-errors."));
+}
+
+/// The wording of every message. To accept a change on purpose, run the tests
+/// with `INSTA_UPDATE=always` and look at the diff.
+#[test]
+fn every_message() {
+    let reader_sources = [
+        ":",
+        "::a",
+        ":2a",
+        ":a.b",
+        ":a?",
+        "99999999999999999999",
+        "1e999",
+        "1e-999",
+        "\"abc",
+        "\"a\\qb\"",
+        "(a",
+        "[a",
+        "{:a",
+        ")",
+        "(a]",
+        "{:a}",
+        "#_a",
+        "\\a",
+        "^a",
+    ];
+    let analyzer_sources = [
+        // unexpected forms, one for each place
+        "42",
+        "(Gtk.Box 1)",
+        "(Gtk.Box (:top 1))",
+        "(Gtk.Box :b [:c])",
+        "(Gtk.Box :b (:c))",
+        "(Gtk.Box (tag x [a]))",
+        "(Gtk.Box (styles [a]))",
+        "(Gtk.Box (setters {a.b [x]}))",
+        "(Gtk.Box (margins 12))",
+        "(menu m \"x\")",
+        "(menu m :a 1)",
+        "(menu m {\"a\" 1})",
+        // malformed forms
+        "(using Gtk)",
+        "(template)",
+        "(Gtk.Box (on clicked))",
+        "(Gtk.Box (tag))",
+        "(Gtk.Box :b (_ 1))",
+        "(Gtk.Box :b (bind x))",
+        "(menu)",
+        "(menu m (section {}))",
+        "(Gtk.Box (margins))",
+        "(Gtk.Box (setters))",
+        "(Gtk.Box (styles))",
+        // misplaced forms
+        "(Gtk.Box (using Adw 1))",
+        "(Gtk.Box (menu m))",
+        "(Gtk.Box :a (template T))",
+        "(on clicked f)",
+        "(tag x)",
+        "(margins :all 1)",
+        "(setters {a.b 1})",
+        "(styles [\"a\"])",
+        "(_ \"x\")",
+        "(bind a.b)",
+        // values and options
+        "()",
+        "(\"a\")",
+        "(Gtk.Box :b)",
+        "(Gtk.Box :id \"x\")",
+        "(Gtk.Label :label (_ \"x\" :context 1))",
+        "(Gtk.Button (on clicked f :after 1))",
+        "(Gtk.Box (margins :all \"x\"))",
+        "(Gtk.Box (tag x :a [1]))",
+        "(menu m {:a [x]})",
+        "(Gtk.Button\n  (on clicked f :afte true))",
+        "(Gtk.Button (on clicked f :zzzzzz true))",
+        "(Gtk.Box :b {:c 1})",
+        // duplicates
+        "(Gtk.Box\n  (Gtk.Label :id title)\n  (Gtk.Label :id title))",
+        "(Gtk.Box :b 1 :b 2)",
+        "(Gtk.Box\n  :margin-top 4\n  (margins :all 12))",
+        "(Gtk.Box (margins :top 1) (margins :all 2))",
+        "(Gtk.Box (margins :all 1 :all 2))",
+        "(Gtk.Box (setters {a.b 1 a.b 2}))",
+        "(Gtk.Box (tag x :a 1 :a 2))",
+        "(menu m\n  (section\n    {:label \"About\"\n     :label \"Info\"}))",
+        "(menu m (section :a 1 :a 2))",
+        "(menu m (submenu :a 1 :a 2))",
+        "(template A :extends Gtk.Box)\n(template B :extends Gtk.Box)",
+        // names
+        "(Gtk.Label :id template)",
+        "(Gtk.Box (tag a/b))",
+        "(Gtk.Box\n  (Label :label \"Hi\"))",
+        "(template T :extends Window)",
+        "(template app/X)",
+        "(Gtk.Label :label (bind nobody.x))",
+        "(Gtk.Box :id box)\n(Adw.Breakpoint\n  (setters {bax.orientation vertical}))",
+        "(Gtk.Label :label (bind template.x))",
+    ];
+
+    let mut messages: Vec<String> = reader_sources.iter().map(|s| render(s)).collect();
+    messages.extend(analyzer_sources.iter().map(|s| render(&with_gtk(s))));
+    messages.push(render("(Gtk.Window\n  :title \"Hello\")"));
+    insta::assert_snapshot!(messages.join("\n\n\n"));
+}

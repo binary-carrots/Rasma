@@ -1,0 +1,20 @@
+[package]
+name = "rasma"
+version = "0.1.0"
+edition = "2024"
+description = "A declarative language for describing GTK interfaces"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/ronniedroid/rasma"
+
+[dependencies]
+clap = { version = "4.6.10", features = ["derive"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[dev-dependencies]
+insta = "1.49.0"
+
+[lints.clippy]
+# Compilation stops at an error, so the cost of moving one does not matter.
+result_large_err = "allow"

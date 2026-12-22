@@ -1,0 +1,47 @@
+---
+source: src/analyzer/tests.rs
+expression: "printed.join(\"\\n\")"
+---
+{:kind :menu
+ :id "primary-menu"
+ :children [{:kind :section
+             :attributes []
+             :children [{:kind :item
+                         :attributes [{:name "label"
+                                       :value {:kind :translatable
+                                               :text "Preferences"
+                                               :context "c"
+                                               :comments nil}}
+                                      {:name "action"
+                                       :value {:kind :string
+                                               :value "app.preferences"}}]}
+                        {:kind :item
+                         :attributes [{:name "n"
+                                       :value {:kind :integer, :value 1}}
+                                      {:name "f"
+                                       :value {:kind :float, :value 1.5}}
+                                      {:name "b"
+                                       :value {:kind :boolean, :value true}}
+                                      {:name "s"
+                                       :value {:kind :symbol, :value sym}}]}]}
+            {:kind :submenu
+             :attributes [{:name "label"
+                           :value {:kind :translatable
+                                   :text "Sort"
+                                   :context nil
+                                   :comments nil}}
+                          {:name "icon"
+                           :value {:kind :string, :value "view-sort"}}]
+             :children [{:kind :item
+                         :attributes [{:name "label"
+                                       :value {:kind :string, :value "By Name"}}]}
+                        {:kind :section
+                         :attributes []
+                         :children [{:kind :item
+                                     :attributes [{:name "label"
+                                                   :value {:kind :string
+                                                           :value "Nested"}}]}]}]}
+            {:kind :item
+             :attributes [{:name "label"
+                           :value {:kind :string, :value "Direct"}}]}]}
+{:kind :menu, :id "empty", :children []}
