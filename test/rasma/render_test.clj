@@ -1,6 +1,7 @@
 (ns rasma.render-test
   (:require [clojure.string :as string]
             [clojure.test :refer [deftest is]]
+            [rasma.compiler :as compiler]
             [rasma.errors :as errors]
             [rasma.reader :as reader]
             [rasma.render :as render]))
@@ -139,3 +140,282 @@
   (is (nil? (errors/error-data (ex-info "other" {:foo 1}))))
   (is (nil? (errors/error-data (Exception. "plain"))))
   (is (= :a (:kind (errors/error-data (errors/error :a nil {}))))))
+
+;; Line breaks
+
+(deftest rendering-with-every-kind-of-line-break
+  (doseq [[label source] [["LF" "(a\n  ::b)"]
+                          ["CRLF" "(a\r\n  ::b)"]
+                          ["CR" "(a\r  ::b)"]]]
+    (let [lines (string/split-lines (render-source source))
+          excerpt (first (filter #(string/starts-with? % "2| ") lines))]
+      (is (= "2|   ::b)" excerpt) label))))
+
+;; Tab alignment: simulate a terminal with a tab stop every 8 columns
+
+(defn- visual-column
+  "The column a terminal would draw character number `index` of `line` at."
+  [line index]
+  (reduce (fn [column character]
+            (if (= character \tab)
+              (* 8 (inc (quot column 8)))
+              (inc column)))
+          0
+          (take index line)))
+
+(deftest carets-line-up-with-the-source-when-tabs-are-expanded
+  (doseq [[label source] [["tab first" "\t::b"]
+                          ["two tabs" "\t\t::b"]
+                          ["text then tab" "(a\t::b)"]
+                          ["spaces then tab" "  \t::b"]
+                          ["tab after a wide gutter"
+                           (str (apply str (repeat 9 "\n")) "\t::b")]]]
+    (let [lines (string/split-lines (render-source source))
+          source-index (first (keep-indexed
+                               (fn [i line]
+                                 (when (re-find #"^\d+\| " line) i))
+                               lines))
+          source-line (nth lines source-index)
+          caret-line (nth lines (inc source-index))]
+      (is (= (visual-column source-line (string/index-of source-line "::"))
+             (visual-column caret-line (string/index-of caret-line "^")))
+          label))))
+
+;; The error contract
+
+(deftest the-arguments-of-error-win-over-the-data
+  (let [data (errors/error-data
+              (errors/error :real-kind nil {:kind :wrong :span :wrong :x 1}))]
+    (is (= :real-kind (:kind data)))
+    (is (nil? (:span data)))
+    (is (= 1 (:x data)))))
+;; --- Analyzer errors -------------------------------------------------------
+
+(defn- with-gtk
+  "Adds the `(using Gtk 4.0)` every file needs after the source, so that it
+  does not change any line or column."
+  [source]
+  (if (string/includes? source "(using Gtk")
+    source
+    (str source "\n(using Gtk 4.0)")))
+
+(defn- render-first-error
+  [source]
+  (let [result (compiler/compile-source source)]
+    (render/render-error (first (:errors result)) source {:file "window.rsm"})))
+
+(defn- render-analyzed
+  "Compiles `source` (with `using Gtk` added) and renders the first error."
+  [source]
+  (render-first-error (with-gtk source)))
+
+(deftest rendering-a-duplicate-id-shows-both-places
+  (is (= (string/join
+          "\n"
+          ["-- DUPLICATE ID ----------------------------------------------------- window.rsm"
+          ""
+          "Two objects have the id `title`. The first one is here:"
+          ""
+          "2|   (Gtk.Label :id title)"
+          "                    ^^^^^"
+          ""
+          "and the second one is here:"
+          ""
+          "3|   (Gtk.Label :id title))"
+          "                    ^^^^^"
+          ""
+          "Ids must be unique within a file."])
+         (render-analyzed "(Gtk.Box\n  (Gtk.Label :id title)\n  (Gtk.Label :id title))"))))
+
+(deftest rendering-an-unknown-type-name
+  (is (= (string/join
+          "\n"
+          ["-- UNKNOWN TYPE NAME ------------------------------------------------ window.rsm"
+          ""
+          "I do not recognize the type name `Label`:"
+          ""
+          "2|   (Label :label \"Hi\"))"
+          "      ^^^^^"
+          ""
+          "A type from a library is written `Namespace.Class`, like `Gtk.Box`. Your own widget is written `app/Name`, like `app/Label`."])
+         (render-analyzed "(Gtk.Box\n  (Label :label \"Hi\"))"))))
+
+(deftest rendering-an-unknown-option-lists-the-allowed-ones
+  (is (= (string/join
+          "\n"
+          ["-- UNKNOWN OPTION --------------------------------------------------- window.rsm"
+          ""
+          "The `on` form has no option called `:afte`:"
+          ""
+          "2|   (on clicked f :afte true))"
+          "                   ^^^^^"
+          ""
+          "The options it understands are `:after`, `:object` and `:swapped`."
+          ""
+          "Did you mean `:after`?"])
+         (render-analyzed "(Gtk.Button\n  (on clicked f :afte true))"))))
+
+(deftest rendering-a-missing-value
+  (is (= (string/join
+          "\n"
+          ["-- MISSING VALUE ---------------------------------------------------- window.rsm"
+          ""
+          "The keyword `:spacing` has no value after it:"
+          ""
+          "2|   :spacing)"
+          "     ^^^^^^^^"
+          ""
+          "Every keyword needs exactly one value, like `:spacing 12`."])
+         (render-analyzed "(Gtk.Box\n  :spacing)"))))
+
+(deftest rendering-a-missing-using-form
+  (is (= (string/join
+          "\n"
+          ["-- MISSING USING FORM ----------------------------------------------- window.rsm"
+          ""
+          "This file uses Gtk, but it never says which version:"
+          ""
+          "1| (Gtk.Window"
+          "   ^^^^^^^^^^^"
+          ""
+          "Add `(using Gtk 4.0)` near the top of the file."])
+         (render-first-error "(Gtk.Window\n  :title \"Hello\")"))))
+
+(deftest rendering-a-property-that-clashes-with-margins
+  (is (= (string/join
+          "\n"
+          ["-- DUPLICATE PROPERTY ----------------------------------------------- window.rsm"
+          ""
+          "I found `:margin-top` twice in the same object. The first one is here:"
+          ""
+          "2|   :margin-top 4"
+          "     ^^^^^^^^^^^"
+          ""
+          "and the second one (it comes from a `margins` form) is here:"
+          ""
+          "3|   (margins :all 12))"
+          "              ^^^^"])
+         (render-analyzed "(Gtk.Box\n  :margin-top 4\n  (margins :all 12))"))))
+
+(deftest rendering-an-unknown-setter-target
+  (is (= (string/join
+          "\n"
+          ["-- UNKNOWN ID ------------------------------------------------------- window.rsm"
+          ""
+          "I cannot find an object with the id `bax`:"
+          ""
+          "3|   (setters {bax.orientation vertical}))"
+          "               ^^^^^^^^^^^^^^^"
+          ""
+          "An object gets an id with `:id`, like `:id bax`."
+          ""
+          "Did you mean `box`?"])
+         (render-analyzed "(Gtk.Box :id box)\n(Adw.Breakpoint\n  (setters {bax.orientation vertical}))"))))
+
+(deftest rendering-a-duplicate-menu-attribute
+  (is (= (string/join
+          "\n"
+          ["-- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm"
+          ""
+          "I found the attribute `:label` twice in the same menu item. The first one is here:"
+          ""
+          "3|     {:label \"About\""
+          "        ^^^^^^"
+          ""
+          "and the second one is here:"
+          ""
+          "4|      :label \"Info\"}))"
+          "        ^^^^^^"])
+         (render-analyzed "(menu primary-menu\n  (section\n    {:label \"About\"\n     :label \"Info\"}))"))))
+
+(deftest every-analyzer-error-is-rendered
+  (doseq [source ["(Gtk.Box :b)"
+                  "(using Gtk)"
+                  "(using Gtk 4.0)\n(Gtk.Box (using Adw 1))"
+                  "42"
+                  "()"
+                  "(Gtk.Box :id \"x\")"
+                  "(Gtk.Button (on clicked f :afte true))"
+                  "(Gtk.Box :b {:c 1})"
+                  "(Gtk.Box (:top 1))"
+                  "(Gtk.Box :b [:c])"
+                  "(Gtk.Box :b (_ 1))"
+                  "(Gtk.Box (Gtk.Label :id a) (Gtk.Label :id a))"
+                  "(Gtk.Box :b 1 :b 2)"
+                  "(Gtk.Label :id template)"
+                  "(template A :extends Gtk.Box)\n(template B :extends Gtk.Box)"
+                  "(Gtk.Label :label (bind nobody.x))"
+                  "(Gtk.Box (tag))"
+                  "(Gtk.Box (tag a/b))"
+                  "(Gtk.Box (tag x :a 1 :a 2))"
+                  "(Gtk.Box (tag x :a [1]))"
+                  "(Gtk.Box (tag x [a]))"
+                  "(Gtk.Label :label (bind template.x))"
+                  "(Box)"
+                  "(type A)"
+                  "(callback f)"
+                  "(template app/X)"
+                  "(template T :extends Window)"
+                  "(Gtk.Box (margins))"
+                  "(Gtk.Box (margins :tp 1))"
+                  "(Gtk.Box (margins :all \"x\"))"
+                  "(Gtk.Box (margins :all 1 :all 2))"
+                  "(Gtk.Box :margin-top 1 (margins :all 2))"
+                  "(Gtk.Box (margins :top 1) (margins :all 2))"
+                  "(Gtk.Box (styles))"
+                  "(Gtk.Box (styles [a]))"
+                  "(Gtk.Box (setters))"
+                  "(Gtk.Box (setters {a.b [x]}))"
+                  "(Gtk.Box (setters {a.b 1 a.b 2}))"
+                  "(Gtk.Box (setters {a.b 1}))"
+                  "(margins :all 1)"
+                  "(menu)"
+                  "(menu m :a 1)"
+                  "(menu m \"x\")"
+                  "(menu m (section {}))"
+                  "(menu m {\"a\" 1})"
+                  "(menu m {:a [x]})"
+                  "(menu m {:a 1 :a 2})"
+                  "(menu m (section :a))"
+                  "(menu m (section :a 1 :a 2))"
+                  "(Gtk.Box (menu m))"]]
+    (let [source (with-gtk source)
+          result (compiler/compile-source source)
+          text (render/render-error (first (:errors result)) source)]
+      (is (seq (:errors result)) source)
+      (is (string/starts-with? text "-- ") source)
+      (is (not (string/includes? text "Something went wrong")) source))))
+
+(deftest a-file-without-using-gtk-is-rendered
+  (let [text (render-first-error "(Gtk.Window)")]
+    (is (string/starts-with? text "-- MISSING USING FORM"))))
+
+(deftest every-type-name-problem-has-its-own-explanation
+  (doseq [[source title] [["(Box)" "UNKNOWN TYPE NAME"]
+                          ["(type A)" "UNKNOWN TYPE NAME"]
+                          ["(callback f)" "UNKNOWN TYPE NAME"]
+                          ["(template app/X)" "INVALID TEMPLATE NAME"]
+                          ["(template T :extends Window)" "UNKNOWN TYPE NAME"]]]
+    (is (string/includes? (render-analyzed source) (str "-- " title " -")) source)))
+
+(deftest every-kind-of-unexpected-form-has-a-hint
+  (doseq [source ["42" "(Gtk.Box 1)" "(Gtk.Box (:top 1))" "(Gtk.Box (tag x [a]))"
+                  "(Gtk.Box (styles [a]))" "(Gtk.Box (setters {a.b [x]}))"
+                  "(Gtk.Box (margins 12))"
+                  "(menu m \"x\")" "(menu m {\"a\" 1})"
+                  "(Gtk.Box :b [:c])" "(Gtk.Box (on clicked f 1))"]]
+    (let [text (render-analyzed source)]
+      (is (string/includes? text "UNEXPECTED FORM") source)
+      (is (not (string/includes? text "I do not know what to do with it"))
+          source))))
+
+(deftest rendering-several-errors
+  (let [source (with-gtk "(Gtk.Box :b)\n(Gtk.Box :d)\n(Gtk.Box :f)")
+        errors (:errors (compiler/compile-source source))
+        all (render/render-errors errors source {:file "x.rsm"})
+        capped (render/render-errors errors source
+                                     {:file "x.rsm" :max 2 :more "Use --max-errors."})]
+    (is (= 3 (count (re-seq #"-- MISSING VALUE" all))))
+    (is (not (string/includes? all "not shown")))
+    (is (= 2 (count (re-seq #"-- MISSING VALUE" capped))))
+    (is (string/ends-with? capped "... and 1 more error not shown. Use --max-errors."))))

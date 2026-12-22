@@ -235,9 +235,9 @@
 
 (deftest invalid-keyword-reports-the-bad-character
   (is (= "." (:character (reader-error-data
-                          #(#'reader/read-atom (#'reader/make-reader ":foo.bar"))))))
+                         #(#'reader/read-atom (#'reader/make-reader ":foo.bar"))))))
   (is (= "2" (:character (reader-error-data
-                          #(#'reader/read-atom (#'reader/make-reader ":2fast")))))))
+                         #(#'reader/read-atom (#'reader/make-reader ":2fast")))))))
 
 (deftest invalid-keyword-error-carries-a-span
   (let [state (#'reader/skip-whitespace
@@ -729,3 +729,38 @@
     (is (= 4 (:start-column (:span data)))))
   (let [data (read-error "[1 99999999999999999999]")]
     (is (= :integer-out-of-range (:kind data)))))
+
+;; Line breaks: \n, \r\n and a lone \r each start a new line
+
+(deftest every-kind-of-line-break-starts-a-new-line
+  (doseq [[label source] [["LF" "a\nb"]
+                          ["CRLF" "a\r\nb"]
+                          ["CR" "a\rb"]]]
+    (let [after-b (-> (#'reader/make-reader source)
+                      (#'reader/skip-whitespace)
+                      (#'reader/advance)
+                      (#'reader/skip-whitespace))]
+      (is (= 2 (:line after-b)) label)
+      (is (= 1 (:column after-b)) label))))
+
+(deftest crlf-counts-as-one-line-break
+  (let [[node] (reader/read-all "(a)\r\n\r\n(b)")
+        second-form (second (reader/read-all "(a)\r\n\r\n(b)"))]
+    (is (= 1 (:start-line (:span node))))
+    (is (= 3 (:start-line (:span second-form))))
+    (is (= 1 (:start-column (:span second-form))))))
+
+(deftest comments-end-at-every-kind-of-line-break
+  (doseq [[label source] [["LF" "; comment\n(a)"]
+                          ["CRLF" "; comment\r\n(a)"]
+                          ["CR" "; comment\r(a)"]]]
+    (let [forms (reader/read-all source)]
+      (is (= 1 (count forms)) label)
+      (is (= 2 (:start-line (:span (first forms)))) label))))
+
+(deftest strings-end-at-every-kind-of-line-break
+  (doseq [source ["\"abc\n" "\"abc\r\n" "\"abc\r"]]
+    (let [data (reader-error-data #(reader/read-all source))]
+      (is (= :unclosed-string (:kind data)) (pr-str source))
+      (is (= 1 (:end-line (:span data))) (pr-str source))
+      (is (= 5 (:end-column (:span data))) (pr-str source)))))

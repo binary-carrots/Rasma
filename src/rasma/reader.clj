@@ -21,22 +21,39 @@
     (.charAt ^String (:source reader)
              (:position reader))))
 
+(defn- line-end?
+  "True for the characters that end a line: \\n or \\r."
+  [character]
+  (contains? #{\newline \return} character))
+
+(defn- line-break?
+  "True if the finger is on a line break. A line break is \\n, \\r\\n or a
+  lone \\r. The pair \\r\\n counts once, at its \\n."
+  [reader]
+  (let [source ^String (:source reader)
+        next-position (inc (:position reader))]
+    (or (= (current-char reader) \newline)
+        (and (= (current-char reader) \return)
+             (not= \newline (when (< next-position (count source))
+                              (.charAt source next-position)))))))
+
 (defn- advance
   "Moves the finger one character forward.
 
   `:position` counts Java chars (so it can be used with `subs`), while
   `:column` counts characters as a person sees them: an emoji is two
-  Java chars but one column. A tab is one column."
+  Java chars but one column. A tab is one column. A line break (see
+  `line-break?`) starts a new line."
   [reader]
   (if-let [character (current-char reader)]
     (let [code-point (.codePointAt ^String (:source reader)
                                    (:position reader))
           width (Character/charCount code-point)
-          newline? (= character \newline)]
+          break? (line-break? reader)]
       (-> reader
           (update :position + width)
-          (update :line #(if newline? (inc %) %))
-          (update :column #(if newline? 1 (inc %)))))
+          (update :line #(if break? (inc %) %))
+          (update :column #(if break? 1 (inc %)))))
     reader))
 
 (defn- whitespace?
@@ -49,7 +66,7 @@
   (loop [reader (advance reader)]
     (let [character (current-char reader)]
       (if (or (nil? character)
-              (= character \newline))
+              (line-end? character))
         reader
         (recur (advance reader))))))
 
@@ -218,10 +235,6 @@
    \n "\n"
    \t "\t"})
 
-(defn- line-end?
-  [character]
-  (contains? #{\newline \return} character))
-
 (defn- unclosed-string-error
   [start reader]
   (errors/error :unclosed-string
@@ -281,6 +294,7 @@
 
           :else
           (recur (advance reader) segment-start pieces))))))
+
 
 ;; Collections and forms
 

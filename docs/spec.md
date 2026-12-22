@@ -1,0 +1,681 @@
+# Rasma Syntax Reference
+
+Rasma is a declarative language for describing GTK interfaces. It is inspired by EDN and Clojure syntax and compiles to standard GtkBuilder `.ui` XML.
+
+This document describes the current syntax design and intended initial scope. Some examples illustrate planned syntax and do not imply that every feature is already implemented.
+
+## 1. Basic structure
+
+Rasma uses parentheses to describe forms and GTK objects.
+
+```clojure
+(Gtk.Label
+  :label "Hello, world!")
+```
+
+A GTK object consists of its type name, followed by property assignments, direct child objects and, where supported, named child relations.
+
+```clojure
+(Gtk.Box
+  :orientation vertical
+  :spacing 12
+
+  (Gtk.Label
+    :label "Hello")
+
+  (Gtk.Button
+    :label "Continue"))
+```
+
+## 2. Data types and collections
+
+Rasma uses a small set of familiar data types.
+
+| Syntax | Meaning |
+|---|---|
+| `(...)` | Lists and language forms |
+| `[...]` | Ordered vectors |
+| `{...}` | Maps |
+| `:keyword` | Keywords: property names, option names, attribute names and map keys |
+| `symbol` | Identifiers, type names, enum values and other symbolic values |
+| `"text"` | Strings |
+| `42` | Integers |
+| `3.14` | Floating-point numbers |
+| `true`, `false` | Booleans |
+| `nil` | Nil value |
+
+Commas are treated as whitespace.
+
+Keywords name things: a property, an option of a form, an attribute, or a map key. They are never used as values. Values are strings, numbers, booleans, `nil` and symbols.
+
+### Vectors
+
+Vectors represent ordered collections.
+
+For example, the CSS classes of a widget are a vector of strings:
+
+```clojure
+(Gtk.Label
+  :label "Permissions"
+  :css-classes ["title-1" "dim-label"])
+```
+
+The `:css-classes` property sets the whole list. See `styles` in section 11 for adding classes instead.
+
+Vectors can also represent collections of strings or other values:
+
+```clojure
+(Gtk.StringList
+  :strings [
+    "Umask"
+    "Files"
+    "Directories"])
+```
+
+### Maps
+
+Maps represent key/value associations.
+
+```clojure
+{:name "Permissions"
+ :enabled true
+ :count 3}
+```
+
+Map entries are preserved in source order in the AST. A map must contain an even number of forms, because keys and values alternate.
+
+Maps are used in two places: the items of a `menu` (section 12) and the entries of `setters` (section 11). The analyzer reports a map anywhere else as an error. Other uses are kept available for future features (see section 17).
+
+Maps are not used to represent GTK enum values. Enum values are symbols:
+
+```clojure
+(Gtk.Box
+  :orientation vertical)
+```
+
+### Lexical rules
+
+These rules describe how the reader turns text into values.
+
+**Whitespace and comments.** Spaces, tabs, line breaks and commas separate forms. A `;` starts a comment that runs to the end of the line.
+
+**Strings.** A string starts and ends with `"` and may contain any Unicode text. The escapes `\"`, `\\`, `\n` and `\t` are recognized, and any other escape is an error. A string cannot contain a raw line break. A string that is not closed on the same line is an error, reported at its opening quote.
+
+**Integers and floats.** Integers are signed 64-bit values, and an integer outside that range is an error. Floats may have a fractional part, an exponent, or both (`1.5`, `1e5`, `2.5e-3`). A float that overflows to infinity, or a non-zero float that rounds to zero, is an error.
+
+**Keywords.** A keyword is a single `:` followed by a name. The name starts with an ASCII letter and continues with ASCII letters, digits, `-` and `_`. A second colon, a dot or any other character is an error.
+
+**Symbols.** Any other word is a symbol. Symbols may contain dots (`Gtk.Label`, `template.file_path`), slashes (`app/MyWidget`) and other characters, but cannot start with `#`, `\` or `^`.
+
+**Unsupported syntax.** Sets (`#{}`), tagged literals, discard forms (`#_`), character literals and metadata (`^`) are not part of the language. The reader reports them as errors.
+
+## 3. Properties and children
+
+Rasma distinguishes between three ways of describing the contents of a GTK object:
+
+1. Property assignments.
+2. Direct child objects.
+3. Named child relations.
+
+These correspond to different GtkBuilder concepts and must not be conflated.
+
+### Properties
+
+Properties use keyword/value pairs:
+
+```clojure
+(Gtk.Window
+  :title "Example"
+  :default-width 600
+  :default-height 400)
+```
+
+Every property keyword is followed by exactly one value.
+
+A property can also contain another object:
+
+```clojure
+(Adw.ToolbarView
+  :content
+    (Adw.PreferencesPage))
+```
+
+Here, `:content` is a GObject property. The nested object is its value.
+
+### Direct children
+
+A nested GTK object can also represent a direct child:
+
+```clojure
+(Gtk.Window
+  :title "Example"
+  :default-width 600
+  :default-height 400
+
+  (Gtk.Box
+    :orientation vertical
+
+    (Gtk.Label
+      :label "Hello")))
+```
+
+The nested `Gtk.Box` is the window's child.
+
+There is no need to write `:child` explicitly. Rasma uses direct nesting to represent the default child relationship.
+
+### Named child relations
+
+Some widgets support additional, specifically named child relationships.
+
+Rasma represents these with a list whose first element is the relation name:
+
+```clojure
+(:relation-name
+  (Child.Widget))
+```
+
+For example, `Adw.ToolbarView` supports a `top` child relation:
+
+```clojure
+(Adw.ToolbarView
+  (:top
+    (Adw.HeaderBar
+      :show-title true))
+
+  :content
+    (Adw.PreferencesPage))
+```
+
+This corresponds to the following GtkBuilder structure:
+
+```xml
+<object class="AdwToolbarView">
+  <child type="top">
+    <object class="AdwHeaderBar"/>
+  </child>
+  <property name="content">
+    <object class="AdwPreferencesPage"/>
+  </property>
+</object>
+```
+
+Notice the distinction:
+
+- `(:top ...)` becomes a named `<child type="top">` relation.
+- `:content ...` becomes a `<property name="content">` assignment.
+
+The relation name identifies a child relationship supported by the parent widget. It is not a GObject property and is not a special Rasma construct for a particular widget.
+
+Rasma uses generic relation syntax. The analyzer will eventually validate relation names against the actual widget and its supported GtkBuilder child relationships.
+
+### Summary
+
+| Rasma syntax | GtkBuilder concept |
+|---|---|
+| `:property value` | `<property>` |
+| `(Child.Widget ...)` | Default `<child>` |
+| `(:relation-name (Child.Widget ...))` | Named `<child type="...">` |
+
+## 4. Library declarations
+
+Libraries and namespaces are declared with `using`.
+
+```clojure
+(using Gtk 4.0)
+(using Adw 1)
+```
+
+These declarations identify the libraries and versions used by the interface.
+
+A file that contains objects, a template or a menu must declare GTK with `(using Gtk 4.0)`. Any other library must be declared the same way before its types are used. The order of the `using` forms does not matter, but they are conventionally written at the top of the file.
+
+## 5. Type names
+
+Every object names its type. There are two kinds of type name, and the spelling tells them apart.
+
+**Library types** are written `Namespace.Class`, like `Gtk.Label` or `Adw.HeaderBar`. The namespace must have been declared with `using`. The analyzer checks the type against the GIR metadata of that library.
+
+**Application types** are written `app/Name`, where `Name` is the type name exactly as the application registers it with GTK:
+
+```clojure
+(app/ConcessioPermissions
+  :id permissions)
+```
+
+Rasma does not convert or check the name. It emits `Name` unchanged, without the `app/` prefix, as the `class` attribute in the GtkBuilder XML. Registering the type with GObject is the responsibility of the application or its language binding, not of Rasma.
+
+No other spelling is allowed. A bare name such as `Box` is an error, because it could be a library type with a forgotten namespace or a misspelled application type. The error message suggests both spellings.
+
+The two prefixes cannot be confused. A GType name cannot contain a dot, so a dotted name always comes from a library, and `app/` always marks an application type.
+
+Rasma has no metadata for an application type, so the analyzer cannot check the properties used on it. GTK checks them when the interface is loaded.
+
+The same spellings are used wherever a type is named, including the `:extends` value of a template. A template's own name is written plainly, as described in section 7.
+
+## 6. Callbacks
+
+A callback is the name of a function supplied by the application. Callbacks are used in `on` forms (see section 8), and nowhere else:
+
+```clojure
+(on clicked save_file)
+```
+
+Nothing needs to be declared. The position in the `on` form already says that the name belongs to the application.
+
+The name is written exactly as the application registers it with GTK. Rasma does not convert it and does not check its style or its existence, so `save_file` and `saveFile` are equally valid. Using the correct name is the responsibility of the application.
+
+## 7. Templates
+
+A template describes a GTK widget hierarchy associated with a custom application class.
+
+```clojure
+(template MainWindow
+  :extends Adw.ApplicationWindow
+
+  :title "Example"
+  :default-width 600
+  :default-height 400
+
+  (Adw.ToolbarView
+    (:top
+      (Adw.HeaderBar))
+
+    :content
+      (Gtk.Box
+        :orientation vertical
+        :spacing 12
+
+        (Gtk.Label
+          :label "Hello, world!"))))
+```
+
+The `:extends` declaration identifies the parent GTK type.
+
+A template can contain properties, direct children, named child relations and signal declarations.
+
+A template's name is written plainly. A name without a dot, like `MainWindow`, is the application-defined type that the template describes, and it is not written with the `app/` prefix because the template is its definition. The `:extends` value uses the type spellings of section 5.
+
+A dotted name, like `Gtk.ListItem`, names an existing library type instead. This is how templates for list item factories are written (see section 17).
+
+A file contains at most one top-level template. GTK loads a template by its type, so a second template in the same file would not be loaded. A file may also contain no template, for an interface that is built from plain objects. Plain objects may sit next to a template in the same file, and they share its ids.
+
+Templates for list item factories are a different case. They are separate GtkBuilder documents, and their syntax is not decided yet (see section 17).
+
+## 8. Signals
+
+Signals are connected using the `on` form:
+
+```clojure
+(on signal-name callback_name)
+```
+
+For example:
+
+```clojure
+(template MainWindow
+  :extends Adw.ApplicationWindow
+
+  (Gtk.Button
+    :label "Save")
+
+  (on close-request window_close_request))
+```
+
+The first argument is the signal name, which belongs to GTK. The second is the callback name, which belongs to the application (see section 6).
+
+Rasma does not use Blueprint-style `$` markers for callback references. Callbacks need no marker, because only the application can provide them.
+
+### Signal options
+
+Options follow the two positional arguments as keyword/value pairs. They correspond to attributes of the GtkBuilder `<signal>` element:
+
+```clojure
+(on clicked save_file :after true)
+(on clicked save_file :swapped true :object other-widget)
+```
+
+| Option | Value | GtkBuilder attribute |
+|---|---|---|
+| `:after` | boolean | `after` |
+| `:swapped` | boolean | `swapped` |
+| `:object` | symbol (the `:id` of an object) | `object` |
+
+## 9. Bindings
+
+The `bind` form represents a property binding. The value of a property is kept in sync with a property of another object.
+
+```clojure
+(Gtk.Label
+  :label (bind template.username))
+```
+
+A binding is written `(bind source.property)`. The source is one of two things.
+
+**`template`** is the instance of the template being defined. It is not an object id in the file. Its properties are the GObject properties of the custom widget class, including the properties it inherits from its parent type. The properties that the application adds to its own class must be declared and implemented by the application. Rasma and GtkBuilder do not create them.
+
+`template` can only be used inside a `(template ...)`, and no object can use `template` as its `:id`.
+
+**An object id** is the `:id` of another object in the same document:
+
+```clojure
+(Gtk.Box
+  (Gtk.Entry :id search-entry)
+
+  (Gtk.Label
+    :label (bind search-entry.text)))
+```
+
+An id may be used before the object it names is written. GtkBuilder allows such forward references.
+
+The analyzer checks that the source exists. It checks the property name when it has metadata for the source type: GTK and libadwaita types, and the inherited properties of a template. Properties that an application-defined type adds cannot be checked, which is the same rule as for any other property of such a type (see section 16).
+
+Binding flags and more advanced binding behavior, such as bidirectional bindings, are undecided.
+
+## 10. Custom tags
+
+Some GTK classes accept extra XML elements in their GtkBuilder definition. These custom tags cover what plain properties cannot express, such as the condition and the setters of an `Adw.Breakpoint`. Rasma writes them with the `tag` form, which mirrors an XML element one to one:
+
+```clojure
+(Adw.Breakpoint
+  :id breakpoint
+  (tag condition "max-width: 500sp")
+  (tag setter :object breakpoint_bin :property child label_narrow))
+```
+
+This corresponds to:
+
+```xml
+<object class="AdwBreakpoint" id="breakpoint">
+  <condition>max-width: 500sp</condition>
+  <setter object="breakpoint_bin" property="child">label_narrow</setter>
+</object>
+```
+
+The rules:
+
+- The first argument is the name of the element, made of letters, digits, `-` and `_`.
+- Keyword/value pairs are the attributes of the element. An attribute value is a string, a number, a boolean or a symbol.
+- Every other form is content, in order: strings, numbers, booleans, symbols, translatable strings such as `(_ "text")`, and nested `(tag ...)` forms.
+- Attributes and content may be written in any order. Attributes first reads like XML, and it is the order used in this document.
+- A `tag` is only valid directly inside an object or a template.
+
+Rasma does not know which tags a class supports. It checks the shape of a tag and not its meaning, so GTK reports an unknown tag when the interface is loaded. The shorthand forms of section 11 cover the most common tags.
+
+## 11. Shorthand forms
+
+A shorthand form is written inside an object or a template and expands into the properties and tags described in the sections above. Shorthand makes common patterns shorter. It adds no capability, because everything it does can also be written in full.
+
+A shorthand form is not valid anywhere else. An error in one points at the form as it was written, and a property that a shorthand form produced is reported with the name of the form it came from.
+
+### margins
+
+```clojure
+(margins :all 12)
+(margins :inline 8 :block 4)
+(margins :top 1 :bottom 2 :start 3 :end 4)
+```
+
+`margins` sets the margin properties of a widget:
+
+| Option | Sets |
+|---|---|
+| `:all` | `margin-top`, `margin-bottom`, `margin-start` and `margin-end` |
+| `:inline` | `margin-start` and `margin-end` |
+| `:block` | `margin-top` and `margin-bottom` |
+| `:top` | `margin-top` |
+| `:bottom` | `margin-bottom` |
+| `:start` | `margin-start` |
+| `:end` | `margin-end` |
+
+Values are integers. Inside one form the more specific option wins: a side overrides `:inline` and `:block`, which override `:all`. So `(margins :all 12 :top 24)` sets the top margin to 24 and the others to 12, whatever the order of the options. Naming the same option twice is an error.
+
+Writing a margin property such as `:margin-top` in the same object as a `margins` form that sets the same side is a duplicate property, like any other.
+
+`:start` and `:end` follow the text direction, so they suit right-to-left languages. `:inline` and `:block` are named after the CSS logical properties.
+
+### styles
+
+```clojure
+(styles ["suggested-action" "pill"])
+```
+
+`styles` adds CSS classes to a widget. It takes one vector of strings and expands to `(tag style (tag class :name "suggested-action") (tag class :name "pill"))`. The `<style>` element adds the classes and keeps the ones the widget sets for itself. The `:css-classes` property sets the whole list and replaces them. Use `:css-classes` for exactly these classes, and `styles` for also these.
+
+### setters
+
+```clojure
+(setters {box.orientation vertical
+          image.icon-size normal})
+```
+
+`setters` lists the properties that an `Adw.Breakpoint` changes while its condition holds. Each key is `id.property`, the id of an object in the same file and one of its properties. Each value is a string, a number, a boolean, a symbol or a translatable string `(_ "text")`. An entry expands to `(tag setter :object id :property property value)`.
+
+The analyzer checks that every id exists, and suggests the closest one when it does not. GTK reports a setter in an object that does not accept it when the interface is loaded.
+
+## 12. Menus
+
+The `menu` form defines a menu model. It is written at the top level of a file:
+
+```clojure
+(menu primary-menu
+  (section
+    {:label (_ "Preferences")
+     :action "app.preferences"}
+
+    {:label (_ "Keyboard Shortcuts")
+     :action "win.show-help-overlay"})
+
+  (section
+    {:label (_ "About")
+     :action "app.about"
+     :icon "help-about-symbolic"}))
+```
+
+It corresponds to the top-level `<menu>` element of GtkBuilder. The first argument is the id of the menu, which other objects use to refer to it, for example `:menu-model primary-menu`. A menu cannot be written inline. A file that contains a menu declares GTK like any file with objects.
+
+- An **item** is a map of attributes. Keys are keywords, and values are strings, numbers, booleans, symbols or translatable strings.
+- A **section**, `(section ...)`, groups items. A **submenu**, `(submenu ...)`, is a menu that opens from an item. Both may have attributes of their own, written as keyword/value pairs before their contents, and both may contain items, sections and submenus:
+
+```clojure
+(submenu :label (_ "Sort")
+  {:label (_ "By Name") :action "win.sort"}
+  {:label (_ "By Date") :action "win.sort"})
+```
+
+Attribute names are the names GTK gives menu attributes, for example `:label`, `:action`, `:target`, `:icon`, `:use-markup` and `:verb-icon` on items, `:display-hint` on sections and `:icon` on submenus. Rasma does not restrict them, because menu attributes are open-ended.
+
+Translatable labels use `(_ "text" :context "..." :comments "...")`, as everywhere else. The value of `:target` is a GVariant, whose syntax is not decided yet (see section 17).
+
+## 13. Translation
+
+The `_` form marks a string for translation.
+
+```clojure
+(Gtk.Label
+  :label (_ "Hello, world!"))
+```
+
+Rasma preserves the translation marker so the compiler can emit the appropriate GtkBuilder translation attributes.
+
+### Translation options
+
+Options follow the string as keyword/value pairs. They correspond to the `context` and `comments` attributes that GtkBuilder supports on translatable strings:
+
+```clojure
+(Gtk.Label
+  :label (_ "Open" :context "menu" :comments "The verb, as in open a file"))
+```
+
+| Option | Value | GtkBuilder attribute |
+|---|---|---|
+| `:context` | string | `context` |
+| `:comments` | string | `comments` |
+
+## 14. Comments
+
+Semicolons introduce comments.
+
+```clojure
+; This is a comment.
+
+(Gtk.Label
+  :label "Hello")
+```
+
+## 15. Complete example
+
+The following example brings together the current syntax elements:
+
+```clojure
+(using Gtk 4.0)
+(using Adw 1)
+
+(menu primary-menu
+  (section
+    {:label (_ "Preferences")
+     :action "app.preferences"}
+
+    {:label (_ "About")
+     :action "app.about"}))
+
+(template PermissionsWindow
+  :extends Adw.ApplicationWindow
+
+  :title (_ "Permissions")
+  :default-width 720
+  :default-height 560
+
+  (Adw.ToolbarView
+    (:top
+      (Adw.HeaderBar
+        :show-title true
+
+        (:end
+          (Gtk.MenuButton
+            :icon-name "open-menu-symbolic"
+            :menu-model primary-menu))))
+
+    :content
+      (Adw.Clamp
+        :maximum-size 600
+
+        (Gtk.Box
+          :orientation vertical
+          :spacing 18
+          (margins :block 24)
+
+          (Gtk.Label
+            :label (_ "File permissions")
+            (styles ["title-1"])
+            :xalign 0)
+
+          (Gtk.Label
+            :label (bind template.file_path)
+            :ellipsize end
+            :xalign 0)
+
+          (app/ConcessioPermissions
+            :id permissions
+            :permissions (bind template.permissions))
+
+          (Gtk.Box
+            :orientation horizontal
+            :spacing 12
+
+            (Gtk.Button
+              :label (_ "Apply")
+              :action-name "win.apply")
+
+            (Gtk.Button
+              :label (_ "Undo")
+              :action-name "win.undo")))))
+
+  (on close-request window_close_request))
+```
+
+This example is illustrative. It assumes the custom type, the application callback, the actions and the bound properties are provided by the application.
+
+## 16. Names
+
+Rasma distinguishes between names that belong to GTK and names that belong to the application.
+
+### Names owned by GTK
+
+Property names, signal names and signal detail names (as in `notify::default-width`) come from GTK, GObject or libadwaita. The analyzer checks them against the GIR metadata of the imported namespaces.
+
+Names are compared exactly as they are spelled in the metadata. Rasma does not normalize `-` and `_`. GObject accepts either separator, but `-` is its canonical form and the one used by GTK and libadwaita, so `:margin-bottom` is correct and `:margin_bottom` is an error, with a message that suggests the correct spelling. If a library registers a name with `_`, that spelling is the correct one.
+
+### Names owned by the application
+
+Application type names are written with the `app/` prefix and callback names are written in `on` forms. Both are used exactly as the application registers them. Rasma does not convert them, check their style or register them.
+
+Properties of application-defined types cannot be checked, because Rasma has no metadata for them. The properties a template inherits from its parent type can be checked, because the parent is a library type.
+
+## 17. Syntax intentionally postponed
+
+The initial language scope is deliberately small.
+
+The following features are postponed:
+
+- `def` and named compile-time constants.
+- `component` and `fragment` declarations.
+- Parameterized components.
+- Compile-time expression evaluation.
+- Conditional compilation.
+
+These features introduce additional symbol resolution, evaluation or expansion rules. They can be considered after the core reader, AST, analyzer and XML emitter are established.
+
+### Declaring the properties of application-defined types
+
+A future version may let a template describe the public properties of the widget it defines, for example with a map from property names to types:
+
+```clojure
+; Illustrative only. Not part of the initial language.
+(template ConcessioPermissions
+  :extends Gtk.Box
+  :properties {:file-path string
+               :permissions int}
+
+  ...)
+```
+
+This would allow the analyzer to check the properties an application adds to its own class, including the sources of bindings such as `template.file_path`. A later step could let one Rasma file import the types that another file defines, so that they can be checked in other files too. The syntax of both is undecided. Declarations would be optional, and a declared list would describe the application's code, never generate it.
+
+### Templates for list item factories
+
+A list item factory such as `Gtk.BuilderListItemFactory` takes a template that describes one list item, for example a template of the existing type `Gtk.ListItem`. In GtkBuilder this is a separate UI document, embedded as text inside the property that holds it, so it has its own ids and cannot refer to the surrounding file.
+
+How Rasma writes such a template, and how it is emitted, is undecided. The analyzer currently treats a `(template ...)` placed directly inside an object as a separate document. This is provisional.
+
+### Expressions
+
+Expressions go beyond a single `(bind source.property)`: chains through several properties, closures, fallbacks and type annotations. GtkBuilder supports lookups, closures and constants, and a way to write them in Rasma is still to be designed, including how to give types where Rasma cannot infer them. `bind` currently takes one `source.property`.
+
+### The translation domain
+
+GtkBuilder lets a file name its gettext domain with an attribute of the `<interface>` element. Rasma has no way to write it yet.
+
+### GVariant values and action targets
+
+GTK actions can have typed GVariant parameters. Rasma will need a way to represent these values, particularly for `:action-target`.
+
+The exact syntax is intentionally undecided. It will be designed after examining real GTK and GtkBuilder use cases, including the representation of strings, booleans, numbers, tuples, arrays and dictionaries.
+
+## 18. Design principles
+
+Rasma follows a few guiding principles:
+
+1. **Declarative:** Describe interfaces rather than implement application behavior.
+2. **GTK-aware:** Follow actual GTK, GObject and GtkBuilder semantics.
+3. **Small language:** Avoid unnecessary general-purpose programming features.
+4. **Predictable:** Keep the syntax and compilation rules straightforward.
+5. **Good diagnostics:** Preserve source locations so errors can point to the original `.rsm` source.
+6. **Reusable compiler:** Keep the reader, AST, analysis and XML generation independent of the CLI.
+
+## Project information
+
+- Repository: https://github.com/ronniedroid/rasma
+- Implementation: Clojure on the JVM
+- Source extension: `.rsm`
+- Output: GtkBuilder `.ui` XML
+- License: GPL-3.0-or-later

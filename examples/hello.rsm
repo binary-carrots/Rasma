@@ -1,0 +1,25 @@
+(using Gtk 4.0)
+(using Adw 1)
+
+(template MainWindow
+  :extends Adw.ApplicationWindow
+  :title "Hello, Rasma!"
+  :default-width 600
+
+  (Adw.ToolbarView
+    (:top
+      (Adw.HeaderBar))
+
+    :content
+      (Gtk.Box
+        :orientation vertical
+        :spacing 12
+        (margins :all 18)
+
+        (Gtk.Label
+          :label (_ "Hello, Rasma!")
+          :css-classes ["title-1"])
+
+        (Gtk.Button
+          :label (_ "Click Me")
+          (on clicked on_clicked)))))

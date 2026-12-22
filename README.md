@@ -4,7 +4,7 @@
 
 Rasma is an EDN-inspired language for describing GTK interfaces using a concise, expressive syntax. It aims to provide a developer-friendly alternative to writing GtkBuilder XML directly, while retaining compatibility with the GTK ecosystem.
 
-Rasma source files (`.rsm`) are compiled into standard GtkBuilder `.ui` XML files.
+Rasma source files (`.rsm`) are intended to be compiled into standard GtkBuilder `.ui` XML files.
 
 ## Goals
 
@@ -12,54 +12,38 @@ Rasma aims to provide:
 
 - **Readable syntax:** Describe GTK interfaces using a structured, Lisp-inspired syntax.
 - **GtkBuilder compatibility:** Generate standard GtkBuilder XML that works with existing GTK applications.
-- **API validation:** Validate GTK, GLib, GObject and libadwaita types, properties, signals and child relationships.
-- **Useful diagnostics:** Provide clear, source-aware errors.
+- **API validation:** Validate GTK, GLib, GObject, and libadwaita types, properties, signals, and relationships.
+- **Useful diagnostics:** Provide clear errors with source locations.
 - **Build integration:** Support integration with Meson and existing GTK development workflows.
-- **Developer tooling:** Eventually provide formatting, import capabilities and graphical editor tooling.
+- **Developer tooling:** Eventually provide formatting, import capabilities, and a graphical editor.
 
 ## Example
+
+The following illustrates the intended Rasma syntax:
 
 ```clojure
 (using Gtk 4.0)
 (using Adw 1)
 
-(callback window_close_request)
-
-(template MainWindow
-  :extends Adw.ApplicationWindow
-
+(template MyWindow :extends Adw.ApplicationWindow
   :title "Hello, Rasma!"
   :default-width 600
 
-  (Adw.ToolbarView
-    (:top
-      (Adw.HeaderBar))
+  (Adw.HeaderBar)
 
-    :content
-      (Gtk.Box
-        :orientation vertical
-        :spacing 12
+  :content
+    (Gtk.Box
+      :orientation vertical
 
-        (Gtk.Label
-          :label "Hello, Rasma!")))
-
-  (on close-request window_close_request))
+      (Gtk.Label
+        :label "Hello, Rasma!")))
 ```
 
-Rasma distinguishes between GObject properties, direct child objects and named child relationships. These correspond to different GtkBuilder concepts and are represented explicitly in the language.
+*This is a design example. The complete parser and compiler are still under development.*
 
 ## Design
 
 Rasma takes inspiration from EDN and Clojure's data-oriented approach to syntax, but it is designed specifically for GTK interface descriptions rather than general-purpose programming.
-
-The language provides:
-
-- Lists for language forms and GTK objects.
-- Vectors for ordered collections.
-- Maps for future language features (accepted by the reader but not yet supported by the analyzer).
-- Keywords for properties and other named options.
-- Symbols for type names, identifiers and enum values.
-- Explicit forms for templates, callbacks, custom types, signals, bindings, property mutations and translation.
 
 Its intended compilation pipeline is:
 
@@ -67,7 +51,7 @@ Its intended compilation pipeline is:
 .rsm source
     |
     v
-Reader
+Reader / Parser
     |
     v
 Abstract Syntax Tree
@@ -82,15 +66,13 @@ GtkBuilder XML Emitter
 .ui output
 ```
 
-The reader preserves source locations in the AST. This allows later compiler stages to report errors against the original source.
-
-GObject Introspection (GIR) metadata will eventually allow Rasma to validate GTK, GLib, GObject and libadwaita APIs.
+GTK API metadata, primarily sourced from GObject Introspection (GIR), will eventually allow Rasma to validate interface definitions against the actual GTK ecosystem.
 
 ## Implementation
 
 Rasma is written in **Clojure**, running on the JVM.
 
-The project is intended to provide a reusable compiler library alongside a command-line interface. Keeping the compiler independent of a graphical application will allow other tools and build systems to integrate with it.
+The project is structured around a reusable compiler library and a command-line interface. Keeping the compiler independent of a graphical application will allow other tools and build systems to integrate with it.
 
 ## Development
 
@@ -104,15 +86,27 @@ The project is intended to provide a reusable compiler library alongside a comma
 Clone the repository:
 
 ```bash
-git clone https://github.com/ronniedroid/rasma.git
+git clone https://github.com/ronniedroid/rasma
 cd rasma
 ```
 
 Run the project:
 
 ```bash
-clojure -M -m rasma.core
+clojure -M -m rasma.core examples/hello.rsm
 ```
+
+Options:
+
+```bash
+clojure -M -m rasma.core --ast examples/hello.rsm     # print the syntax tree
+clojure -M -m rasma.core --model examples/hello.rsm   # print the analyzer's model
+clojure -M -m rasma.core --max-errors 10 file.rsm      # show more than 3 errors
+```
+
+The `examples/` folder has a few files to try. The language is described in [docs/spec.md](docs/spec.md).
+
+New to the code? Start with [docs/how-it-works.md](docs/how-it-works.md), a guided tour with real traces, a Clojure primer and exercises.
 
 ### Running tests
 
@@ -122,40 +116,28 @@ clojure -M:test
 
 ## Project status
 
-**Early development**
+<mark>Early development</mark>
 
-The initial source reader is taking shape. Current functionality includes:
+Rasma is actively being developed. The front half of the compiler works:
 
-- Reader state and source-position tracking.
-- Unicode-aware column tracking.
-- Whitespace and comment handling.
-- Token extraction and classification.
-- Strings and supported escape sequences.
-- Lists, vectors and maps.
-- Signed 64-bit integer validation.
-- Floating-point overflow and underflow validation.
-- Detection of unsupported syntax.
-- Structured reader errors with source spans.
-- Human-readable diagnostic rendering with source excerpts.
+- **Reader:** strings with escapes, lists, vectors, maps, keywords, numbers with range checks, comments, and source spans on everything.
+- **Analyzer:** objects, properties, children, relations, templates, signals, bindings, translatable strings, custom tags, the shorthand forms (`margins`, `styles`, `setters`), menus, ids and references. It collects every error it finds.
+- **Diagnostics:** errors are data, and a renderer turns them into readable messages with the source line and a caret.
+- **Command line:** reads a file and reports errors, or prints the tree or the model.
 
-The AST and reader provide the foundation for the next stages of the compiler.
-
-Semantic analysis, GIR-based validation and GtkBuilder XML generation are still under development.
+Validation against GIR metadata and the GtkBuilder XML emitter have not been implemented yet.
 
 ## Roadmap
 
 - [x] Establish the Clojure project structure.
+- [x] Implement the reader: tokens, strings, collections, spans.
 - [x] Introduce AST nodes and source spans.
-- [x] Implement reader state and token handling.
-- [x] Implement strings and escape sequences.
-- [x] Implement list, vector and map reading.
-- [x] Implement lexical validation and numeric range checks.
-- [x] Introduce structured errors.
-- [x] Implement human-readable diagnostic rendering.
-- [ ] Implement semantic analysis and validation.
-- [ ] Validate GTK APIs using GIR metadata.
+- [x] Report errors as data, with readable messages.
+- [x] Analyze the structure of a file: forms, ids, references, shorthand, menus.
+- [ ] Add GIR-based GTK API validation.
 - [ ] Generate GtkBuilder XML.
 - [ ] Integrate with Meson.
+- [ ] Support expressions in bindings.
 - [ ] Implement formatting and `.ui` import.
 - [ ] Explore graphical editor tooling.
 
