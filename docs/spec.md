@@ -675,7 +675,7 @@ Rasma follows a few guiding principles:
 ## Project information
 
 - Repository: https://github.com/ronniedroid/rasma
-- Implementation: Clojure on the JVM
+- Implementation: Rust
 - Source extension: `.rsm`
 - Output: GtkBuilder `.ui` XML
 - License: GPL-3.0-or-later

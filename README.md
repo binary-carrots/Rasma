@@ -70,7 +70,7 @@ GTK API metadata, primarily sourced from GObject Introspection (GIR), will event
 
 ## Implementation
 
-Rasma is written in **Clojure**, running on the JVM.
+Rasma is written in **Rust**.
 
 The project is structured around a reusable compiler library and a command-line interface. Keeping the compiler independent of a graphical application will allow other tools and build systems to integrate with it.
 
@@ -78,8 +78,7 @@ The project is structured around a reusable compiler library and a command-line 
 
 ### Requirements
 
-- Java Development Kit (JDK)
-- Clojure CLI
+- [Rust](https://rustup.rs) 1.88 or later
 
 ### Running
 
@@ -93,25 +92,25 @@ cd rasma
 Run the project:
 
 ```bash
-clojure -M -m rasma.core examples/hello.rsm
+cargo run -- examples/hello.rsm
 ```
 
 Options:
 
 ```bash
-clojure -M -m rasma.core --ast examples/hello.rsm     # print the syntax tree
-clojure -M -m rasma.core --model examples/hello.rsm   # print the analyzer's model
-clojure -M -m rasma.core --max-errors 10 file.rsm      # show more than 3 errors
+cargo run -- --ast examples/hello.rsm       # print the syntax tree
+cargo run -- --model examples/hello.rsm     # print the analyzer's model
+cargo run -- --max-errors 10 file.rsm       # show more than 3 errors
 ```
 
 The `examples/` folder has a few files to try. The language is described in [docs/spec.md](docs/spec.md).
 
-New to the code? Start with [docs/how-it-works.md](docs/how-it-works.md), a guided tour with real traces, a Clojure primer and exercises.
+New to the code? Start with [docs/how-it-works.md](docs/how-it-works.md), a guided tour with real traces, a Rust primer and exercises.
 
 ### Running tests
 
 ```bash
-clojure -M:test
+cargo test
 ```
 
 ## Project status
@@ -129,7 +128,7 @@ Validation against GIR metadata and the GtkBuilder XML emitter have not been imp
 
 ## Roadmap
 
-- [x] Establish the Clojure project structure.
+- [x] Establish the project structure.
 - [x] Implement the reader: tokens, strings, collections, spans.
 - [x] Introduce AST nodes and source spans.
 - [x] Report errors as data, with readable messages.
