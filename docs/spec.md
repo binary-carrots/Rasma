@@ -674,7 +674,7 @@ Rasma follows a few guiding principles:
 
 ## Project information
 
-- Repository: https://github.com/ronniedroid/rasma
+- Repository: https://github.com/binary-carrots/Rasma
 - Implementation: Rust
 - Source extension: `.rsm`
 - Output: GtkBuilder `.ui` XML

@@ -29,14 +29,16 @@ The following illustrates the intended Rasma syntax:
   :title "Hello, Rasma!"
   :default-width 600
 
-  (Adw.HeaderBar)
+  (Adw.ToolbarView
+    (:top
+      (Adw.HeaderBar))
 
-  :content
-    (Gtk.Box
-      :orientation vertical
+    :content
+      (Gtk.Box
+        :orientation vertical
 
-      (Gtk.Label
-        :label "Hello, Rasma!")))
+        (Gtk.Label
+          :label "Hello, Rasma!"))))
 ```
 
 *This is a design example. The complete parser and compiler are still under development.*
@@ -85,8 +87,8 @@ The project is structured around a reusable compiler library and a command-line 
 Clone the repository:
 
 ```bash
-git clone https://github.com/ronniedroid/rasma
-cd rasma
+git clone https://github.com/binary-carrots/Rasma
+cd Rasma
 ```
 
 Run the project:
