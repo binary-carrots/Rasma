@@ -5,6 +5,7 @@ use crate::error::{ErrorKind, Expected, Found, Place};
 use crate::model::{Binding, Scalar, Text, Translatable, Value};
 use crate::syntax::Form;
 
+use super::names::split_property;
 use super::{Analyzer, Head, head};
 
 impl Analyzer<'_> {
@@ -94,9 +95,7 @@ impl Analyzer<'_> {
 
     fn binding(&mut self, node: &Node, args: &[Node]) -> Option<Binding> {
         if let [target] = args
-            && let Some((source, property)) = target.as_symbol().and_then(|s| s.split_once('.'))
-            && !source.is_empty()
-            && !property.is_empty()
+            && let Some((source, property)) = target.as_symbol().and_then(split_property)
         {
             self.refer_to_id(source, target.span);
             return Some(Binding {

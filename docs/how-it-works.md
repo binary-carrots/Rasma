@@ -191,7 +191,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `analyzer/top_level.rs` | The top level of a file, and `using`. |
 | `analyzer/object.rs` | **The heart:** objects, templates, properties, relations and signals. |
 | `analyzer/value.rs` | Property values, `(_ ...)` and `(bind ...)`. |
-| `analyzer/names.rs` | The rules for the names of types, templates and tags. |
+| `analyzer/names.rs` | The rules for the names of types, templates and tags, and for `object.property`. |
 | `analyzer/options.rs` | Reads `:keyword value` options from a form. |
 | `analyzer/items.rs` | A small helper for walking through the arguments of a form. |
 | `analyzer/shorthand.rs` | `margins`, `styles` and `setters`. |

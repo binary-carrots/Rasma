@@ -10,6 +10,7 @@ use crate::model::{Attribute, Body, Property, Scalar, Tag, TagContent, Text, Val
 use crate::syntax::Form;
 
 use super::Analyzer;
+use super::names::split_property;
 
 /// Each side, with the options that set it from the most specific to the most
 /// general.
@@ -183,7 +184,6 @@ impl Analyzer<'_> {
 /// Splits a key written `object.property` into the whole and its two parts.
 fn setter_target(key: &Node) -> Option<(&str, &str, &str)> {
     let target = key.as_symbol()?;
-    let (object, property) = target.split_once('.')?;
-    let is_valid = !object.is_empty() && !property.is_empty() && !property.contains('.');
-    is_valid.then_some((target, object, property))
+    let (object, property) = split_property(target)?;
+    Some((target, object, property))
 }

@@ -535,6 +535,7 @@ fn malformed_forms() {
         ("(Gtk.Box :b (bind x))", Form::Bind),
         ("(Gtk.Box :b (bind x.))", Form::Bind),
         ("(Gtk.Box :b (bind .x))", Form::Bind),
+        ("(Gtk.Box :id a :b (bind a.b.c))", Form::Bind),
         ("(Gtk.Box :b (bind a.b c.d))", Form::Bind),
         ("(Gtk.Box :b (bind \"a.b\"))", Form::Bind),
         ("(Gtk.Box :b (_ 1))", Form::Translate),

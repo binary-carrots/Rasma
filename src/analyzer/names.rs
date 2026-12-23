@@ -1,4 +1,5 @@
-//! The rules for the names of types, templates and tags.
+//! The rules for the names of types, templates and tags, and for references
+//! to properties.
 
 use crate::ast::Span;
 use crate::model::{Origin, TypeName};
@@ -70,4 +71,11 @@ pub fn invalid_name(text: &str, span: Span) -> TypeName {
         origin: Origin::App,
         span,
     }
+}
+
+/// Splits `object.property` into its two parts.
+pub fn split_property(text: &str) -> Option<(&str, &str)> {
+    let (object, property) = text.split_once('.')?;
+    let is_valid = !object.is_empty() && !property.is_empty() && !property.contains('.');
+    is_valid.then_some((object, property))
 }
