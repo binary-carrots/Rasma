@@ -364,6 +364,8 @@ fn read_form(&mut self, character: char) -> Result<Node, Error> {
 
 The reader **stops** at its first error. One missing bracket can make everything after it look wrong, so it is better to report it once.
 
+A missing bracket is also hard to *place*: the list that lost its `)` takes the next one, and so on, until an outer list is left open. So `read_collection` also watches the indentation. A child on a new line that is not indented further than the line its parent starts on makes the parent a **suspect**. Suspects are only used if a bracket turns out to be missing, and the message then shows the first one as a guess.
+
 **To skip at first:** the number checks at the end.
 
 ### `analyzer/mod.rs`: the entry point

@@ -134,6 +134,29 @@ I found the start of a map, but I never found the closing `}`:
 Every `{` needs a matching `}` after it. Check where this map should end.
 
 
+-- UNCLOSED LIST ---------------------------------------------------- window.rsm
+
+I found the start of a list, but I never found the closing `)`:
+
+1| (a
+   ^
+
+The indentation suggests that it should have ended on line 2.
+
+
+-- UNCLOSED LIST ---------------------------------------------------- window.rsm
+
+I found the start of a list, but I never found the closing `)`:
+
+1| (a
+   ^
+
+But the missing `)` may belong to another list. The indentation suggests that this one should have ended on line 2:
+
+2|   :b (_ "x"
+        ^
+
+
 -- UNEXPECTED CLOSING BRACKET --------------------------------------- window.rsm
 
 I found a `)` that does not close anything:

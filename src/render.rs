@@ -1,8 +1,10 @@
 //! Turns errors and the source text into messages for people to read.
 
 use crate::ast::Span;
-use crate::error::{Error, ErrorKind, Expected, FloatProblem, Found, KeywordProblem, Place};
-use crate::syntax::{Form, TEMPLATE_ID, Unsupported};
+use crate::error::{
+    Error, ErrorKind, Expected, FloatProblem, Found, KeywordProblem, Place, Suspect,
+};
+use crate::syntax::{Collection, Form, TEMPLATE_ID, Unsupported};
 
 const WIDTH: usize = 80;
 
@@ -125,6 +127,34 @@ impl Message {
     }
 }
 
+fn unclosed_collection(collection: Collection, suspect: Option<Suspect>, span: Span) -> Message {
+    let name = collection.name();
+    let opener = collection.opener();
+    let closer = collection.closer();
+    let message = Message::new(format!("UNCLOSED {}", name.to_uppercase()))
+        .text(format!(
+            "I found the start of a {name}, but I never found the closing `{closer}`:"
+        ))
+        .excerpt(span);
+    match suspect {
+        None => message.text(format!(
+            "Every `{opener}` needs a matching `{closer}` after it. \
+             Check where this {name} should end."
+        )),
+        Some(suspect) if suspect.opener == span => message.text(format!(
+            "The indentation suggests that it should have ended on line {}.",
+            suspect.last_line
+        )),
+        Some(suspect) => message
+            .text(format!(
+                "But the missing `{closer}` may belong to another {name}. \
+                 The indentation suggests that this one should have ended on line {}:",
+                suspect.last_line
+            ))
+            .excerpt(suspect.opener),
+    }
+}
+
 fn describe(error: &Error) -> Message {
     let span = error.span;
     match &error.kind {
@@ -159,20 +189,10 @@ fn describe(error: &Error) -> Message {
                 "These are the escapes I understand: `\\\"`, `\\\\`, `\\n` and `\\t`. \
                  To write a backslash, use `\\\\`.",
             ),
-        ErrorKind::UnclosedCollection(collection) => {
-            let name = collection.name();
-            let opener = collection.opener();
-            let closer = collection.closer();
-            Message::new(format!("UNCLOSED {}", name.to_uppercase()))
-                .text(format!(
-                    "I found the start of a {name}, but I never found the closing `{closer}`:"
-                ))
-                .excerpt(span)
-                .text(format!(
-                    "Every `{opener}` needs a matching `{closer}` after it. \
-                     Check where this {name} should end."
-                ))
-        }
+        ErrorKind::UnclosedCollection {
+            collection,
+            suspect,
+        } => unclosed_collection(*collection, *suspect, span),
         ErrorKind::UnexpectedCloser { character } => Message::new("UNEXPECTED CLOSING BRACKET")
             .text(format!(
                 "I found a `{character}` that does not close anything:"

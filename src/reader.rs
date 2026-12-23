@@ -1,7 +1,7 @@
 //! Turns source text into a tree of nodes.
 
 use crate::ast::{Node, NodeKind, Position, Span};
-use crate::error::{Error, ErrorKind, FloatProblem, KeywordProblem};
+use crate::error::{Error, ErrorKind, FloatProblem, KeywordProblem, Suspect};
 use crate::syntax::{Collection, Unsupported};
 
 /// Reads every top-level form in `source`, stopping at the first error.
@@ -11,6 +11,8 @@ pub fn read_all(source: &str) -> Result<Vec<Node>, Error> {
     reader.skip_whitespace();
     while let Some(character) = reader.current() {
         forms.push(reader.read_form(character)?);
+        // This form is complete, so nothing in it can be missing a closer.
+        reader.suspects.clear();
         reader.skip_whitespace();
     }
     Ok(forms)
@@ -19,6 +21,10 @@ pub fn read_all(source: &str) -> Result<Vec<Node>, Error> {
 struct Reader<'a> {
     source: &'a str,
     position: Position,
+    /// The collections in the current top-level form that the indentation
+    /// says should have ended earlier. They only matter if a closer turns out
+    /// to be missing.
+    suspects: Vec<Suspect>,
 }
 
 /// Commas are whitespace, as in Clojure. No-break spaces are not whitespace.
@@ -46,6 +52,7 @@ impl<'a> Reader<'a> {
         Reader {
             source,
             position: Position::START,
+            suspects: Vec::new(),
         }
     }
 
@@ -185,19 +192,33 @@ impl<'a> Reader<'a> {
             })
     }
 
+    /// The column of the first thing on the line that `position` is on.
+    fn indentation(&self, position: Position) -> usize {
+        let before = &self.source[..position.offset];
+        let line = before.rsplit(is_line_end).next().unwrap_or_default();
+        1 + line.chars().take_while(|c| is_whitespace(*c)).count()
+    }
+
     /// Reads a list, vector or map. The current character must be its opener.
     fn read_collection(&mut self, collection: Collection) -> Result<Node, Error> {
         let start = self.position;
         self.advance();
         let opener = self.span_from(start);
-        let mut children = Vec::new();
+        let mut children: Vec<Node> = Vec::new();
         loop {
             self.skip_whitespace();
             match self.current() {
                 // Point at the opener: the end of the file says nothing.
                 None => {
                     return Err(Error {
-                        kind: ErrorKind::UnclosedCollection(collection),
+                        kind: ErrorKind::UnclosedCollection {
+                            collection,
+                            suspect: self
+                                .suspects
+                                .iter()
+                                .find(|suspect| suspect.collection == collection)
+                                .copied(),
+                        },
                         span: opener,
                     });
                 }
@@ -212,7 +233,21 @@ impl<'a> Reader<'a> {
                         found,
                     }));
                 }
-                Some(character) => children.push(self.read_form(character)?),
+                Some(character) => {
+                    let last_line = children.last().map_or(start.line, |c| c.span.end.line);
+                    // A child on a new line should be indented further than
+                    // the line its parent starts on.
+                    if self.position.line > last_line
+                        && self.position.column <= self.indentation(start)
+                    {
+                        self.suspects.push(Suspect {
+                            collection,
+                            opener,
+                            last_line,
+                        });
+                    }
+                    children.push(self.read_form(character)?);
+                }
             }
         }
 

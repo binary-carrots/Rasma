@@ -403,8 +403,39 @@ fn unclosed_collections_point_at_the_innermost_opener() {
         ("(a\n  (b c", Collection::List, [2, 3, 2, 4]),
     ] {
         let error = error(source);
-        assert_eq!(error.kind, ErrorKind::UnclosedCollection(collection));
+        let suspect = None;
+        let expected = ErrorKind::UnclosedCollection {
+            collection,
+            suspect,
+        };
+        assert_eq!(error.kind, expected);
         assert_eq!(location(error.span), at, "{source}");
+    }
+}
+
+#[test]
+fn indentation_hints_at_the_missing_closer() {
+    // The place of the suspect's opener, and the line it should have ended on.
+    for (source, expected) in [
+        // A later closer was taken by the wrong list
+        ("(a\n  :b (_ \"x\"\n  :c 1)", Some(([2, 6, 2, 7], 2))),
+        ("(a\n  (b\n    1\n  (c))", Some(([2, 3, 2, 4], 3))),
+        ("(a\r\n\t(b 1\r\n\t(c))", Some(([2, 2, 2, 3], 2))),
+        // The first suspect wins
+        ("(a\n  (b\n  (c\n  (d)", Some(([2, 3, 2, 4], 2))),
+        // The unclosed list is the suspect itself
+        ("(a\n  1\n\n; note\n(b)", Some(([1, 1, 1, 2], 2))),
+        // Fine: indented further than the line the list starts on
+        ("(a :b (_\n  \"x\")", None),
+        // A complete form, or another kind of bracket, cannot be the cause
+        ("(a\n1)\n(b", None),
+        ("(a\n  [1\n  2]", None),
+    ] {
+        let ErrorKind::UnclosedCollection { suspect, .. } = error(source).kind else {
+            panic!("{source:?} is not unclosed")
+        };
+        let found = suspect.map(|s| (location(s.opener), s.last_line));
+        assert_eq!(found, expected, "{source:?}");
     }
 }
 

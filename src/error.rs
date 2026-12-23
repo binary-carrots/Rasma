@@ -22,7 +22,12 @@ pub enum ErrorKind {
     InvalidEscape {
         character: char,
     },
-    UnclosedCollection(Collection),
+    UnclosedCollection {
+        collection: Collection,
+        /// The collection that is probably missing its closer, which can be a
+        /// different one: a missing closer takes the next one that comes.
+        suspect: Option<Suspect>,
+    },
     UnexpectedCloser {
         character: char,
     },
@@ -118,7 +123,7 @@ impl ErrorKind {
             ErrorKind::FloatOutOfRange(_) => "float-out-of-range",
             ErrorKind::UnclosedString => "unclosed-string",
             ErrorKind::InvalidEscape { .. } => "invalid-escape",
-            ErrorKind::UnclosedCollection(_) => "unclosed-collection",
+            ErrorKind::UnclosedCollection { .. } => "unclosed-collection",
             ErrorKind::UnexpectedCloser { .. } => "unexpected-closer",
             ErrorKind::MismatchedCloser { .. } => "mismatched-closer",
             ErrorKind::OddMap { .. } => "odd-map",
@@ -146,6 +151,15 @@ impl ErrorKind {
             ErrorKind::UnknownId { .. } => "unknown-id",
         }
     }
+}
+
+/// A collection that, going by the indentation, should have ended earlier.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Suspect {
+    pub collection: Collection,
+    pub opener: Span,
+    /// The line it should probably have ended on.
+    pub last_line: usize,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
