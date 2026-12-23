@@ -8,14 +8,8 @@ use crate::model::{Attribute, Scalar, Tag, TagContent};
 use crate::syntax::Form;
 
 use super::items::Items;
+use super::names::is_tag_name;
 use super::{Analyzer, Head, head};
-
-fn is_tag_name(name: &str) -> bool {
-    name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
-        && name
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-'))
-}
 
 impl Analyzer<'_> {
     pub(super) fn tag(&mut self, node: &Node, args: &[Node]) -> Option<Tag> {

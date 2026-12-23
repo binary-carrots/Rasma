@@ -185,10 +185,13 @@ That separation is the heart of the design. You can improve the wording without 
 | `syntax.rs` | The brackets and special forms of the language, such as `using` and `margins`. |
 | `error.rs` | **The list of every error kind**, and the small types that describe them. |
 | `reader.rs` | Text to forms. Strings, numbers, brackets, comments. |
-| `model.rs` | The shape of the model. Also prints it for `--model`. |
-| `analyzer/mod.rs` | The entry point, the top level of a file, and ids. |
+| `model.rs` | The shape of the model. |
+| `model/print.rs` | Prints the model for `--model`. |
+| `analyzer/mod.rs` | The entry point, ids, and what the other analyzer files share. |
+| `analyzer/top_level.rs` | The top level of a file, and `using`. |
 | `analyzer/object.rs` | **The heart:** objects, templates, properties, relations and signals. |
 | `analyzer/value.rs` | Property values, `(_ ...)` and `(bind ...)`. |
+| `analyzer/names.rs` | The rules for the names of types, templates and tags. |
 | `analyzer/options.rs` | Reads `:keyword value` options from a form. |
 | `analyzer/items.rs` | A small helper for walking through the arguments of a form. |
 | `analyzer/shorthand.rs` | `margins`, `styles` and `setters`. |
@@ -211,8 +214,8 @@ A rule of thumb for finding things:
 2. `error.rs`: skim the `ErrorKind` list.
 3. `compiler.rs`: the whole pipeline, on one screen.
 4. `reader.rs`: start at `read_all`, at the top.
-5. `model.rs`: the types only. Stop at "Printing the model".
-6. `analyzer/mod.rs`, then `analyzer/object.rs`.
+5. `model.rs`: the types the analyzer produces.
+6. `analyzer/mod.rs`, `analyzer/top_level.rs`, then `analyzer/object.rs`.
 7. `analyzer/shorthand.rs`: a small, complete example of adding a feature.
 8. `render.rs`: a long table of messages. Easy once you have seen three.
 
@@ -399,7 +402,7 @@ pub fn analyze(forms: &[Node], source: &str) -> Result<Model, Vec<Error>> {
 ```
 
 1. The **`Analyzer`** collects things as it walks the file: errors, the ids that were defined, the ids that were used.
-2. **`top_level`** does the real walk.
+2. **`top_level`**, in `analyzer/top_level.rs`, does the real walk.
 3. **Two phases.** References ("this id does not exist") are only checked when there are no other errors. That avoids a pile of confusing follow-on errors from one mistake.
 
 Problems are written down with `report`:
@@ -619,7 +622,7 @@ Do them on a scratch branch so nothing needs to stay.
 
 4. **Close a real gap (30 minutes).** Today this is accepted without complaint: `(template T :extends Gtk.Box :extends Gtk.Window)`. The second value silently replaces the first. Compare the `extends` branch in `contents` with `set_id`, which already reports a duplicate `:id`. Make `:extends` do the same, and add a test.
 
-5. **Add a whole new error (45 minutes).** Today `(using Gtk 4.0)` followed by `(using Gtk 3.0)` is accepted. Add an error for a library declared twice. Start by adding a variant to `ErrorKind` in `error.rs`, then run `cargo check` and follow the compiler: it lists every place that has to know about it. Then report it in `top_level_list` in `analyzer/mod.rs`, and add tests.
+5. **Add a whole new error (45 minutes).** Today `(using Gtk 4.0)` followed by `(using Gtk 3.0)` is accepted. Add an error for a library declared twice. Start by adding a variant to `ErrorKind` in `error.rs`, then run `cargo check` and follow the compiler: it lists every place that has to know about it. Then report it in `top_level_list` in `analyzer/top_level.rs`, and add tests.
 
 When you are stuck, ask "what is the smallest input that shows this?" and put it in a file.
 

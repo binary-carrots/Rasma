@@ -1,13 +1,30 @@
 //! Reading the `:keyword value` options of a form, so that every form reports
 //! option problems in the same way.
 
-use crate::ast::Node;
+use crate::ast::{Node, NodeKind};
 use crate::error::{ErrorKind, Expected, Place};
+use crate::model::Scalar;
 use crate::suggest;
 use crate::syntax::Form;
 
 use super::Analyzer;
 use super::items::Items;
+
+impl Expected {
+    pub(super) fn accepts(self, node: &Node) -> bool {
+        let is_scalar = || Scalar::from_node(node).is_some();
+        match self {
+            Expected::Symbol => matches!(node.kind, NodeKind::Symbol(_)),
+            Expected::String => matches!(node.kind, NodeKind::String(_)),
+            Expected::Boolean => matches!(node.kind, NodeKind::Boolean(_)),
+            Expected::Integer => matches!(node.kind, NodeKind::Integer(_)),
+            Expected::Scalar => is_scalar(),
+            Expected::MenuValue => {
+                is_scalar() || node.head_symbol() == Some(Form::Translate.name())
+            }
+        }
+    }
+}
 
 /// The options a form allows, with the kind of value each one needs.
 pub type Spec = [(&'static str, Expected)];

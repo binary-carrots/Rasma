@@ -10,17 +10,19 @@
 
 mod items;
 mod menu;
+mod names;
 mod object;
 mod options;
 mod shorthand;
 mod tag;
+mod top_level;
 mod value;
 
 use std::collections::BTreeMap;
 
 use crate::ast::{Node, NodeKind, Span};
 use crate::error::{AttributeOwner, Error, ErrorKind, Expected, Found, Place};
-use crate::model::{Attribute, Model, Using};
+use crate::model::{Attribute, Model};
 use crate::suggest;
 use crate::syntax::{Form, TEMPLATE_ID};
 use items::Items;
@@ -165,83 +167,6 @@ impl<'a> Analyzer<'a> {
             }
             None => attributes.push(attribute),
         }
-    }
-
-    // --- The top level of a file -------------------------------------------
-
-    fn top_level(&mut self, forms: &[Node]) -> Model {
-        let mut model = Model::default();
-        for node in forms {
-            match &node.kind {
-                NodeKind::List(items) => self.top_level_list(&mut model, node, items),
-                _ => self.unexpected(node, Place::TopLevel, node.span),
-            }
-        }
-        model
-    }
-
-    fn top_level_list(&mut self, model: &mut Model, node: &Node, items: &[Node]) {
-        match head(items) {
-            Head::Empty => self.report(ErrorKind::EmptyList, node.span),
-            Head::Invalid(found) => self.report(ErrorKind::InvalidListHead { found }, node.span),
-            Head::Keyword(_) => self.unexpected(Found::Relation, Place::TopLevel, node.span),
-            Head::Special(Form::Using) => match self.using(node, &items[1..]) {
-                Some(using) => model.usings.push(using),
-                None => self.using_failed = true,
-            },
-            Head::Special(Form::Template) => {
-                self.note_content(node);
-                self.file_template(model, node, &items[1..]);
-            }
-            Head::Special(Form::Menu) => {
-                self.note_content(node);
-                let menu = self.menu(node, &items[1..]);
-                model.menus.extend(menu);
-            }
-            Head::Special(
-                form @ (Form::On
-                | Form::Tag
-                | Form::Translate
-                | Form::Bind
-                | Form::Margins
-                | Form::Setters
-                | Form::Styles),
-            ) => self.report(ErrorKind::MisplacedForm(form), node.span),
-            Head::Name(name_node, name) => {
-                self.note_content(node);
-                let object = self.object(node, name_node, name, &items[1..]);
-                model.objects.push(object);
-            }
-        }
-    }
-
-    fn using(&mut self, node: &Node, args: &[Node]) -> Option<Using> {
-        if let [library, version] = args
-            && let Some(library) = library.as_symbol()
-            && let NodeKind::Integer(_) | NodeKind::Float(_) = version.kind
-        {
-            return Some(Using {
-                library: library.to_string(),
-                version: version.span.text(self.source).to_string(),
-                span: node.span,
-            });
-        }
-        self.report(ErrorKind::MalformedForm(Form::Using), node.span);
-        None
-    }
-
-    fn file_template(&mut self, model: &mut Model, node: &Node, args: &[Node]) {
-        if let Some(template) = &model.template {
-            let first = template.span;
-            self.report(ErrorKind::MultipleTemplates { first }, node.span);
-            return;
-        }
-        self.documents[self.current].is_template = true;
-        model.template = self.template(node, args);
-    }
-
-    fn note_content(&mut self, node: &Node) {
-        self.first_content.get_or_insert(node.span);
     }
 
     // --- Checks on the whole file ------------------------------------------

@@ -237,24 +237,6 @@ pub enum Expected {
     MenuValue,
 }
 
-impl Expected {
-    pub fn accepts(self, node: &Node) -> bool {
-        use NodeKind as N;
-        let scalar = matches!(
-            node.kind,
-            N::String(_) | N::Integer(_) | N::Float(_) | N::Boolean(_) | N::Symbol(_)
-        );
-        match self {
-            Expected::Symbol => matches!(node.kind, N::Symbol(_)),
-            Expected::String => matches!(node.kind, N::String(_)),
-            Expected::Boolean => matches!(node.kind, N::Boolean(_)),
-            Expected::Integer => matches!(node.kind, N::Integer(_)),
-            Expected::Scalar => scalar,
-            Expected::MenuValue => scalar || node.head_symbol() == Some(Form::Translate.name()),
-        }
-    }
-}
-
 /// What a duplicate attribute belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AttributeOwner {
