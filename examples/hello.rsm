@@ -11,15 +11,15 @@
       (Adw.HeaderBar))
 
     :content
-      (Gtk.Box
-        :orientation vertical
-        :spacing 12
-        (margins :all 18)
+    (Gtk.Box
+      :orientation vertical
+      :spacing 12
+      (margins :all 18)
 
-        (Gtk.Label
-          :label (_ "Hello, Rasma!")
-          :css-classes ["title-1"])
+      (Gtk.Label
+        :label (_ "Hello, Rasma!")
+        :css-classes ["title-1"])
 
-        (Gtk.Button
-          :label (_ "Click Me")
-          (on clicked on_clicked)))))
+      (Gtk.Button
+        :label (_ "Click Me")
+        (on clicked on_clicked)))))
