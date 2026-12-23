@@ -29,3 +29,4 @@ Thumbs.db
 # Native build output
 /rasma
 /rasma.build/
+*.snap.new

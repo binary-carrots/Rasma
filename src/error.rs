@@ -68,6 +68,10 @@ pub enum ErrorKind {
         suggestion: Option<&'static str>,
     },
     MapNotSupported,
+    DuplicateUsing {
+        library: String,
+        first: Span,
+    },
     DuplicateId {
         id: String,
         first: Span,
@@ -141,6 +145,7 @@ impl ErrorKind {
             ErrorKind::WrongValueType { .. } => "wrong-value-type",
             ErrorKind::UnknownOption { .. } => "unknown-option",
             ErrorKind::MapNotSupported => "map-not-supported",
+            ErrorKind::DuplicateUsing { .. } => "duplicate-using",
             ErrorKind::DuplicateId { .. } => "duplicate-id",
             ErrorKind::ReservedId => "reserved-id",
             ErrorKind::DuplicateProperty { .. } => "duplicate-property",

@@ -25,7 +25,7 @@ impl Analyzer<'_> {
             Head::Invalid(found) => self.report(ErrorKind::InvalidListHead { found }, node.span),
             Head::Keyword(_) => self.unexpected(Found::Relation, Place::TopLevel, node.span),
             Head::Special(Form::Using) => match self.using(node, &items[1..]) {
-                Some(using) => model.usings.push(using),
+                Some(using) => self.add_using(model, using),
                 None => self.using_failed = true,
             },
             Head::Special(Form::Template) => {
@@ -67,6 +67,21 @@ impl Analyzer<'_> {
         }
         self.report(ErrorKind::MalformedForm(Form::Using), node.span);
         None
+    }
+
+    fn add_using(&mut self, model: &mut Model, using: Using) {
+        match model.usings.iter().find(|u| u.library == using.library) {
+            Some(existing) => {
+                self.report(
+                    ErrorKind::DuplicateUsing {
+                        library: using.library,
+                        first: existing.span,
+                    },
+                    using.span,
+                );
+            }
+            None => model.usings.push(using),
+        }
     }
 
     fn file_template(&mut self, model: &mut Model, node: &Node, args: &[Node]) {

@@ -311,6 +311,14 @@ fn describe(error: &Error) -> Message {
         ErrorKind::MapNotSupported => Message::new("MAPS ARE NOT USED YET")
             .text("I found a map, but nothing in Rasma uses maps yet:")
             .excerpt(span),
+        ErrorKind::DuplicateUsing { library, first } => Message::new("DUPLICATE USING")
+            .text(format!(
+                "The library `{library}` is being declared twice. The first one is here:"
+            ))
+            .excerpt(*first)
+            .text("and the second one is here:")
+            .excerpt(span)
+            .text("A library can only be declared once."),
         ErrorKind::DuplicateId { id, first } => Message::new("DUPLICATE ID")
             .text(format!(
                 "Two objects have the id `{id}`. The first one is here:"

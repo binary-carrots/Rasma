@@ -660,6 +660,21 @@ I found a map, but nothing in Rasma uses maps yet:
                ^^^^^^
 
 
+-- DUPLICATE USING -------------------------------------------------- window.rsm
+
+The library `Gtk` is being declared twice. The first one is here:
+
+1| (using Gtk 3.0)
+   ^^^^^^^^^^^^^^^
+
+and the second one is here:
+
+2| (using Gtk 4.0)
+   ^^^^^^^^^^^^^^^
+
+A library can only be declared once.
+
+
 -- DUPLICATE EXTENDS ------------------------------------------------ window.rsm
 
 This template already extends `Gtk.Box`, but I found another `:extends`:

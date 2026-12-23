@@ -120,6 +120,13 @@ fn malformed_using() {
 }
 
 #[test]
+fn a_library_can_only_be_declared_once() {
+    let error = error("(using Gtk 4.0)\n(using Gtk 3.0)\n(Gtk.Box)");
+    assert_eq!(error.kind.code(), "duplicate-using");
+    assert_eq!(location(error.span)[..2], [2, 1]);
+}
+
+#[test]
 fn gtk_must_be_declared() {
     for (source, line, column) in [
         ("(Gtk.Window)", 1, 1),
