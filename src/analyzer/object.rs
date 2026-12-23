@@ -92,15 +92,7 @@ impl Analyzer<'_> {
                 }
                 NodeKind::Keyword(name) if in_template && name == "extends" => {
                     if let Some((parent, span)) = self.symbol_value(item, name, &mut items) {
-                        match type_name(parent, span) {
-                            Some(parent) => contents.extends = Some(parent),
-                            None => self.report(
-                                ErrorKind::InvalidTypeName {
-                                    name: parent.to_string(),
-                                },
-                                span,
-                            ),
-                        }
+                        self.set_extends(&mut contents, parent, span, item);
                     }
                 }
                 NodeKind::Keyword(name) => {
@@ -150,6 +142,27 @@ impl Analyzer<'_> {
                 name: id.to_string(),
                 span,
             });
+        }
+    }
+
+    fn set_extends(&mut self, contents: &mut Contents, parent: &str, span: Span, key: &Node) {
+        if let Some(existing) = &contents.extends {
+            self.report(
+                ErrorKind::DuplicateExtends {
+                    first: existing.span.text(self.source).to_string(),
+                },
+                key.span,
+            );
+        } else {
+            match type_name(parent, span) {
+                Some(parent) => contents.extends = Some(parent),
+                None => self.report(
+                    ErrorKind::InvalidTypeName {
+                        name: parent.to_string(),
+                    },
+                    span,
+                ),
+            }
         }
     }
 

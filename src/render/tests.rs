@@ -200,6 +200,7 @@ fn every_message() {
         "(Gtk.Button (on clicked f :zzzzzz true))",
         "(Gtk.Box :b {:c 1})",
         // duplicates
+        "(template T :extends Gtk.Box :extends Gtk.Window)",
         "(Gtk.Box\n  (Gtk.Label :id title)\n  (Gtk.Label :id title))",
         "(Gtk.Box :b 1 :b 2)",
         "(Gtk.Box\n  :margin-top 4\n  (margins :all 12))",

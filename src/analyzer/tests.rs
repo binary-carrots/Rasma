@@ -324,6 +324,12 @@ fn a_template() {
 }
 
 #[test]
+fn extends_can_only_be_given_once() {
+    let error = error("(template T :extends Gtk.Box :extends Gtk.Window)");
+    assert_eq!(error.kind.code(), "duplicate-extends");
+}
+
+#[test]
 fn template_names() {
     for (name, origin) in [
         ("MainWindow", Origin::App),

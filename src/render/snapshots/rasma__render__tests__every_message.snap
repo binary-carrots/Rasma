@@ -660,6 +660,16 @@ I found a map, but nothing in Rasma uses maps yet:
                ^^^^^^
 
 
+-- DUPLICATE EXTENDS ------------------------------------------------ window.rsm
+
+This template already extends `Gtk.Box`, but I found another `:extends`:
+
+1| (template T :extends Gtk.Box :extends Gtk.Window)
+                                ^^^^^^^^
+
+A template can only extend one type.
+
+
 -- DUPLICATE ID ----------------------------------------------------- window.rsm
 
 Two objects have the id `title`. The first one is here:

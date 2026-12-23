@@ -345,6 +345,12 @@ fn describe(error: &Error) -> Message {
                 .text(format!("and the second one{} is here:", origin(from)))
                 .excerpt(span)
         }
+        ErrorKind::DuplicateExtends { first } => Message::new("DUPLICATE EXTENDS")
+            .text(format!(
+                "This template already extends `{first}`, but I found another `:extends`:"
+            ))
+            .excerpt(span)
+            .text("A template can only extend one type."),
         ErrorKind::DuplicateOption { form, name, first } => Message::new("DUPLICATE OPTION")
             .text(format!(
                 "I found `{name}` twice in the same `{}` form. The first one is here:",

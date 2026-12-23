@@ -82,6 +82,9 @@ pub enum ErrorKind {
         from: Option<Form>,
         first_from: Option<Form>,
     },
+    DuplicateExtends {
+        first: String,
+    },
     /// `name` is written as it is in the source, with the colon if it has one.
     DuplicateOption {
         form: Form,
@@ -141,6 +144,7 @@ impl ErrorKind {
             ErrorKind::DuplicateId { .. } => "duplicate-id",
             ErrorKind::ReservedId => "reserved-id",
             ErrorKind::DuplicateProperty { .. } => "duplicate-property",
+            ErrorKind::DuplicateExtends { .. } => "duplicate-extends",
             ErrorKind::DuplicateOption { .. } => "duplicate-option",
             ErrorKind::DuplicateAttribute { .. } => "duplicate-attribute",
             ErrorKind::InvalidTagName { .. } => "invalid-tag-name",
