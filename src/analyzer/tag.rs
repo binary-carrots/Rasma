@@ -3,8 +3,9 @@
 //! content, in any order.
 
 use crate::ast::{Node, NodeKind};
-use crate::error::{AttributeOwner, ErrorKind, Expected, Form, Place};
+use crate::error::{AttributeOwner, ErrorKind, Expected, Place};
 use crate::model::{Attribute, Scalar, Tag, TagContent};
+use crate::syntax::Form;
 
 use super::items::Items;
 use super::{Analyzer, Head, head};

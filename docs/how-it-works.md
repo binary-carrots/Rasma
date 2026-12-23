@@ -182,7 +182,8 @@ That separation is the heart of the design. You can improve the wording without 
 | File | Its one job |
 |---|---|
 | `ast.rs` | The shape of a node and a span. Also prints a tree for debugging. |
-| `error.rs` | **The list of every error kind**, and the small types they use. |
+| `syntax.rs` | The brackets and special forms of the language, such as `using` and `margins`. |
+| `error.rs` | **The list of every error kind**, and the small types that describe them. |
 | `reader.rs` | Text to forms. Strings, numbers, brackets, comments. |
 | `model.rs` | The shape of the model. Also prints it for `--model`. |
 | `analyzer/mod.rs` | The entry point, the top level of a file, and ids. |
@@ -351,7 +352,7 @@ fn read_form(&mut self, character: char) -> Result<Node, Error> {
     if let Some(collection) = Collection::from_opener(character) {
         return self.read_collection(collection);
     }
-    if matches!(character, ')' | ']' | '}') {
+    if Collection::from_closer(character).is_some() {
         return Err(self.error_here(ErrorKind::UnexpectedCloser { character }));
     }
     if let Some(unsupported) = Unsupported::from_start(character) {

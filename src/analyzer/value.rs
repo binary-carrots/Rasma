@@ -1,8 +1,9 @@
 //! The values of properties.
 
 use crate::ast::{Node, NodeKind};
-use crate::error::{ErrorKind, Expected, Form, Found, Place};
+use crate::error::{ErrorKind, Expected, Found, Place};
 use crate::model::{Binding, Scalar, Text, Translatable, Value};
+use crate::syntax::Form;
 
 use super::{Analyzer, Head, head};
 

@@ -1,9 +1,8 @@
 //! Turns errors and the source text into messages for people to read.
 
 use crate::ast::Span;
-use crate::error::{
-    Error, ErrorKind, Expected, FloatProblem, Form, Found, KeywordProblem, Place, Unsupported,
-};
+use crate::error::{Error, ErrorKind, Expected, FloatProblem, Found, KeywordProblem, Place};
+use crate::syntax::{Form, TEMPLATE_ID, Unsupported};
 
 const WIDTH: usize = 80;
 
@@ -383,13 +382,15 @@ fn describe(error: &Error) -> Message {
                 "Add `{}` near the top of the file.",
                 Form::Using.usage()
             )),
-        ErrorKind::UnknownId { name, .. } if name == "template" => Message::new("NO TEMPLATE HERE")
-            .text("I found `template`, but this file has no template:")
-            .excerpt(span)
-            .text(
-                "`template` refers to the template being defined, so it can only be \
+        ErrorKind::UnknownId { name, .. } if name == TEMPLATE_ID => {
+            Message::new("NO TEMPLATE HERE")
+                .text("I found `template`, but this file has no template:")
+                .excerpt(span)
+                .text(
+                    "`template` refers to the template being defined, so it can only be \
                      used inside a `(template ...)`.",
-            ),
+                )
+        }
         ErrorKind::UnknownId { name, suggestion } => Message::new("UNKNOWN ID")
             .text(format!("I cannot find an object with the id `{name}`:"))
             .excerpt(span)

@@ -19,9 +19,10 @@ mod value;
 use std::collections::BTreeMap;
 
 use crate::ast::{Node, NodeKind, Span};
-use crate::error::{AttributeOwner, Error, ErrorKind, Expected, Form, Found, Place};
+use crate::error::{AttributeOwner, Error, ErrorKind, Expected, Found, Place};
 use crate::model::{Attribute, Model, Using};
 use crate::suggest;
+use crate::syntax::{Form, TEMPLATE_ID};
 use items::Items;
 
 /// Analyzes the forms the reader produced from `source`. Returns the model,
@@ -49,9 +50,6 @@ pub fn analyze(forms: &[Node], source: &str) -> Result<Model, Vec<Error>> {
         Err(errors)
     }
 }
-
-/// How a binding refers to the template being defined.
-const TEMPLATE_ID: &str = "template";
 
 struct Analyzer<'a> {
     source: &'a str,

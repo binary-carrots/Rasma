@@ -1,7 +1,8 @@
 //! Turns source text into a tree of nodes.
 
 use crate::ast::{Node, NodeKind, Position, Span};
-use crate::error::{Collection, Error, ErrorKind, FloatProblem, KeywordProblem, Unsupported};
+use crate::error::{Error, ErrorKind, FloatProblem, KeywordProblem};
+use crate::syntax::{Collection, Unsupported};
 
 /// Reads every top-level form in `source`, stopping at the first error.
 pub fn read_all(source: &str) -> Result<Vec<Node>, Error> {
@@ -34,7 +35,10 @@ fn is_line_end(character: char) -> bool {
 }
 
 fn is_delimiter(character: char) -> bool {
-    is_whitespace(character) || matches!(character, '(' | ')' | '[' | ']' | '{' | '}' | '"' | ';')
+    is_whitespace(character)
+        || matches!(character, '"' | ';')
+        || Collection::from_opener(character).is_some()
+        || Collection::from_closer(character).is_some()
 }
 
 impl<'a> Reader<'a> {
@@ -104,7 +108,7 @@ impl<'a> Reader<'a> {
         if let Some(collection) = Collection::from_opener(character) {
             return self.read_collection(collection);
         }
-        if matches!(character, ')' | ']' | '}') {
+        if Collection::from_closer(character).is_some() {
             return Err(self.error_here(ErrorKind::UnexpectedCloser { character }));
         }
         if let Some(unsupported) = Unsupported::from_start(character) {
@@ -201,7 +205,7 @@ impl<'a> Reader<'a> {
                     self.advance();
                     break;
                 }
-                Some(found @ (')' | ']' | '}')) => {
+                Some(found) if Collection::from_closer(found).is_some() => {
                     return Err(self.error_here(ErrorKind::MismatchedCloser {
                         collection,
                         opener,

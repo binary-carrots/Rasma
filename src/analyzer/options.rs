@@ -2,8 +2,9 @@
 //! option problems in the same way.
 
 use crate::ast::Node;
-use crate::error::{ErrorKind, Expected, Form, Place};
+use crate::error::{ErrorKind, Expected, Place};
 use crate::suggest;
+use crate::syntax::Form;
 
 use super::Analyzer;
 use super::items::Items;

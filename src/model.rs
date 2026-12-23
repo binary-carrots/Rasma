@@ -6,7 +6,7 @@
 
 use crate::ast::{Node, NodeKind, Span};
 use crate::edn::Edn;
-use crate::error::Form;
+use crate::syntax::Form;
 
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Model {

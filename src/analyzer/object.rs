@@ -1,11 +1,12 @@
 //! Objects and templates, and the forms directly inside them.
 
 use crate::ast::{Node, NodeKind, Span};
-use crate::error::{ErrorKind, Expected, Form, Found, Place};
+use crate::error::{ErrorKind, Expected, Found, Place};
 use crate::model::{Body, Id, Object, Origin, Property, Relation, Signal, Template, TypeName};
+use crate::syntax::{Form, TEMPLATE_ID};
 
 use super::items::Items;
-use super::{Analyzer, Document, Head, TEMPLATE_ID, head};
+use super::{Analyzer, Document, Head, head};
 
 /// A letter or underscore, followed by letters, digits, underscores and any
 /// of `extra`.

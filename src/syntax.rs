@@ -1,0 +1,149 @@
+//! The brackets and special forms of the language.
+
+/// How a binding refers to the template being defined. No object can have
+/// this id.
+pub const TEMPLATE_ID: &str = "template";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Collection {
+    List,
+    Vector,
+    Map,
+}
+
+impl Collection {
+    pub fn from_opener(character: char) -> Option<Collection> {
+        match character {
+            '(' => Some(Collection::List),
+            '[' => Some(Collection::Vector),
+            '{' => Some(Collection::Map),
+            _ => None,
+        }
+    }
+
+    pub fn from_closer(character: char) -> Option<Collection> {
+        match character {
+            ')' => Some(Collection::List),
+            ']' => Some(Collection::Vector),
+            '}' => Some(Collection::Map),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Collection::List => "list",
+            Collection::Vector => "vector",
+            Collection::Map => "map",
+        }
+    }
+
+    pub fn opener(self) -> char {
+        match self {
+            Collection::List => '(',
+            Collection::Vector => '[',
+            Collection::Map => '{',
+        }
+    }
+
+    pub fn closer(self) -> char {
+        match self {
+            Collection::List => ')',
+            Collection::Vector => ']',
+            Collection::Map => '}',
+        }
+    }
+}
+
+/// Syntax that Clojure has and Rasma does not: sets, tagged literals,
+/// discards, character literals and metadata.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unsupported {
+    Hash,
+    Backslash,
+    Caret,
+}
+
+impl Unsupported {
+    pub fn from_start(character: char) -> Option<Unsupported> {
+        match character {
+            '#' => Some(Unsupported::Hash),
+            '\\' => Some(Unsupported::Backslash),
+            '^' => Some(Unsupported::Caret),
+            _ => None,
+        }
+    }
+
+    pub fn character(self) -> char {
+        match self {
+            Unsupported::Hash => '#',
+            Unsupported::Backslash => '\\',
+            Unsupported::Caret => '^',
+        }
+    }
+}
+
+/// The forms with a meaning of their own. A list that starts with any other
+/// name is an object.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Form {
+    Using,
+    Template,
+    On,
+    Tag,
+    Translate,
+    Bind,
+    Menu,
+    Margins,
+    Setters,
+    Styles,
+}
+
+impl Form {
+    pub fn from_name(name: &str) -> Option<Form> {
+        match name {
+            "using" => Some(Form::Using),
+            "template" => Some(Form::Template),
+            "on" => Some(Form::On),
+            "tag" => Some(Form::Tag),
+            "_" => Some(Form::Translate),
+            "bind" => Some(Form::Bind),
+            "menu" => Some(Form::Menu),
+            "margins" => Some(Form::Margins),
+            "setters" => Some(Form::Setters),
+            "styles" => Some(Form::Styles),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Form::Using => "using",
+            Form::Template => "template",
+            Form::On => "on",
+            Form::Tag => "tag",
+            Form::Translate => "_",
+            Form::Bind => "bind",
+            Form::Menu => "menu",
+            Form::Margins => "margins",
+            Form::Setters => "setters",
+            Form::Styles => "styles",
+        }
+    }
+
+    /// An example of the form written correctly.
+    pub fn usage(self) -> &'static str {
+        match self {
+            Form::Using => "(using Gtk 4.0)",
+            Form::Template => "(template MyWindow :extends Adw.ApplicationWindow ...)",
+            Form::On => "(on clicked save_file)",
+            Form::Tag => "(tag name :attribute value content)",
+            Form::Translate => "(_ \"Hello\" :context \"menu\")",
+            Form::Bind => "(bind template.property)",
+            Form::Menu => "(menu primary-menu (section {:label \"Open\" :action \"app.open\"}))",
+            Form::Margins => "(margins :all 12)",
+            Form::Setters => "(setters {box.orientation vertical})",
+            Form::Styles => "(styles [\"suggested-action\" \"pill\"])",
+        }
+    }
+}

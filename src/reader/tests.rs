@@ -478,7 +478,31 @@ fn errors_inside_collections_keep_their_kind() {
 
 #[test]
 fn a_complete_example() {
-    let source = include_str!("../../examples/hello.rsm");
+    let source = r#"(using Gtk 4.0)
+(using Adw 1)
+
+(template MainWindow
+  :extends Adw.ApplicationWindow
+  :title "Hello, Rasma!"
+  :default-width 600
+
+  (Adw.ToolbarView
+    (:top
+      (Adw.HeaderBar))
+
+    :content
+      (Gtk.Box
+        :orientation vertical
+        :spacing 12
+        (margins :all 18)
+
+        (Gtk.Label
+          :label (_ "Hello, Rasma!")
+          :css-classes ["title-1"])
+
+        (Gtk.Button
+          :label (_ "Click Me")
+          (on clicked on_clicked)))))"#;
     let trees: Vec<String> = read(source).iter().map(format_tree).collect();
     insta::assert_snapshot!(trees.join("\n"));
 }

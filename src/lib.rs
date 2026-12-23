@@ -18,3 +18,4 @@ pub mod model;
 pub mod reader;
 pub mod render;
 mod suggest;
+pub mod syntax;

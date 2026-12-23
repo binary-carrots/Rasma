@@ -5,8 +5,9 @@
 //! code the user wrote.
 
 use crate::ast::{Node, NodeKind, Span};
-use crate::error::{ErrorKind, Expected, Form, Place};
+use crate::error::{ErrorKind, Expected, Place};
 use crate::model::{Attribute, Body, Property, Scalar, Tag, TagContent, Text, Value};
+use crate::syntax::Form;
 
 use super::Analyzer;
 

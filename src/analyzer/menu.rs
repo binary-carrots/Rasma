@@ -10,11 +10,12 @@
 //! attributes as keyword pairs, followed by what it contains.
 
 use crate::ast::{Node, NodeKind};
-use crate::error::{AttributeOwner, ErrorKind, Expected, Form, Place};
+use crate::error::{AttributeOwner, ErrorKind, Expected, Place};
 use crate::model::{Attribute, Id, Menu, MenuChild, MenuGroup, MenuItem, Text};
+use crate::syntax::{Form, TEMPLATE_ID};
 
+use super::Analyzer;
 use super::items::Items;
-use super::{Analyzer, TEMPLATE_ID};
 
 impl Analyzer<'_> {
     pub(super) fn menu(&mut self, node: &Node, args: &[Node]) -> Option<Menu> {
