@@ -670,6 +670,19 @@ This template already extends `Gtk.Box`, but I found another `:extends`:
 A template can only extend one type.
 
 
+-- DUPLICATE PROPERTY ----------------------------------------------- window.rsm
+
+I found `:id` twice in the same object. The first one is here:
+
+1| (Gtk.Label :id a :id b)
+                  ^
+
+and the second one is here:
+
+1| (Gtk.Label :id a :id b)
+                        ^
+
+
 -- DUPLICATE ID ----------------------------------------------------- window.rsm
 
 Two objects have the id `title`. The first one is here:

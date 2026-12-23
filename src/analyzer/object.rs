@@ -87,7 +87,7 @@ impl Analyzer<'_> {
             match &item.kind {
                 NodeKind::Keyword(name) if name == "id" => {
                     if let Some((id, span)) = self.symbol_value(item, name, &mut items) {
-                        self.set_id(&mut contents.body, id, span, item);
+                        self.set_id(&mut contents.body, id, span);
                     }
                 }
                 NodeKind::Keyword(name) if in_template && name == "extends" => {
@@ -123,7 +123,7 @@ impl Analyzer<'_> {
         Some((symbol?, value.span))
     }
 
-    fn set_id(&mut self, body: &mut Body, id: &str, span: Span, key: &Node) {
+    fn set_id(&mut self, body: &mut Body, id: &str, span: Span) {
         if let Some(existing) = &body.id {
             self.report(
                 ErrorKind::DuplicateProperty {
@@ -132,7 +132,7 @@ impl Analyzer<'_> {
                     from: None,
                     first_from: None,
                 },
-                key.span,
+                span,
             );
         } else if id == TEMPLATE_ID {
             self.report(ErrorKind::ReservedId, span);
