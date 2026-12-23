@@ -662,7 +662,7 @@ I found a map, but nothing in Rasma uses maps yet:
 
 -- DUPLICATE USING -------------------------------------------------- window.rsm
 
-The library `Gtk` is being declared twice. The first one is here:
+The library `Gtk` is declared twice. The first one is here:
 
 1| (using Gtk 3.0)
    ^^^^^^^^^^^^^^^
