@@ -313,7 +313,7 @@ fn describe(error: &Error) -> Message {
             .excerpt(span),
         ErrorKind::DuplicateUsing { library, first } => Message::new("DUPLICATE USING")
             .text(format!(
-                "The library `{library}` is being declared twice. The first one is here:"
+                "The library `{library}` is declared twice. The first one is here:"
             ))
             .excerpt(*first)
             .text("and the second one is here:")
