@@ -113,7 +113,7 @@ pub enum ErrorKind {
         name: String,
     },
     MissingUsing {
-        library: &'static str,
+        library: String,
     },
     UnknownId {
         name: String,

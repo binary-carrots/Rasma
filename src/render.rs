@@ -412,10 +412,14 @@ fn describe(error: &Error) -> Message {
                 "This file uses {library}, but it never says which version:"
             ))
             .excerpt(span)
-            .text(format!(
-                "Add `{}` near the top of the file.",
-                Form::Using.usage()
-            )),
+            .text(match library.as_str() {
+                "Gtk" => "Add `(using Gtk 4.0)` near the top of the file.".to_string(),
+                "Adw" => "Add `(using Adw 1)` near the top of the file.".to_string(),
+                _ => format!(
+                    "Add `(using {library} VERSION)` near the top of the file, with the \
+                     version you want to use."
+                ),
+            }),
         ErrorKind::UnknownId { name, .. } if name == TEMPLATE_ID => {
             Message::new("NO TEMPLATE HERE")
                 .text("I found `template`, but this file has no template:")

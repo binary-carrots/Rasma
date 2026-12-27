@@ -39,7 +39,7 @@ pub fn analyze(forms: &[Node], source: &str) -> Result<Model, Vec<Error>> {
         using_failed: false,
     };
     let model = analyzer.top_level(forms);
-    analyzer.check_gtk_is_declared(&model);
+    analyzer.check_libraries_are_declared(&model);
     if analyzer.errors.is_empty() {
         analyzer.check_references();
     }
@@ -186,14 +186,21 @@ impl<'a> Analyzer<'a> {
 
     // --- Checks on the whole file ------------------------------------------
 
-    /// A file that has objects must say which GTK it is for. Nothing is
-    /// reported if a `using` form was broken, because that is the real problem.
-    fn check_gtk_is_declared(&mut self, model: &Model) {
-        if let Some(&span) = self.libraries.get("Gtk")
-            && !self.using_failed
-            && !model.usings.iter().any(|using| using.library == "Gtk")
-        {
-            self.report(ErrorKind::MissingUsing { library: "Gtk" }, span);
+    /// Every library that is used must be declared. Nothing is reported if a
+    /// `using` form was broken, because that may be the real problem.
+    fn check_libraries_are_declared(&mut self, model: &Model) {
+        if self.using_failed {
+            return;
+        }
+        for (library, &span) in &self.libraries {
+            if !model.usings.iter().any(|using| using.library == *library) {
+                self.errors.push(Error {
+                    kind: ErrorKind::MissingUsing {
+                        library: library.clone(),
+                    },
+                    span,
+                });
+            }
         }
     }
 

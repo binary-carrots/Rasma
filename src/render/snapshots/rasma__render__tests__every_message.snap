@@ -935,3 +935,23 @@ This file uses Gtk, but it never says which version:
    ^^^^^^^^^^^
 
 Add `(using Gtk 4.0)` near the top of the file.
+
+
+-- MISSING USING FORM ----------------------------------------------- window.rsm
+
+This file uses Adw, but it never says which version:
+
+1| (Adw.Bin)
+    ^^^^^^^
+
+Add `(using Adw 1)` near the top of the file.
+
+
+-- MISSING USING FORM ----------------------------------------------- window.rsm
+
+This file uses GtkSource, but it never says which version:
+
+1| (GtkSource.View)
+    ^^^^^^^^^^^^^^
+
+Add `(using GtkSource VERSION)` near the top of the file, with the version you want to use.

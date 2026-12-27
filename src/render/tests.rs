@@ -221,12 +221,14 @@ fn every_message() {
         "(template T :extends Window)",
         "(template app/X)",
         "(Gtk.Label :label (bind nobody.x))",
-        "(Gtk.Box :id box)\n(Adw.Breakpoint\n  (setters {bax.orientation vertical}))",
+        "(Gtk.Box :id box)\n(Adw.Breakpoint\n  (setters {bax.orientation vertical}))\n(using Adw 1)",
         "(Gtk.Label :label (bind template.x))",
     ];
 
     let mut messages: Vec<String> = reader_sources.iter().map(|s| render(s)).collect();
     messages.extend(analyzer_sources.iter().map(|s| render(&with_gtk(s))));
     messages.push(render("(Gtk.Window\n  :title \"Hello\")"));
+    messages.push(render(&with_gtk("(Adw.Bin)")));
+    messages.push(render(&with_gtk("(GtkSource.View)")));
     insta::assert_snapshot!(messages.join("\n\n\n"));
 }

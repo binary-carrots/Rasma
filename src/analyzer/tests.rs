@@ -11,14 +11,17 @@ fn analyze_raw(source: &str) -> Result<Model, Vec<Error>> {
     analyze(&forms, source)
 }
 
-/// Analyzes `source`, adding the `(using Gtk 4.0)` that every file needs
-/// after it, so that it does not change any line or column.
+/// Analyzes `source`, declaring Gtk and Adw if it does not, so that tests
+/// about other things can use their types. The declarations go at the end, so
+/// that they do not change any line or column.
 fn analyze_source(source: &str) -> Result<Model, Vec<Error>> {
-    if source.contains("(using Gtk") {
-        analyze_raw(source)
-    } else {
-        analyze_raw(&format!("{source}\n(using Gtk 4.0)"))
+    let mut source = source.to_string();
+    for (library, version) in [("Gtk", "4.0"), ("Adw", "1")] {
+        if !source.contains(&format!("(using {library}")) {
+            source.push_str(&format!("\n(using {library} {version})"));
+        }
     }
+    analyze_raw(&source)
 }
 
 fn model(source: &str) -> Model {
@@ -127,17 +130,41 @@ fn a_library_can_only_be_declared_once() {
 }
 
 #[test]
-fn gtk_must_be_declared() {
-    for (source, line, column) in [
-        ("(Gtk.Window)", 1, 1),
-        ("(using Adw 1)\n(Gtk.Window)", 2, 1),
-        ("(template T :extends Gtk.Box)", 1, 1),
-        ("; a comment\n  (Gtk.Window)", 2, 3),
-        ("(menu m {:label \"x\"})", 1, 1),
+fn libraries_must_be_declared() {
+    for (source, library, line, column) in [
+        ("(Gtk.Window)", "Gtk", 1, 1),
+        ("(using Adw 1)\n(Gtk.Window)", "Gtk", 2, 1),
+        ("(template T :extends Gtk.Box)", "Gtk", 1, 1),
+        ("; a comment\n  (Gtk.Window)", "Gtk", 2, 3),
+        ("(menu m {:label \"x\"})", "Gtk", 1, 1),
+        ("(using Gtk 4.0)\n(Adw.Bin)", "Adw", 2, 2),
+        (
+            "(using Gtk 4.0)\n(Gtk.Box (Adw.Bin) (Adw.Clamp))",
+            "Adw",
+            2,
+            11,
+        ),
+        (
+            "(using Gtk 4.0)\n(template T :extends Adw.Bin)",
+            "Adw",
+            2,
+            22,
+        ),
+        (
+            "(using Gtk 4.0)\n(template Adw.Bin (Adw.Clamp))",
+            "Adw",
+            2,
+            11,
+        ),
     ] {
         let errors = analyze_raw(source).unwrap_err();
         assert_eq!(errors.len(), 1, "{source}");
-        assert_eq!(errors[0].kind, ErrorKind::MissingUsing { library: "Gtk" });
+        assert_eq!(
+            errors[0].kind,
+            ErrorKind::MissingUsing {
+                library: library.to_string()
+            }
+        );
         assert_eq!(location(errors[0].span)[..2], [line, column], "{source}");
     }
     for source in [
