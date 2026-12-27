@@ -382,11 +382,11 @@ pub fn analyze(forms: &[Node], source: &str) -> Result<Model, Vec<Error>> {
         errors: Vec::new(),
         documents: vec![Document::default()],
         current: 0,
-        first_content: None,
+        libraries: BTreeMap::new(),
         using_failed: false,
     };
     let model = analyzer.top_level(forms);
-    analyzer.check_gtk_is_declared(&model);
+    analyzer.check_libraries_are_declared(&model);
     if analyzer.errors.is_empty() {
         analyzer.check_references();
     }
@@ -401,7 +401,7 @@ pub fn analyze(forms: &[Node], source: &str) -> Result<Model, Vec<Error>> {
 }
 ```
 
-1. The **`Analyzer`** collects things as it walks the file: errors, the ids that were defined, the ids that were used.
+1. The **`Analyzer`** collects things as it walks the file: errors, the ids that were defined, the ids that were used, and the libraries the file needs.
 2. **`top_level`**, in `analyzer/top_level.rs`, does the real walk.
 3. **Two phases.** References ("this id does not exist") are only checked when there are no other errors. That avoids a pile of confusing follow-on errors from one mistake.
 
@@ -620,9 +620,9 @@ Do them on a scratch branch so nothing needs to stay.
 
 3. **Add an alias (20 minutes).** Make `(margins :vertical 12)` mean the same as `:block`. You will touch `MARGIN_OPTIONS` and `MARGIN_SIDES`, and the compiler will tell you which numbers in their types to change. Then add a row to the `margins` test. What should happen if someone gives both `:block` and `:vertical`? Decide, and make a test say so.
 
-4. **Close a real gap (30 minutes).** Today this is accepted without complaint: `(template T :extends Gtk.Box :extends Gtk.Window)`. The second value silently replaces the first. Compare the `extends` branch in `contents` with `set_id`, which already reports a duplicate `:id`. Make `:extends` do the same, and add a test.
+4. **Close a real gap (30 minutes).** Today `(using Gtk 3.0)` is accepted without complaint, but Rasma is for GTK 4. Add an error for it. Start by adding a variant to `ErrorKind` in `error.rs`, then run `cargo check` and follow the compiler: it lists every place that has to know about it. Then report it in `analyzer/top_level.rs`, where the `using` forms are read, and add tests. Which versions should be accepted: only `4.0`, or `4.10` too? Decide, and make a test say so.
 
-5. **Add a whole new error (45 minutes).** Today `(using Gtk 4.0)` followed by `(using Gtk 3.0)` is accepted. Add an error for a library declared twice. Start by adding a variant to `ErrorKind` in `error.rs`, then run `cargo check` and follow the compiler: it lists every place that has to know about it. Then report it in `top_level_list` in `analyzer/top_level.rs`, and add tests.
+5. **Report an unused library (45 minutes).** Today `(using Adw 1)` is accepted in a file that never uses Adw. `check_libraries_are_declared` in `analyzer/mod.rs` looks for libraries that are used but not declared. Look for the opposite. Rasma only has errors, so decide first whether this deserves one. If it does, some tests will fail, because the helper `analyze_source` declares Adw for every test. Work out how to change the helper, and add tests.
 
 When you are stuck, ask "what is the smallest input that shows this?" and put it in a file.
 
@@ -632,8 +632,8 @@ When you are stuck, ask "what is the smallest input that shows this?" and put it
 
 | Gap | Status |
 |---|---|
-| A duplicate `:extends` in a template is silently accepted | Open (exercise 4) |
-| A library declared twice, or with conflicting versions, is accepted | Open (exercise 5) |
+| A version of GTK other than 4 is accepted | Open (exercise 4) |
+| A library that is declared but never used is accepted | Open (exercise 5) |
 | The command line prints `OK:` for a file that is only *structurally* valid | Open: the wording should say so, since GTK-level checks come later |
 
 ---
