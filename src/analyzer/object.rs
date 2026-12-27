@@ -34,6 +34,7 @@ impl Analyzer<'_> {
             );
             invalid_name(name, name_node.span)
         });
+        self.need_library_of(&type_name);
         Object {
             type_name,
             body: self.contents(args, false).body,
@@ -58,6 +59,7 @@ impl Analyzer<'_> {
             );
             invalid_name(name, name_node.span)
         });
+        self.need_library_of(&name);
         let contents = self.contents(rest, true);
         Some(Template {
             name,
@@ -155,7 +157,10 @@ impl Analyzer<'_> {
             );
         } else {
             match type_name(parent, span) {
-                Some(parent) => contents.extends = Some(parent),
+                Some(parent) => {
+                    self.need_library_of(&parent);
+                    contents.extends = Some(parent);
+                }
                 None => self.report(
                     ErrorKind::InvalidTypeName {
                         name: parent.to_string(),

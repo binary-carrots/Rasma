@@ -29,11 +29,11 @@ impl Analyzer<'_> {
                 None => self.using_failed = true,
             },
             Head::Special(Form::Template) => {
-                self.note_content(node);
+                self.need_library("Gtk", node.span);
                 self.file_template(model, node, &items[1..]);
             }
             Head::Special(Form::Menu) => {
-                self.note_content(node);
+                self.need_library("Gtk", node.span);
                 let menu = self.menu(node, &items[1..]);
                 model.menus.extend(menu);
             }
@@ -47,7 +47,7 @@ impl Analyzer<'_> {
                 | Form::Styles),
             ) => self.report(ErrorKind::MisplacedForm(form), node.span),
             Head::Name(name_node, name) => {
-                self.note_content(node);
+                self.need_library("Gtk", node.span);
                 let object = self.object(node, name_node, name, &items[1..]);
                 model.objects.push(object);
             }
@@ -92,9 +92,5 @@ impl Analyzer<'_> {
         }
         self.documents[self.current].is_template = true;
         model.template = self.template(node, args);
-    }
-
-    fn note_content(&mut self, node: &Node) {
-        self.first_content.get_or_insert(node.span);
     }
 }

@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 
 use crate::ast::{Node, NodeKind, Span};
 use crate::error::{AttributeOwner, Error, ErrorKind, Expected, Found, Place};
-use crate::model::{Attribute, Model};
+use crate::model::{Attribute, Model, Origin, TypeName};
 use crate::suggest;
 use crate::syntax::{Form, TEMPLATE_ID};
 use items::Items;
@@ -35,7 +35,7 @@ pub fn analyze(forms: &[Node], source: &str) -> Result<Model, Vec<Error>> {
         errors: Vec::new(),
         documents: vec![Document::default()],
         current: 0,
-        first_content: None,
+        libraries: BTreeMap::new(),
         using_failed: false,
     };
     let model = analyzer.top_level(forms);
@@ -59,8 +59,9 @@ struct Analyzer<'a> {
     documents: Vec<Document>,
     /// The index of the document being analyzed.
     current: usize,
-    /// The first form that needs GTK, to point at if GTK was not declared.
-    first_content: Option<Span>,
+    /// The libraries the file needs, and where each is first needed, to point
+    /// at if it was not declared.
+    libraries: BTreeMap<String, Span>,
     using_failed: bool,
 }
 
@@ -124,6 +125,20 @@ impl<'a> Analyzer<'a> {
             .push((id.to_string(), span));
     }
 
+    /// Notes that the file needs `library`. Only the first place is kept.
+    fn need_library(&mut self, library: &str, span: Span) {
+        self.libraries.entry(library.to_string()).or_insert(span);
+    }
+
+    /// Notes the library that `name` comes from, if it comes from one.
+    fn need_library_of(&mut self, name: &TypeName) {
+        if name.origin == Origin::Library
+            && let Some((library, _)) = name.name.split_once('.')
+        {
+            self.need_library(library, name.span);
+        }
+    }
+
     /// Takes the value of the keyword `key` from the front of `items`,
     /// reporting it if there is none.
     fn value_of<'n>(&mut self, key: &Node, name: &str, items: &mut Items<'n>) -> Option<&'n Node> {
@@ -174,7 +189,7 @@ impl<'a> Analyzer<'a> {
     /// A file that has objects must say which GTK it is for. Nothing is
     /// reported if a `using` form was broken, because that is the real problem.
     fn check_gtk_is_declared(&mut self, model: &Model) {
-        if let Some(span) = self.first_content
+        if let Some(&span) = self.libraries.get("Gtk")
             && !self.using_failed
             && !model.usings.iter().any(|using| using.library == "Gtk")
         {
