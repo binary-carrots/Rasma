@@ -1,7 +1,7 @@
 //! Prints the model as EDN, for `--model` and the tests.
 
 use super::{
-    Attribute, Body, Menu, MenuChild, MenuGroup, Model, Object, Origin, Property, Relation, Scalar,
+    Attribute, Body, Menu, MenuChild, MenuGroup, Model, Object, Property, Relation, Scalar,
     ScalarKind, Signal, Tag, TagContent, Template, Text, Using, Value,
 };
 use crate::edn::Edn;
@@ -43,21 +43,15 @@ impl Using {
     }
 }
 
-impl Origin {
-    fn to_edn(self) -> Edn {
-        Edn::Keyword(match self {
-            Origin::Library => "library",
-            Origin::App => "app",
-        })
-    }
-}
-
 impl Object {
     pub(crate) fn to_edn(&self) -> Edn {
         let mut entries = vec![
             ("kind", Edn::Keyword("object")),
+            (
+                "library",
+                optional_string(self.type_name.library.as_deref()),
+            ),
             ("type", string(&self.type_name.name)),
-            ("origin", self.type_name.origin.to_edn()),
         ];
         entries.extend(self.body.to_entries());
         Edn::Map(entries)
@@ -68,14 +62,14 @@ impl Template {
     fn to_edn(&self) -> Edn {
         let extends = self.extends.as_ref().map_or(Edn::Nil, |parent| {
             Edn::Map(vec![
+                ("library", optional_string(parent.library.as_deref())),
                 ("type", string(&parent.name)),
-                ("origin", parent.origin.to_edn()),
             ])
         });
         let mut entries = vec![
             ("kind", Edn::Keyword("template")),
+            ("library", optional_string(self.name.library.as_deref())),
             ("name", string(&self.name.name)),
-            ("origin", self.name.origin.to_edn()),
             ("extends", extends),
         ];
         entries.extend(self.body.to_entries());

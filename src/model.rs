@@ -26,19 +26,15 @@ pub struct Using {
     pub span: Span,
 }
 
-/// Who defines a type: a library, written `Namespace.Class`, or the
-/// application, written `app/Name`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Origin {
-    Library,
-    App,
-}
-
+/// The name of a type: `Namespace.Class` if a library defines it, or
+/// `app/Name` if the application does.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TypeName {
-    /// The name, without the `app/` prefix.
+    /// The library that defines the type, like `Gtk`, or `None` if the
+    /// application does.
+    pub library: Option<String>,
+    /// The name on its own, like `Box`, without the library or `app/`.
     pub name: String,
-    pub origin: Origin,
     pub span: Span,
 }
 

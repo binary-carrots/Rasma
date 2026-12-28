@@ -22,7 +22,7 @@ use std::collections::BTreeMap;
 
 use crate::ast::{Node, NodeKind, Span};
 use crate::error::{AttributeOwner, Error, ErrorKind, Expected, Found, Place};
-use crate::model::{Attribute, Model, Origin, TypeName};
+use crate::model::{Attribute, Model, TypeName};
 use crate::suggest;
 use crate::syntax::{Form, TEMPLATE_ID};
 use items::Items;
@@ -132,9 +132,7 @@ impl<'a> Analyzer<'a> {
 
     /// Notes the library that `name` comes from, if it comes from one.
     fn need_library_of(&mut self, name: &TypeName) {
-        if name.origin == Origin::Library
-            && let Some((library, _)) = name.name.split_once('.')
-        {
+        if let Some(library) = &name.library {
             self.need_library(library, name.span);
         }
     }

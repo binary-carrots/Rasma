@@ -84,7 +84,7 @@ fn the_model() {
     let path = file("model", "(using Gtk 4.0)\n(Gtk.Label :label \"Hi\")");
     let result = rasma(&["--model", &path]);
     assert_eq!(result.exit, 0);
-    assert!(result.out.contains(":type \"Gtk.Label\""));
+    assert!(result.out.contains(":type \"Label\""));
     assert!(!result.out.contains("span"));
 
     let both = rasma(&["--model", "--ast", &path]).out;

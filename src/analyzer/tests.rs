@@ -1,6 +1,6 @@
 use super::*;
 use crate::error::AttributeOwner;
-use crate::model::{Body, MenuChild, Object, Origin, Template, TypeName, Value};
+use crate::model::{Body, MenuChild, Object, Template, TypeName, Value};
 use crate::reader::read_all;
 
 // --- Helpers ---------------------------------------------------------------
@@ -91,8 +91,8 @@ fn types(objects: &[Object]) -> Vec<&str> {
     objects.iter().map(|o| o.type_name.name.as_str()).collect()
 }
 
-fn type_and_origin(name: &TypeName) -> (&str, Origin) {
-    (&name.name, name.origin)
+fn library_and_name(name: &TypeName) -> (Option<&str>, &str) {
+    (name.library.as_deref(), &name.name)
 }
 
 // --- Declarations ----------------------------------------------------------
@@ -212,7 +212,7 @@ fn an_object_with_properties_children_and_relations() {
            :spacing 12
            (:end (Gtk.Button :label \"Go\")))",
     );
-    assert_eq!(object.type_name.name, "Gtk.Box");
+    assert_eq!(library_and_name(&object.type_name), (Some("Gtk"), "Box"));
     assert_eq!(object.body.id.as_ref().unwrap().name, "box");
     assert_eq!(
         properties(&object.body),
@@ -221,9 +221,9 @@ fn an_object_with_properties_children_and_relations() {
             "spacing {:kind :integer, :value 12}"
         ]
     );
-    assert_eq!(types(&object.body.children), ["Gtk.Label"]);
+    assert_eq!(types(&object.body.children), ["Label"]);
     assert_eq!(object.body.relations[0].name, "end");
-    assert_eq!(types(&object.body.relations[0].children), ["Gtk.Button"]);
+    assert_eq!(types(&object.body.relations[0].children), ["Button"]);
 }
 
 #[test]
@@ -252,7 +252,7 @@ fn every_kind_of_value() {
     let Value::Object(label) = &thing.body.properties[10].value else {
         panic!("not an object")
     };
-    assert_eq!(label.type_name.name, "Gtk.Label");
+    assert_eq!(label.type_name.name, "Label");
 }
 
 #[test]
@@ -329,12 +329,9 @@ fn the_two_spellings_of_a_type_name() {
     let names: Vec<_> = model
         .objects
         .iter()
-        .map(|object| type_and_origin(&object.type_name))
+        .map(|object| library_and_name(&object.type_name))
         .collect();
-    assert_eq!(
-        names,
-        [("Gtk.Box", Origin::Library), ("MyWidget", Origin::App)]
-    );
+    assert_eq!(names, [(Some("Gtk"), "Box"), (None, "MyWidget")]);
 }
 
 #[test]
@@ -395,16 +392,16 @@ fn a_template() {
            (Gtk.Label :label (bind template.x))
            (tag condition \"x\"))",
     );
-    assert_eq!(types(&model.objects), ["Gtk.Adjustment"]);
+    assert_eq!(types(&model.objects), ["Adjustment"]);
     let template = model.template.unwrap();
-    assert_eq!(type_and_origin(&template.name), ("MainWindow", Origin::App));
+    assert_eq!(library_and_name(&template.name), (None, "MainWindow"));
     assert_eq!(
-        type_and_origin(&template.extends.unwrap()),
-        ("Adw.ApplicationWindow", Origin::Library)
+        library_and_name(&template.extends.unwrap()),
+        (Some("Adw"), "ApplicationWindow")
     );
     assert_eq!(template.body.id.as_ref().unwrap().name, "window");
     assert_eq!(property_names(&template.body), ["title"]);
-    assert_eq!(types(&template.body.children), ["Gtk.Label"]);
+    assert_eq!(types(&template.body.children), ["Label"]);
     assert_eq!(template.body.tags[0].name, "condition");
 }
 
@@ -416,13 +413,13 @@ fn extends_can_only_be_given_once() {
 
 #[test]
 fn template_names() {
-    for (name, origin) in [
-        ("MainWindow", Origin::App),
-        ("Main-Window_2", Origin::App),
-        ("Gtk.ListItem", Origin::Library),
+    for (name, expected) in [
+        ("MainWindow", (None, "MainWindow")),
+        ("Main-Window_2", (None, "Main-Window_2")),
+        ("Gtk.ListItem", (Some("Gtk"), "ListItem")),
     ] {
         let template = template(&format!("(template {name})"));
-        assert_eq!(type_and_origin(&template.name), (name, origin));
+        assert_eq!(library_and_name(&template.name), expected);
         assert_eq!(template.extends, None);
     }
     for name in ["app/MainWindow", "a/b", "Gtk.", "a.b.c"] {
@@ -436,10 +433,7 @@ fn template_names() {
 #[test]
 fn extends_uses_the_spellings_of_existing_types() {
     let parent = template("(template T :extends app/BaseWindow)").extends;
-    assert_eq!(
-        type_and_origin(&parent.unwrap()),
-        ("BaseWindow", Origin::App)
-    );
+    assert_eq!(library_and_name(&parent.unwrap()), (None, "BaseWindow"));
     check_first(&[(
         "(template T :extends Window)",
         ErrorKind::InvalidTypeName {
@@ -458,7 +452,8 @@ fn a_nested_template_is_a_separate_document() {
     let crate::model::Value::Object(factory) = &model.objects[0].body.properties[0].value else {
         panic!("not an object")
     };
-    assert_eq!(factory.body.templates[0].name.name, "Gtk.ListItem");
+    let template = &factory.body.templates[0];
+    assert_eq!(library_and_name(&template.name), (Some("Gtk"), "ListItem"));
 
     let inner_used_outside = "(Gtk.Box
         (Gtk.Thing (template T (Gtk.Label :id inner)))

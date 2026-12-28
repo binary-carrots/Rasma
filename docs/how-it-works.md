@@ -100,8 +100,8 @@ Run `cargo run -- --model example.rsm`:
 ```
 {:usings [{:library "Gtk", :version "4.0"}]
  :objects [{:kind :object
-            :type "Gtk.Box"
-            :origin :library
+            :library "Gtk"
+            :type "Box"
             :id nil
             :properties [{:name "orientation"
                           :value {:kind :symbol, :value vertical}}
@@ -112,8 +112,8 @@ Run `cargo run -- --model example.rsm`:
                           :value {:kind :integer, :value 12}
                           :from "margins"}]
             :children [{:kind :object
-                        :type "Gtk.Label"
-                        :origin :library
+                        :library "Gtk"
+                        :type "Label"
                         :id nil
                         :properties [{:name "label"
                                       :value {:kind :translatable
@@ -135,7 +135,7 @@ Run `cargo run -- --model example.rsm`:
 
 Things to notice:
 
-- `(Gtk.Box ...)` became an **object** with a type, a list of properties and a list of children.
+- `(Gtk.Box ...)` became an **object** with a library, a type, a list of properties and a list of children.
 - `(margins :block 12)` **disappeared**. It became two ordinary properties, `margin-top` and `margin-bottom`. Each remembers `:from "margins"`, so a message can say where it came from.
 - `(_ "Hello")` became a `:translatable` value.
 - Every object has the same slots, even when they are empty, so later code never has to ask whether a slot exists.
