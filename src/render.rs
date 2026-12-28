@@ -572,8 +572,8 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
         ),
         Place::Styles => (
             "inside a `styles` form",
-            "A `styles` form takes one vector of strings, like \
-             `(styles [\"suggested-action\" \"pill\"])`.",
+            "A `styles` form takes the names of CSS classes as strings, like \
+             `(styles \"suggested-action\" \"pill\")`.",
         ),
         Place::Menu => (
             "inside a `menu` form",

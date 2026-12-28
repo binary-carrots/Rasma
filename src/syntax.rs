@@ -143,7 +143,7 @@ impl Form {
             Form::Menu => "(menu :id primary-menu (item :label \"Open\" :action \"app.open\"))",
             Form::Margins => "(margins :all 12)",
             Form::Set => "(set box :orientation vertical :spacing 6)",
-            Form::Styles => "(styles [\"suggested-action\" \"pill\"])",
+            Form::Styles => "(styles \"suggested-action\" \"pill\")",
         }
     }
 }

@@ -4,7 +4,7 @@
 //! What they add points at the source of the shorthand, so errors show the
 //! code the user wrote.
 
-use crate::ast::{Node, NodeKind};
+use crate::ast::Node;
 use crate::error::{AttributeOwner, ErrorKind, Expected, Place};
 use crate::model::{Attribute, Body, Property, Scalar, Tag, TagContent, Text, Value};
 use crate::syntax::Form;
@@ -70,25 +70,17 @@ impl Analyzer<'_> {
         }
     }
 
-    /// `(styles ["suggested-action" "pill"])` becomes a `<style>` element,
+    /// `(styles "suggested-action" "pill")` becomes a `<style>` element,
     /// which, unlike the `:css-classes` property, keeps the classes the
     /// widget adds itself.
     pub(super) fn styles(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
-        let classes = match args {
-            [
-                Node {
-                    kind: NodeKind::Vector(classes),
-                    ..
-                },
-            ] if !classes.is_empty() => classes,
-            _ => {
-                self.report(ErrorKind::MalformedForm(Form::Styles), node.span);
-                return;
-            }
-        };
+        if args.is_empty() {
+            self.report(ErrorKind::MalformedForm(Form::Styles), node.span);
+            return;
+        }
 
         let mut content = Vec::new();
-        for class in classes {
+        for class in args {
             match Scalar::from_node(class).filter(|_| class.as_string().is_some()) {
                 Some(name) => content.push(TagContent::Tag(Tag {
                     name: "class".to_string(),

@@ -595,8 +595,8 @@ fn forms_in_the_wrong_place() {
         ("(margins :all 1)", Form::Margins),
         ("(Gtk.Box :a (margins :all 1))", Form::Margins),
         ("(Gtk.Box (:top (margins :all 1)))", Form::Margins),
-        ("(styles [\"a\"])", Form::Styles),
-        ("(Gtk.Box (tag x (styles [\"a\"])))", Form::Styles),
+        ("(styles \"a\")", Form::Styles),
+        ("(Gtk.Box (tag x (styles \"a\")))", Form::Styles),
         ("(set a :b 1)", Form::Set),
         ("(Gtk.Box (set a :b 1))", Form::Set),
         ("(Gtk.Box :a (set a :b 1))", Form::Set),
@@ -637,9 +637,6 @@ fn malformed_forms() {
         ("(template \"T\")", Form::Template),
         ("(Gtk.Box (margins))", Form::Margins),
         ("(Gtk.Label (styles))", Form::Styles),
-        ("(Gtk.Label (styles []))", Form::Styles),
-        ("(Gtk.Label (styles \"a\"))", Form::Styles),
-        ("(Gtk.Label (styles [\"a\"] [\"b\"]))", Form::Styles),
     ] {
         let expected = ErrorKind::MalformedForm(form);
         assert_eq!(error(source).kind, expected, "{source}");
@@ -953,15 +950,15 @@ fn a_margin_points_at_the_option_that_set_it() {
 
 #[test]
 fn styles_become_a_style_tag() {
-    let label = object("(Gtk.Label :css-classes [\"a\"] (styles [\"pill\" \"b\"]))");
+    let label = object("(Gtk.Label :css-classes [\"a\"] (styles \"pill\" \"b\"))");
     assert_eq!(property_names(&label.body), ["css-classes"]);
     insta::assert_snapshot!(label.body.tags[0].to_edn().to_string());
 
-    let errors = errors("(Gtk.Label (styles [\"a\" b 1]))");
+    let errors = errors("(Gtk.Label (styles \"a\" b [\"c\"]))");
     let kinds: Vec<_> = errors.iter().map(|e| e.kind.clone()).collect();
     let place = Place::Styles;
     let expected =
-        [Found::Symbol, Found::Integer].map(|found| ErrorKind::UnexpectedForm { found, place });
+        [Found::Symbol, Found::Vector].map(|found| ErrorKind::UnexpectedForm { found, place });
     assert_eq!(kinds, expected);
 }
 

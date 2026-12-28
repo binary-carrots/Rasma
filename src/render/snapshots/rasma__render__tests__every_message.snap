@@ -284,12 +284,12 @@ A `tag` holds attributes like `:object breakpoint_bin`, and content such as a st
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
 
-I did not expect a symbol inside a `styles` form:
+I did not expect a vector inside a `styles` form:
 
-1| (Gtk.Box (styles [a]))
-                     ^
+1| (Gtk.Box (styles ["a"]))
+                    ^^^^^
 
-A `styles` form takes one vector of strings, like `(styles ["suggested-action" "pill"])`.
+A `styles` form takes the names of CSS classes as strings, like `(styles "suggested-action" "pill")`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -439,7 +439,7 @@ I could not make sense of this `styles` form:
 1| (Gtk.Box (styles))
             ^^^^^^^^
 
-It should look like this: `(styles ["suggested-action" "pill"])`
+It should look like this: `(styles "suggested-action" "pill")`
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -516,8 +516,8 @@ A `set` form can only be used directly inside an `Adw.Breakpoint`.
 
 I found a `styles` form where it is not allowed:
 
-1| (styles ["a"])
-   ^^^^^^^^^^^^^^
+1| (styles "a")
+   ^^^^^^^^^^^^
 
 A `styles` form can only be used directly inside an object or a template.
 

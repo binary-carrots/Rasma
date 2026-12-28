@@ -37,7 +37,7 @@
 
           (Gtk.Label
             :label (_ "File permissions")
-            (styles ["title-1"])
+            (styles "title-1")
             :xalign 0)
 
           (Gtk.Label

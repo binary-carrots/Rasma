@@ -157,7 +157,7 @@ fn every_message() {
         "(Gtk.Box :b [:c])",
         "(Gtk.Box :b (:c))",
         "(Gtk.Box (tag x [a]))",
-        "(Gtk.Box (styles [a]))",
+        "(Gtk.Box (styles [\"a\"]))",
         "(Gtk.Box (margins 12))",
         "(menu :id m \"x\")",
         "(menu :id m :a 1)",
@@ -182,7 +182,7 @@ fn every_message() {
         "(tag x)",
         "(margins :all 1)",
         "(Gtk.Box (set a :b 1))",
-        "(styles [\"a\"])",
+        "(styles \"a\")",
         "(_ \"x\")",
         "(bind a.b)",
         // values and options

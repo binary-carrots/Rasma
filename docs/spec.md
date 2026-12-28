@@ -457,10 +457,10 @@ Writing a margin property such as `:margin-top` in the same object as a `margins
 ### styles
 
 ```clojure
-(styles ["suggested-action" "pill"])
+(styles "suggested-action" "pill")
 ```
 
-`styles` adds CSS classes to a widget. It takes one vector of strings and expands to `(tag style (tag class :name "suggested-action") (tag class :name "pill"))`. The `<style>` element adds the classes and keeps the ones the widget sets for itself. The `:css-classes` property sets the whole list and replaces them. Use `:css-classes` for exactly these classes, and `styles` for also these.
+`styles` adds CSS classes to a widget. It takes the names of the classes as strings and expands to `(tag style (tag class :name "suggested-action") (tag class :name "pill"))`. The `<style>` element adds the classes and keeps the ones the widget sets for itself. The `:css-classes` property sets the whole list and replaces them. Use `:css-classes` for exactly these classes, and `styles` for also these.
 
 ### set
 
@@ -607,7 +607,7 @@ The following example brings together the current syntax elements:
 
           (Gtk.Label
             :label (_ "File permissions")
-            (styles ["title-1"])
+            (styles "title-1")
             :xalign 0)
 
           (Gtk.Label
