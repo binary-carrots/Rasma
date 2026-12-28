@@ -16,6 +16,24 @@ struct Contents {
     extends: Option<TypeName>,
 }
 
+/// What a list of contents belongs to.
+#[derive(Clone, Copy)]
+enum Owner<'a> {
+    Object(&'a TypeName),
+    Template,
+}
+
+impl Owner<'_> {
+    fn is_breakpoint(self) -> bool {
+        match self {
+            Owner::Object(name) => {
+                name.library.as_deref() == Some("Adw") && name.name == "Breakpoint"
+            }
+            Owner::Template => false,
+        }
+    }
+}
+
 impl Analyzer<'_> {
     /// Analyzes `(name args ...)`, where `name` is not a special form.
     pub(super) fn object(
@@ -35,9 +53,10 @@ impl Analyzer<'_> {
             invalid_name(name, name_node.span)
         });
         self.need_library_of(&type_name);
+        let body = self.contents(args, Owner::Object(&type_name)).body;
         Object {
             type_name,
-            body: self.contents(args, false).body,
+            body,
             span: node.span,
         }
     }
@@ -60,7 +79,7 @@ impl Analyzer<'_> {
             invalid_name(name, name_node.span)
         });
         self.need_library_of(&name);
-        let contents = self.contents(rest, true);
+        let contents = self.contents(rest, Owner::Template);
         Some(Template {
             name,
             extends: contents.extends,
@@ -82,7 +101,7 @@ impl Analyzer<'_> {
         template
     }
 
-    fn contents(&mut self, args: &[Node], in_template: bool) -> Contents {
+    fn contents(&mut self, args: &[Node], owner: Owner) -> Contents {
         let mut contents = Contents::default();
         let mut items = Items::new(args);
         while let Some(item) = items.next() {
@@ -92,7 +111,9 @@ impl Analyzer<'_> {
                         self.set_id(&mut contents.body.id, id, span);
                     }
                 }
-                NodeKind::Keyword(name) if in_template && name == "extends" => {
+                NodeKind::Keyword(name)
+                    if matches!(owner, Owner::Template) && name == "extends" =>
+                {
                     if let Some((parent, span)) = self.symbol_value(item, name, &mut items) {
                         self.set_extends(&mut contents, parent, span, item);
                     }
@@ -102,7 +123,7 @@ impl Analyzer<'_> {
                         self.add_property(&mut contents.body, property);
                     }
                 }
-                NodeKind::List(list) => self.list_in_object(&mut contents.body, item, list),
+                NodeKind::List(list) => self.list_in_object(&mut contents.body, owner, item, list),
                 NodeKind::Map(_) => self.report(ErrorKind::MapNotSupported, item.span),
                 _ => self.unexpected(item, Place::Object, item.span),
             }
@@ -208,7 +229,7 @@ impl Analyzer<'_> {
         }
     }
 
-    fn list_in_object(&mut self, body: &mut Body, node: &Node, items: &[Node]) {
+    fn list_in_object(&mut self, body: &mut Body, owner: Owner, node: &Node, items: &[Node]) {
         let args = items.get(1..).unwrap_or_default();
         match head(items) {
             Head::Empty => self.report(ErrorKind::EmptyList, node.span),
@@ -224,9 +245,12 @@ impl Analyzer<'_> {
             }
             Head::Special(Form::Margins) => self.margins(body, node, args),
             Head::Special(Form::Setters) => self.setters(body, node, args),
-            Head::Special(Form::Set) => self.set(body, node, args),
+            // only a breakpoint has setters
+            Head::Special(Form::Set) if owner.is_breakpoint() => self.set(body, node, args),
             Head::Special(Form::Styles) => self.styles(body, node, args),
-            Head::Special(form @ (Form::Using | Form::Menu | Form::Translate | Form::Bind)) => {
+            Head::Special(
+                form @ (Form::Using | Form::Menu | Form::Translate | Form::Bind | Form::Set),
+            ) => {
                 self.report(ErrorKind::MisplacedForm(form), node.span);
             }
             Head::Name(name_node, name) => {

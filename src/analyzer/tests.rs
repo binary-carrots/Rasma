@@ -597,6 +597,11 @@ fn forms_in_the_wrong_place() {
         ("(Gtk.Box (:top (margins :all 1)))", Form::Margins),
         ("(styles [\"a\"])", Form::Styles),
         ("(Gtk.Box (tag x (styles [\"a\"])))", Form::Styles),
+        ("(set a :b 1)", Form::Set),
+        ("(Gtk.Box (set a :b 1))", Form::Set),
+        ("(Gtk.Box :a (set a :b 1))", Form::Set),
+        ("(template T (set a :b 1))", Form::Set),
+        ("(app/Breakpoint (set a :b 1))", Form::Set),
         ("(setters {a.b c})", Form::Setters),
         ("(Gtk.Box :a (setters {a.b c}))", Form::Setters),
         ("(Gtk.Box (menu :id m))", Form::Menu),
@@ -973,6 +978,16 @@ fn setters_become_setter_tags() {
         (Adw.Breakpoint
           (tag condition \"max-width: 500sp\")
           (setters {a.b \"s\" a.c 1 a.d 1.5 a.e true a.f sym a.g (_ \"Hi\")}))";
+    let breakpoint = &model(source).objects[1];
+    let printed = printed(&breakpoint.body.tags, |tag| tag.to_edn());
+    insta::assert_snapshot!(printed.join("\n"));
+}
+
+#[test]
+fn set_becomes_setter_tags() {
+    let source = "(Gtk.Box :id a)
+        (Adw.Breakpoint
+          (set a :b \"s\" :c 1 :d 1.5 :e true :f sym :g (_ \"Hi\")))";
     let breakpoint = &model(source).objects[1];
     let printed = printed(&breakpoint.body.tags, |tag| tag.to_edn());
     insta::assert_snapshot!(printed.join("\n"));
