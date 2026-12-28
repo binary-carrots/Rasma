@@ -94,17 +94,31 @@ impl Analyzer<'_> {
     }
 
     fn binding(&mut self, node: &Node, args: &[Node]) -> Option<Binding> {
-        if let [target] = args
-            && let Some((source, property)) = target.as_symbol().and_then(split_property)
-        {
-            self.refer_to_id(source, target.span);
-            return Some(Binding {
-                source: source.to_string(),
-                property: property.to_string(),
-                span: node.span,
-            });
-        }
-        self.report(ErrorKind::MalformedForm(Form::Bind), node.span);
-        None
+        let Some((target, options)) = args.split_first() else {
+            self.report(ErrorKind::MalformedForm(Form::Bind), node.span);
+            return None;
+        };
+        let Some((source, property)) = target.as_symbol().and_then(split_property) else {
+            self.report(ErrorKind::MalformedForm(Form::Bind), node.span);
+            return None;
+        };
+        self.refer_to_id(source, target.span);
+        let options = self.options(
+            Form::Bind,
+            options,
+            &[
+                ("sync-create", Expected::Boolean),
+                ("inverted", Expected::Boolean),
+                ("bidirectional", Expected::Boolean),
+            ],
+        )?;
+        Some(Binding {
+            source: source.to_string(),
+            property: property.to_string(),
+            sync_create: options.boolean("sync-create").unwrap_or(true),
+            inverted: options.boolean("inverted").unwrap_or(false),
+            bidirectional: options.boolean("bidirectional").unwrap_or(false),
+            span: node.span,
+        })
     }
 }

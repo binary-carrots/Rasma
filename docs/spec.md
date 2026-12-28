@@ -349,7 +349,7 @@ The `bind` form represents a property binding. The value of a property is kept i
   :label (bind template.username))
 ```
 
-A binding is written `(bind source.property)`. The source is one of two things.
+A binding is written `(bind source.property)`, optionally followed by options. The source is one of two things.
 
 **`template`** is the instance of the template being defined. It is not an object id in the file. Its properties are the GObject properties of the custom widget class, including the properties it inherits from its parent type. The properties that the application adds to its own class must be declared and implemented by the application. Rasma and GtkBuilder do not create them.
 
@@ -369,7 +369,28 @@ An id may be used before the object it names is written. GtkBuilder allows such 
 
 The analyzer checks that the source exists. It checks the property name when it has metadata for the source type: GTK and libadwaita types, and the inherited properties of a template. Properties that an application-defined type adds cannot be checked, which is the same rule as for any other property of such a type (see section 16).
 
-Binding flags and more advanced binding behavior, such as bidirectional bindings, are undecided.
+### Binding options
+
+Options follow the source as keyword/value pairs. They correspond to the `bind-flags` attribute of the GtkBuilder `<property>` element:
+
+```clojure
+(Gtk.Switch
+  :active (bind template.dark-mode :bidirectional true))
+```
+
+| Option | Value | Default | GtkBuilder flag | Meaning |
+|---|---|---|---|---|
+| `:sync-create` | boolean | `true` | `sync-create` | Copy the value when the interface is loaded, not only when the source changes |
+| `:inverted` | boolean | `false` | `invert-boolean` | Copy the opposite of the value. Both properties must be booleans |
+| `:bidirectional` | boolean | `false` | `bidirectional` | Changes to this property are also copied back to the source |
+
+The options are independent and can be combined freely.
+
+GtkBuilder itself does not copy the value on loading unless `sync-create` is given, so the property would keep its own value until the source first changes. That is rarely what is wanted, so Rasma turns it on by default, as Blueprint does. `:sync-create false` turns it off.
+
+The analyzer can only check that `:inverted` is used on booleans when it has metadata for the types.
+
+A binding reads a single property of its source. Chains such as `(bind list.selected-item.string)` are postponed (see section 17).
 
 ## 10. Custom tags
 
@@ -649,7 +670,7 @@ How Rasma writes such a template, and how it is emitted, is undecided. The analy
 
 ### Expressions
 
-Expressions go beyond a single `(bind source.property)`: chains through several properties, closures, fallbacks and type annotations. GtkBuilder supports lookups, closures and constants, and a way to write them in Rasma is still to be designed, including how to give types where Rasma cannot infer them. `bind` currently takes one `source.property`.
+Expressions go beyond a single `(bind source.property)`: chains through several properties, closures, fallbacks and type annotations. GtkBuilder supports lookups, closures and constants, and a way to write them in Rasma is still to be designed, including how to give types where Rasma cannot infer them. `bind` currently takes one `source.property`. GtkBuilder writes longer expressions as a `<binding>` element, which has no flags, so the options of `bind` will not apply to them.
 
 ### The translation domain
 

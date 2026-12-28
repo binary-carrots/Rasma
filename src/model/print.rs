@@ -218,6 +218,9 @@ impl Value {
                 ("kind", Edn::Keyword("binding")),
                 ("source", string(&binding.source)),
                 ("property", string(&binding.property)),
+                ("sync-create", Edn::Boolean(binding.sync_create)),
+                ("inverted", Edn::Boolean(binding.inverted)),
+                ("bidirectional", Edn::Boolean(binding.bidirectional)),
             ]),
             Value::Object(object) => object.to_edn(),
         }

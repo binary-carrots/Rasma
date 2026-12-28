@@ -229,5 +229,9 @@ pub struct Binding {
     /// The id of an object, or `template`.
     pub source: String,
     pub property: String,
+    /// Whether the value is also copied when the interface is loaded.
+    pub sync_create: bool,
+    pub inverted: bool,
+    pub bidirectional: bool,
     pub span: Span,
 }

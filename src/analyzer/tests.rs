@@ -1,6 +1,6 @@
 use super::*;
 use crate::error::AttributeOwner;
-use crate::model::{Body, MenuChild, Object, Origin, Template, TypeName};
+use crate::model::{Body, MenuChild, Object, Origin, Template, TypeName, Value};
 use crate::reader::read_all;
 
 // --- Helpers ---------------------------------------------------------------
@@ -245,13 +245,52 @@ fn every_kind_of_value() {
             "g {:kind :vector, :items [{:kind :symbol, :value x} {:kind :integer, :value 2}]}",
             "h {:kind :translatable, :text \"Hi\", :context nil, :comments nil}",
             "i {:kind :translatable, :text \"Open\", :context \"menu\", :comments \"A verb\"}",
-            "j {:kind :binding, :source \"e\", :property \"text\"}",
+            "j {:kind :binding\n :source \"e\"\n :property \"text\"\n \
+             :sync-create true\n :inverted false\n :bidirectional false}",
         ]
     );
-    let crate::model::Value::Object(label) = &thing.body.properties[10].value else {
+    let Value::Object(label) = &thing.body.properties[10].value else {
         panic!("not an object")
     };
     assert_eq!(label.type_name.name, "Gtk.Label");
+}
+
+#[test]
+fn binding_options() {
+    // sync-create, inverted, bidirectional
+    for (options, expected) in [
+        ("", [true, false, false]),
+        (":sync-create true", [true, false, false]),
+        (":sync-create false", [false, false, false]),
+        (":inverted true", [true, true, false]),
+        (":bidirectional true", [true, false, true]),
+        (
+            ":bidirectional true :inverted true :sync-create false",
+            [false, true, true],
+        ),
+    ] {
+        let source = format!("(Gtk.Switch :active (bind a.active {options}))\n(Gtk.Switch :id a)");
+        let switch = object(&source);
+        let Value::Binding(binding) = &switch.body.properties[0].value else {
+            panic!("{source}: not a binding")
+        };
+        assert_eq!((&*binding.source, &*binding.property), ("a", "active"));
+        let flags = [binding.sync_create, binding.inverted, binding.bidirectional];
+        assert_eq!(flags, expected, "{source}");
+    }
+}
+
+#[test]
+fn wrong_binding_options() {
+    for (options, code) in [
+        ("c.d", "unexpected-form"),
+        (":inverted", "missing-value"),
+        (":inverted 1", "wrong-value-type"),
+        (":inverted true :inverted false", "duplicate-option"),
+    ] {
+        let source = format!("(Gtk.Box :id a :b (bind a.b {options}))");
+        assert_eq!(error(&source).kind.code(), code, "{source}");
+    }
 }
 
 #[test]
@@ -588,7 +627,8 @@ fn malformed_forms() {
         ("(Gtk.Box :b (bind x.))", Form::Bind),
         ("(Gtk.Box :b (bind .x))", Form::Bind),
         ("(Gtk.Box :id a :b (bind a.b.c))", Form::Bind),
-        ("(Gtk.Box :b (bind a.b c.d))", Form::Bind),
+        ("(Gtk.Box :b (bind))", Form::Bind),
+        ("(Gtk.Box :b (bind :inverted true))", Form::Bind),
         ("(Gtk.Box :b (bind \"a.b\"))", Form::Bind),
         ("(Gtk.Box :b (_ 1))", Form::Translate),
         ("(Gtk.Box :b (_))", Form::Translate),
@@ -700,6 +740,13 @@ fn unknown_options() {
             "contex",
             vec!["comments", "context"],
             Some("context"),
+        ),
+        (
+            "(Gtk.Box :b (bind a.b :invert true))",
+            Form::Bind,
+            "invert",
+            vec!["bidirectional", "inverted", "sync-create"],
+            Some("inverted"),
         ),
         (
             "(Gtk.Box (margins :tp 1))",
