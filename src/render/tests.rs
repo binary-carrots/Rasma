@@ -158,7 +158,6 @@ fn every_message() {
         "(Gtk.Box :b (:c))",
         "(Gtk.Box (tag x [a]))",
         "(Gtk.Box (styles [a]))",
-        "(Gtk.Box (setters {a.b [x]}))",
         "(Gtk.Box (margins 12))",
         "(menu :id m \"x\")",
         "(menu :id m :a 1)",
@@ -173,7 +172,7 @@ fn every_message() {
         "(menu)",
         "(menu :id m (section (item)))",
         "(Gtk.Box (margins))",
-        "(Gtk.Box (setters))",
+        "(Adw.Breakpoint (set box))\n(using Adw 1)",
         "(Gtk.Box (styles))",
         // misplaced forms
         "(Gtk.Box (using Adw 1))",
@@ -182,7 +181,7 @@ fn every_message() {
         "(on clicked f)",
         "(tag x)",
         "(margins :all 1)",
-        "(setters {a.b 1})",
+        "(Gtk.Box (set a :b 1))",
         "(styles [\"a\"])",
         "(_ \"x\")",
         "(bind a.b)",
@@ -209,7 +208,7 @@ fn every_message() {
         "(Gtk.Box\n  :margin-top 4\n  (margins :all 12))",
         "(Gtk.Box (margins :top 1) (margins :all 2))",
         "(Gtk.Box (margins :all 1 :all 2))",
-        "(Gtk.Box (setters {a.b 1 a.b 2}))",
+        "(Adw.Breakpoint (set a :b 1 :b 2))\n(using Adw 1)",
         "(Gtk.Box (tag x :a 1 :a 2))",
         "(menu :id m\n  (section\n    (item :label \"About\"\n          :label \"Info\")))",
         "(menu :id m (section :a 1 :a 2))",
@@ -222,7 +221,7 @@ fn every_message() {
         "(template T :extends Window)",
         "(template app/X)",
         "(Gtk.Label :label (bind nobody.x))",
-        "(Gtk.Box :id box)\n(Adw.Breakpoint\n  (setters {bax.orientation vertical}))\n(using Adw 1)",
+        "(Gtk.Box :id box)\n(Adw.Breakpoint\n  (set bax :orientation vertical))\n(using Adw 1)",
         "(Gtk.Label :label (bind template.x))",
     ];
 

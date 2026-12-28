@@ -602,8 +602,6 @@ fn forms_in_the_wrong_place() {
         ("(Gtk.Box :a (set a :b 1))", Form::Set),
         ("(template T (set a :b 1))", Form::Set),
         ("(app/Breakpoint (set a :b 1))", Form::Set),
-        ("(setters {a.b c})", Form::Setters),
-        ("(Gtk.Box :a (setters {a.b c}))", Form::Setters),
         ("(Gtk.Box (menu :id m))", Form::Menu),
         ("(Gtk.Box (:top (menu :id m)))", Form::Menu),
         ("(Gtk.Box (tag x (menu :id m)))", Form::Menu),
@@ -631,6 +629,10 @@ fn malformed_forms() {
         ("(Gtk.Box :b (bind \"a.b\"))", Form::Bind),
         ("(Gtk.Box :b (_ 1))", Form::Translate),
         ("(Gtk.Box :b (_))", Form::Translate),
+        ("(Adw.Breakpoint (set))", Form::Set),
+        ("(Adw.Breakpoint (set a))", Form::Set),
+        ("(Adw.Breakpoint (set \"a\" :b 1))", Form::Set),
+        ("(Adw.Breakpoint (set :b 1))", Form::Set),
         ("(template)", Form::Template),
         ("(template \"T\")", Form::Template),
         ("(Gtk.Box (margins))", Form::Margins),
@@ -638,14 +640,6 @@ fn malformed_forms() {
         ("(Gtk.Label (styles []))", Form::Styles),
         ("(Gtk.Label (styles \"a\"))", Form::Styles),
         ("(Gtk.Label (styles [\"a\"] [\"b\"]))", Form::Styles),
-        ("(Gtk.Box (setters))", Form::Setters),
-        ("(Gtk.Box (setters {}))", Form::Setters),
-        ("(Gtk.Box (setters [a b]))", Form::Setters),
-        ("(Gtk.Box (setters {a.b c} {d.e f}))", Form::Setters),
-        ("(Gtk.Box (setters {box vertical}))", Form::Setters),
-        ("(Gtk.Box (setters {a.b.c 1}))", Form::Setters),
-        ("(Gtk.Box (setters {\"a.b\" 1}))", Form::Setters),
-        ("(Gtk.Box (setters {:a 1}))", Form::Setters),
     ] {
         let expected = ErrorKind::MalformedForm(form);
         assert_eq!(error(source).kind, expected, "{source}");
@@ -850,6 +844,10 @@ fn the_same_attribute_or_option_twice() {
         ("(menu :id m (item :a 1 :a 2))", AttributeOwner::MenuItem),
         ("(menu :id m (section :a 1 :a 2))", AttributeOwner::Section),
         ("(menu :id m (submenu :a 1 :a 2))", AttributeOwner::Submenu),
+        (
+            "(Adw.Breakpoint :id b (set b :a 1 :a 2))",
+            AttributeOwner::Set,
+        ),
     ] {
         let error = error(source);
         let ErrorKind::DuplicateAttribute { name, owner, first } = error.kind else {
@@ -858,17 +856,12 @@ fn the_same_attribute_or_option_twice() {
         assert_eq!((name.as_str(), owner), ("a", expected_owner));
         assert!(first.start.offset < error.span.start.offset);
     }
-    for (source, expected_form, expected_name) in [
-        ("(Gtk.Box (margins :all 1 :all 2))", Form::Margins, ":all"),
-        ("(Gtk.Box (setters {b.a 1 b.a 2}))", Form::Setters, "b.a"),
-    ] {
-        let error = error(source);
-        let ErrorKind::DuplicateOption { form, name, first } = error.kind else {
-            panic!("{source}: {error:?}")
-        };
-        assert_eq!((form, name.as_str()), (expected_form, expected_name));
-        assert!(first.start.offset < error.span.start.offset);
-    }
+    let error = error("(Gtk.Box (margins :all 1 :all 2))");
+    let ErrorKind::DuplicateOption { form, name, first } = error.kind else {
+        panic!("{error:?}")
+    };
+    assert_eq!((form, name.as_str()), (Form::Margins, ":all"));
+    assert!(first.start.offset < error.span.start.offset);
 }
 
 #[test]
@@ -887,7 +880,7 @@ fn unknown_ids() {
             Some("template"),
         ),
         (
-            "(Gtk.Box :id box)\n(Adw.Breakpoint (setters {bax.a 1}))",
+            "(Gtk.Box :id box)\n(Adw.Breakpoint (set bax :a 1))",
             "bax",
             Some("box"),
         ),
@@ -903,7 +896,7 @@ fn unknown_ids() {
 #[test]
 fn an_id_may_be_used_before_it_is_defined() {
     model("(Gtk.Box (Gtk.Label :label (bind later.text)) (Gtk.Entry :id later))");
-    model("(Adw.Breakpoint (setters {later.x 1}))\n(Gtk.Box :id later)");
+    model("(Adw.Breakpoint (set later :x 1))\n(Gtk.Box :id later)");
 }
 
 // --- Shorthand -------------------------------------------------------------
@@ -973,17 +966,6 @@ fn styles_become_a_style_tag() {
 }
 
 #[test]
-fn setters_become_setter_tags() {
-    let source = "(Gtk.Box :id a)
-        (Adw.Breakpoint
-          (tag condition \"max-width: 500sp\")
-          (setters {a.b \"s\" a.c 1 a.d 1.5 a.e true a.f sym a.g (_ \"Hi\")}))";
-    let breakpoint = &model(source).objects[1];
-    let printed = printed(&breakpoint.body.tags, |tag| tag.to_edn());
-    insta::assert_snapshot!(printed.join("\n"));
-}
-
-#[test]
 fn set_becomes_setter_tags() {
     let source = "(Gtk.Box :id a)
         (Adw.Breakpoint
@@ -994,18 +976,19 @@ fn set_becomes_setter_tags() {
 }
 
 #[test]
-fn setters_errors() {
-    check_first(&[(
-        "(Gtk.Box (setters {box.child [x]}))",
-        ErrorKind::UnexpectedForm {
-            found: Found::Vector,
-            place: Place::Setters,
-        },
-    )]);
-    // an unknown object is reported at the key the user wrote
-    let error = error("(Gtk.Box (setters {bax.orientation vertical}))");
-    assert_eq!(location(error.span), [1, 20, 1, 35]);
-    assert_eq!(codes("(Gtk.Box (setters {a.b (_ 1)}))"), ["malformed-form"]);
+fn set_errors() {
+    for (form, code, start, end) in [
+        // an unknown object is reported at the id
+        ("(set bax :b 1)", "unknown-id", 22, 25),
+        ("(set a :b [x])", "wrong-value-type", 27, 30),
+        ("(set a :b (_ 1))", "malformed-form", 27, 32),
+        ("(set a b)", "unexpected-form", 24, 25),
+    ] {
+        let source = format!("(Adw.Breakpoint {form})\n(Gtk.Box :id a)");
+        let error = error(&source);
+        assert_eq!(error.kind.code(), code, "{source}");
+        assert_eq!(location(error.span), [1, start, 1, end], "{source}");
+    }
 }
 
 // --- Menus -----------------------------------------------------------------
@@ -1098,7 +1081,7 @@ fn menu_properties_refer_to_ids() {
     for source in [
         "(Gtk.MenuButton :menu-model mian)\n(menu :id main)",
         "(Gtk.Entry :extra-menu mian)\n(menu :id main)",
-        "(Gtk.Box :id b)\n(menu :id main)\n(Adw.Breakpoint (setters {b.menu-model mian}))",
+        "(Gtk.Box :id b)\n(menu :id main)\n(Adw.Breakpoint (set b :menu-model mian))",
     ] {
         let expected = ErrorKind::UnknownId {
             name: "mian".to_string(),
@@ -1127,7 +1110,7 @@ fn menu_item_keys_and_values() {
     ] {
         let expected = ErrorKind::WrongValueType {
             keyword: "label".to_string(),
-            expected: Expected::MenuValue,
+            expected: Expected::Text,
             found,
         };
         let source = format!("(menu :id m (item :label {value}))");

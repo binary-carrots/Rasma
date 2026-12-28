@@ -194,7 +194,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `analyzer/names.rs` | The rules for the names of types, templates and tags, and for `object.property`. |
 | `analyzer/options.rs` | Reads `:keyword value` options from a form. |
 | `analyzer/items.rs` | A small helper for walking through the arguments of a form. |
-| `analyzer/shorthand.rs` | `margins`, `styles` and `setters`. |
+| `analyzer/shorthand.rs` | `margins`, `styles` and `set`. |
 | `analyzer/tag.rs`, `analyzer/menu.rs` | `(tag ...)` and `(menu ...)`. |
 | `render.rs` | Errors to readable sentences, with the source line and caret. |
 | `suggest.rs` | "Did you mean ...?": finds the closest name to a typo. |
@@ -258,9 +258,10 @@ fn allowed_place(form: Form) -> &'static str {
     match form {
         Form::Using => "at the top level of a file.",
         Form::Menu => "at the top level of a file, or as the value of a property.",
-        Form::On | Form::Tag | Form::Margins | Form::Setters | Form::Styles => {
+        Form::On | Form::Tag | Form::Margins | Form::Styles => {
             "directly inside an object or a template."
         }
+        Form::Set => "directly inside an `Adw.Breakpoint`.",
         Form::Translate | Form::Bind => "as the value of a property.",
         Form::Template => "at the top level of a file, or directly inside an object.",
     }
@@ -421,7 +422,7 @@ It returns nothing and stops nothing. That is what lets the analyzer carry on.
 `contents` is the loop over everything inside an object or a template:
 
 ```rust
-fn contents(&mut self, args: &[Node], in_template: bool) -> Contents {
+fn contents(&mut self, args: &[Node], owner: Owner) -> Contents {
     let mut contents = Contents::default();
     let mut items = Items::new(args);
     while let Some(item) = items.next() {
@@ -431,17 +432,11 @@ fn contents(&mut self, args: &[Node], in_template: bool) -> Contents {
                     self.set_id(&mut contents.body.id, id, span);
                 }
             }
-            NodeKind::Keyword(name) if in_template && name == "extends" => {
+            NodeKind::Keyword(name)
+                if matches!(owner, Owner::Template) && name == "extends" =>
+            {
                 if let Some((parent, span)) = self.symbol_value(item, name, &mut items) {
-                    match type_name(parent, span) {
-                        Some(parent) => contents.extends = Some(parent),
-                        None => self.report(
-                            ErrorKind::InvalidTypeName {
-                                name: parent.to_string(),
-                            },
-                            span,
-                        ),
-                    }
+                    self.set_extends(&mut contents, parent, span, item);
                 }
             }
             NodeKind::Keyword(name) => {
@@ -449,7 +444,7 @@ fn contents(&mut self, args: &[Node], in_template: bool) -> Contents {
                     self.add_property(&mut contents.body, property);
                 }
             }
-            NodeKind::List(list) => self.list_in_object(&mut contents.body, item, list),
+            NodeKind::List(list) => self.list_in_object(&mut contents.body, owner, item, list),
             NodeKind::Map(_) => self.report(ErrorKind::MapNotSupported, item.span),
             _ => self.unexpected(item, Place::Object, item.span),
         }
@@ -458,6 +453,7 @@ fn contents(&mut self, args: &[Node], in_template: bool) -> Contents {
 }
 ```
 
+- `owner` says whether this is an object, and of which type, or a template. Only a template has `:extends`, and only an `Adw.Breakpoint` has `(set ...)`.
 - `items` is what is left to look at. `items.next()` takes one.
 - A **keyword** is `:id`, or `:extends` in a template, or an ordinary property. Each of these also takes the value that follows it from `items`.
 - A **list** can be many things: a child, a relation, a signal, a tag, a shorthand form. `list_in_object` decides which.

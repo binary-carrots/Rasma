@@ -168,7 +168,7 @@ impl<'a> Analyzer<'a> {
     ) -> Option<Attribute<Text>> {
         let value_node = self.value_of(key, name, items)?;
         let Some(value) = self.text(value_node) else {
-            self.wrong_value(name, Expected::MenuValue, value_node);
+            self.wrong_value(name, Expected::Text, value_node);
             return None;
         };
         Some(Attribute {

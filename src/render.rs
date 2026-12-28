@@ -511,7 +511,7 @@ fn allowed_place(form: Form) -> &'static str {
     match form {
         Form::Using => "at the top level of a file.",
         Form::Menu => "at the top level of a file, or as the value of a property.",
-        Form::On | Form::Tag | Form::Margins | Form::Setters | Form::Styles => {
+        Form::On | Form::Tag | Form::Margins | Form::Styles => {
             "directly inside an object or a template."
         }
         Form::Set => "directly inside an `Adw.Breakpoint`.",
@@ -543,7 +543,7 @@ fn expected_phrase(expected: Expected) -> &'static str {
         Expected::Boolean => "`true` or `false`",
         Expected::Integer => "an integer",
         Expected::Scalar => "a string, a number, `true`, `false` or a symbol",
-        Expected::MenuValue => "a string, a number, `true`, `false`, a symbol or `(_ \"text\")`",
+        Expected::Text => "a string, a number, `true`, `false`, a symbol or `(_ \"text\")`",
     }
 }
 
@@ -574,11 +574,6 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
             "inside a `styles` form",
             "A `styles` form takes one vector of strings, like \
              `(styles [\"suggested-action\" \"pill\"])`.",
-        ),
-        Place::Setters => (
-            "inside a `setters` form",
-            "Each value in a `setters` map is a string, a number, `true`, `false`, a symbol \
-             or `(_ \"text\")`.",
         ),
         Place::Menu => (
             "inside a `menu` form",

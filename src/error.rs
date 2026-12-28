@@ -91,7 +91,7 @@ pub enum ErrorKind {
     DuplicateExtends {
         first: String,
     },
-    /// `name` is written as it is in the source, with the colon if it has one.
+    /// `name` is written as it is in the source, with the colon.
     DuplicateOption {
         form: Form,
         name: String,
@@ -235,7 +235,6 @@ pub enum Place {
     Relation,
     Value,
     Styles,
-    Setters,
     Menu,
     MenuItem,
     Tag,
@@ -250,7 +249,8 @@ pub enum Expected {
     Boolean,
     Integer,
     Scalar,
-    MenuValue,
+    /// Anything that becomes plain text: a scalar or a `(_ "text")` form.
+    Text,
 }
 
 /// What a duplicate attribute belongs to.

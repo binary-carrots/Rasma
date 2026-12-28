@@ -84,7 +84,7 @@ Maps represent key/value associations.
 
 Map entries are preserved in source order in the AST. A map must contain an even number of forms, because keys and values alternate.
 
-Maps are used in one place: the entries of `setters` (section 11). The analyzer reports a map anywhere else as an error. Other uses are kept available for future features (see section 17).
+No form uses maps at the moment, so the analyzer reports every map as an error. They are kept available for future features (see section 17).
 
 Maps are not used to represent GTK enum values. Enum values are symbols:
 
@@ -462,16 +462,20 @@ Writing a margin property such as `:margin-top` in the same object as a `margins
 
 `styles` adds CSS classes to a widget. It takes one vector of strings and expands to `(tag style (tag class :name "suggested-action") (tag class :name "pill"))`. The `<style>` element adds the classes and keeps the ones the widget sets for itself. The `:css-classes` property sets the whole list and replaces them. Use `:css-classes` for exactly these classes, and `styles` for also these.
 
-### setters
+### set
 
 ```clojure
-(setters {box.orientation vertical
-          image.icon-size normal})
+(Adw.Breakpoint
+  (tag condition "max-width: 500sp")
+  (set box :orientation vertical :spacing 6)
+  (set sidebar :visible false))
 ```
 
-`setters` lists the properties that an `Adw.Breakpoint` changes while its condition holds. Each key is `id.property`, the id of an object in the same file and one of its properties. Each value is a string, a number, a boolean, a symbol or a translatable string `(_ "text")`. An entry expands to `(tag setter :object id :property property value)`.
+`set` lists the properties of one object that an `Adw.Breakpoint` changes while its condition holds. The first argument is the id of an object in the same file, and the keyword/value pairs after it are its properties. Each value is a string, a number, a boolean, a symbol or a translatable string `(_ "text")`. Each pair expands to one tag, `(tag setter :object id :property property value)`.
 
-The analyzer checks that every id exists, and suggests the closest one when it does not. GTK reports a setter in an object that does not accept it when the interface is loaded.
+`set` can only be used directly inside an `Adw.Breakpoint`, because no other class has setters.
+
+The analyzer checks that the id exists, and suggests the closest one when it does not. GTK reports a setter in an object that does not accept it when the interface is loaded.
 
 ## 12. Menus
 

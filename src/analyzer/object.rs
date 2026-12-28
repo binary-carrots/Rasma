@@ -2,7 +2,9 @@
 
 use crate::ast::{Node, NodeKind, Span};
 use crate::error::{ErrorKind, Expected, Found, Place};
-use crate::model::{Body, Id, Object, Property, Relation, Signal, Template, TypeName};
+use crate::model::{
+    Body, Id, Object, Property, Relation, ScalarKind, Signal, Template, Text, TypeName, Value,
+};
 use crate::syntax::{Form, TEMPLATE_ID};
 
 use super::items::Items;
@@ -195,10 +197,13 @@ impl Analyzer<'_> {
 
     fn property(&mut self, key: &Node, name: &str, items: &mut Items) -> Option<Property> {
         let value_node = self.value_of(key, name, items)?;
-        self.refer_to_menu(name, value_node);
+        let value = self.value(value_node)?;
+        if let Value::Text(text) = &value {
+            self.refer_to_menu(name, text);
+        }
         Some(Property {
             name: name.to_string(),
-            value: self.value(value_node)?,
+            value,
             from: None,
             name_span: key.span,
             span: key.span.to(value_node.span),
@@ -206,9 +211,10 @@ impl Analyzer<'_> {
     }
 
     /// A symbol as the value of a property that holds a menu is an id.
-    pub(super) fn refer_to_menu(&mut self, property: &str, value: &Node) {
+    pub(super) fn refer_to_menu(&mut self, property: &str, value: &Text) {
         if matches!(property, "menu-model" | "extra-menu")
-            && let Some(id) = value.as_symbol()
+            && let Text::Scalar(value) = value
+            && let ScalarKind::Symbol(id) = &value.kind
         {
             self.refer_to_id(id, value.span);
         }
@@ -244,7 +250,6 @@ impl Analyzer<'_> {
                 body.templates.extend(self.nested_template(node, args));
             }
             Head::Special(Form::Margins) => self.margins(body, node, args),
-            Head::Special(Form::Setters) => self.setters(body, node, args),
             // only a breakpoint has setters
             Head::Special(Form::Set) if owner.is_breakpoint() => self.set(body, node, args),
             Head::Special(Form::Styles) => self.styles(body, node, args),

@@ -19,9 +19,7 @@ impl Expected {
             Expected::Boolean => matches!(node.kind, NodeKind::Boolean(_)),
             Expected::Integer => matches!(node.kind, NodeKind::Integer(_)),
             Expected::Scalar => is_scalar(),
-            Expected::MenuValue => {
-                is_scalar() || node.head_symbol() == Some(Form::Translate.name())
-            }
+            Expected::Text => is_scalar() || node.head_symbol() == Some(Form::Translate.name()),
         }
     }
 }

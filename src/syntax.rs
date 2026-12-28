@@ -95,7 +95,6 @@ pub enum Form {
     Bind,
     Menu,
     Margins,
-    Setters,
     Set,
     Styles,
 }
@@ -111,7 +110,6 @@ impl Form {
             "bind" => Some(Form::Bind),
             "menu" => Some(Form::Menu),
             "margins" => Some(Form::Margins),
-            "setters" => Some(Form::Setters),
             "set" => Some(Form::Set),
             "styles" => Some(Form::Styles),
             _ => None,
@@ -128,7 +126,6 @@ impl Form {
             Form::Bind => "bind",
             Form::Menu => "menu",
             Form::Margins => "margins",
-            Form::Setters => "setters",
             Form::Set => "set",
             Form::Styles => "styles",
         }
@@ -145,7 +142,6 @@ impl Form {
             Form::Bind => "(bind template.property)",
             Form::Menu => "(menu :id primary-menu (item :label \"Open\" :action \"app.open\"))",
             Form::Margins => "(margins :all 12)",
-            Form::Setters => "(setters {box.orientation vertical})",
             Form::Set => "(set box :orientation vertical :spacing 6)",
             Form::Styles => "(styles [\"suggested-action\" \"pill\"])",
         }

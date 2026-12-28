@@ -4,14 +4,13 @@
 //! What they add points at the source of the shorthand, so errors show the
 //! code the user wrote.
 
-use crate::ast::{Node, NodeKind, Span};
+use crate::ast::{Node, NodeKind};
 use crate::error::{AttributeOwner, ErrorKind, Expected, Place};
 use crate::model::{Attribute, Body, Property, Scalar, Tag, TagContent, Text, Value};
 use crate::syntax::Form;
 
 use super::Analyzer;
 use super::items::Items;
-use super::names::split_property;
 
 /// Each side, with the options that set it from the most specific to the most
 /// general.
@@ -40,15 +39,6 @@ fn attribute(name: &str, value: Scalar) -> Attribute<Scalar> {
         name_span: span,
         span,
     }
-}
-
-/// One entry of a `setters` map.
-struct Setter<'n> {
-    target: &'n str,
-    object: &'n str,
-    property: &'n str,
-    span: Span,
-    value: &'n Node,
 }
 
 impl Analyzer<'_> {
@@ -141,6 +131,9 @@ impl Analyzer<'_> {
                 None => self.unexpected(item, Place::Options, item.span),
             }
         }
+        for property in &attributes {
+            self.refer_to_menu(&property.name, &property.value);
+        }
         body.tags.extend(attributes.into_iter().map(|property| Tag {
             name: "setter".to_string(),
             attributes: vec![
@@ -154,76 +147,4 @@ impl Analyzer<'_> {
             span: property.span,
         }));
     }
-
-    /// `(setters {box.orientation vertical})` becomes one `<setter>` element
-    /// per entry. Unlike with a plain `tag`, the objects can be checked.
-    pub(super) fn setters(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
-        let entries = match args {
-            [
-                Node {
-                    kind: NodeKind::Map(entries),
-                    ..
-                },
-            ] if !entries.is_empty() => entries,
-            _ => {
-                self.report(ErrorKind::MalformedForm(Form::Setters), node.span);
-                return;
-            }
-        };
-
-        let errors_before = self.errors.len();
-        let mut setters: Vec<Setter> = Vec::new();
-        for (key, value) in entries {
-            let Some((target, object, property)) = setter_target(key) else {
-                self.report(ErrorKind::MalformedForm(Form::Setters), key.span);
-                continue;
-            };
-            // a setter takes the same values as a menu attribute
-            if !Expected::MenuValue.accepts(value) {
-                self.unexpected(value, Place::Setters, value.span);
-            } else if let Some(first) = setters.iter().find(|setter| setter.target == target) {
-                self.report(
-                    ErrorKind::DuplicateOption {
-                        form: Form::Setters,
-                        name: target.to_string(),
-                        first: first.span,
-                    },
-                    key.span,
-                );
-            } else {
-                setters.push(Setter {
-                    target,
-                    object,
-                    property,
-                    span: key.span,
-                    value,
-                });
-            }
-        }
-        if self.errors.len() > errors_before {
-            return;
-        }
-
-        for setter in setters {
-            self.refer_to_id(setter.object, setter.span);
-            self.refer_to_menu(setter.property, setter.value);
-            let value = self.text(setter.value).flatten();
-            body.tags.push(Tag {
-                name: "setter".to_string(),
-                attributes: vec![
-                    attribute("object", Scalar::symbol(setter.object, setter.span)),
-                    attribute("property", Scalar::symbol(setter.property, setter.span)),
-                ],
-                content: value.map(TagContent::Text).into_iter().collect(),
-                span: setter.span,
-            });
-        }
-    }
-}
-
-/// Splits a key written `object.property` into the whole and its two parts.
-fn setter_target(key: &Node) -> Option<(&str, &str, &str)> {
-    let target = key.as_symbol()?;
-    let (object, property) = split_property(target)?;
-    Some((target, object, property))
 }

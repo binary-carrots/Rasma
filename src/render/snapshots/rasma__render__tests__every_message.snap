@@ -294,16 +294,6 @@ A `styles` form takes one vector of strings, like `(styles ["suggested-action" "
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
 
-I did not expect a vector inside a `setters` form:
-
-1| (Gtk.Box (setters {a.b [x]}))
-                          ^^^
-
-Each value in a `setters` map is a string, a number, `true`, `false`, a symbol or `(_ "text")`.
-
-
--- UNEXPECTED FORM -------------------------------------------------- window.rsm
-
 I did not expect an integer among the options of a form:
 
 1| (Gtk.Box (margins 12))
@@ -432,14 +422,14 @@ I could not make sense of this `margins` form:
 It should look like this: `(margins :all 12)`
 
 
--- MALFORMED SETTERS FORM ------------------------------------------- window.rsm
+-- MALFORMED SET FORM ----------------------------------------------- window.rsm
 
-I could not make sense of this `setters` form:
+I could not make sense of this `set` form:
 
-1| (Gtk.Box (setters))
-            ^^^^^^^^^
+1| (Adw.Breakpoint (set box))
+                   ^^^^^^^^^
 
-It should look like this: `(setters {box.orientation vertical})`
+It should look like this: `(set box :orientation vertical :spacing 6)`
 
 
 -- MALFORMED STYLES FORM -------------------------------------------- window.rsm
@@ -514,12 +504,12 @@ A `margins` form can only be used directly inside an object or a template.
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
 
-I found a `setters` form where it is not allowed:
+I found a `set` form where it is not allowed:
 
-1| (setters {a.b 1})
-   ^^^^^^^^^^^^^^^^^
+1| (Gtk.Box (set a :b 1))
+            ^^^^^^^^^^^^
 
-A `setters` form can only be used directly inside an object or a template.
+A `set` form can only be used directly inside an `Adw.Breakpoint`.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -775,17 +765,17 @@ and the second one is here:
                             ^^^^
 
 
--- DUPLICATE OPTION ------------------------------------------------- window.rsm
+-- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
 
-I found `a.b` twice in the same `setters` form. The first one is here:
+I found the attribute `:b` twice in the same `set` form. The first one is here:
 
-1| (Gtk.Box (setters {a.b 1 a.b 2}))
-                      ^^^
+1| (Adw.Breakpoint (set a :b 1 :b 2))
+                          ^^
 
 and the second one is here:
 
-1| (Gtk.Box (setters {a.b 1 a.b 2}))
-                            ^^^
+1| (Adw.Breakpoint (set a :b 1 :b 2))
+                               ^^
 
 
 -- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
@@ -919,8 +909,8 @@ Objects and menus get an id with `:id`, like `:id nobody`.
 
 I cannot find an object or a menu with the id `bax`:
 
-3|   (setters {bax.orientation vertical}))
-               ^^^^^^^^^^^^^^^
+3|   (set bax :orientation vertical))
+          ^^^
 
 Objects and menus get an id with `:id`, like `:id bax`.
 
