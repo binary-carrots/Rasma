@@ -34,8 +34,8 @@ impl Analyzer<'_> {
             }
             Head::Special(Form::Menu) => {
                 self.need_library("Gtk", node.span);
-                let menu = self.menu(node, &items[1..]);
-                model.menus.extend(menu);
+                let menu = self.top_level_menu(node, &items[1..]);
+                model.menus.push(menu);
             }
             Head::Special(
                 form @ (Form::On

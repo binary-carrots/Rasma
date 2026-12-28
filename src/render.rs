@@ -247,8 +247,15 @@ fn describe(error: &Error) -> Message {
 
         ErrorKind::MalformedForm(form) => malformed(form.name(), form.usage(), span),
         ErrorKind::EmptyMenuItem => {
-            malformed("menu item", "{:label \"Open\" :action \"app.open\"}", span)
+            malformed("item", "(item :label \"Open\" :action \"app.open\")", span)
         }
+        ErrorKind::MissingMenuId => Message::new("MISSING MENU ID")
+            .text("This menu has no id, so nothing can use it:")
+            .excerpt(span)
+            .text(
+                "Give it one with `:id`, like `(menu :id primary-menu ...)`, or write the \
+                 menu where it is used, like `:menu-model (menu ...)`.",
+            ),
         ErrorKind::MisplacedForm(form) => Message::new("MISPLACED FORM")
             .text(format!(
                 "I found a `{}` form where it is not allowed:",
@@ -439,10 +446,12 @@ fn describe(error: &Error) -> Message {
                 )
         }
         ErrorKind::UnknownId { name, suggestion } => Message::new("UNKNOWN ID")
-            .text(format!("I cannot find an object with the id `{name}`:"))
+            .text(format!(
+                "I cannot find an object or a menu with the id `{name}`:"
+            ))
             .excerpt(span)
             .text(format!(
-                "An object gets an id with `:id`, like `:id {name}`."
+                "Objects and menus get an id with `:id`, like `:id {name}`."
             ))
             .did_you_mean(suggestion.clone()),
     }
@@ -500,7 +509,8 @@ fn invalid_list(first: String, span: Span) -> Message {
 
 fn allowed_place(form: Form) -> &'static str {
     match form {
-        Form::Using | Form::Menu => "at the top level of a file.",
+        Form::Using => "at the top level of a file.",
+        Form::Menu => "at the top level of a file, or as the value of a property.",
         Form::On | Form::Tag | Form::Margins | Form::Setters | Form::Styles => {
             "directly inside an object or a template."
         }
@@ -556,7 +566,8 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
         Place::Value => (
             "as a value",
             "A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, \
-             an object like `(Gtk.Label ...)`, `(_ \"text\")` or `(bind template.property)`.",
+             an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ \"text\")` or \
+             `(bind template.property)`.",
         ),
         Place::Styles => (
             "inside a `styles` form",
@@ -570,13 +581,14 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
         ),
         Place::Menu => (
             "inside a `menu` form",
-            "A menu holds sections like `(section ...)`, submenus like `(submenu ...)`, and \
-             items written as maps like `{:label \"Open\" :action \"app.open\"}`.",
+            "A menu can have an id, like `:id primary-menu`. It holds items like \
+             `(item :label \"Open\" :action \"app.open\")`, sections like `(section ...)` and \
+             submenus like `(submenu ...)`.",
         ),
         Place::MenuItem => (
-            "as the key of a menu item",
-            "An item is a map of attributes: keywords followed by values, like \
-             `{:label \"Open\" :action \"app.open\"}`.",
+            "inside an `item` form",
+            "An item only has attributes: keywords followed by values, like \
+             `(item :label \"Open\" :action \"app.open\")`.",
         ),
         Place::Tag => (
             "inside a `tag` form",

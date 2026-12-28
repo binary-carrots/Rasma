@@ -167,6 +167,7 @@ impl Analyzer<'_> {
 
         for setter in setters {
             self.refer_to_id(setter.object, setter.span);
+            self.refer_to_menu(setter.property, setter.value);
             let value = self.text(setter.value).flatten();
             body.tags.push(Tag {
                 name: "setter".to_string(),

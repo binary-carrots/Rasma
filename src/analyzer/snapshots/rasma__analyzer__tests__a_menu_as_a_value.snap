@@ -1,0 +1,11 @@
+---
+source: src/analyzer/tests.rs
+expression: "values.join(\"\\n\")"
+---
+menu-model {:kind :menu
+ :id nil
+ :children [{:kind :item
+             :attributes [{:name "label"
+                           :value {:kind :string, :value "About"}}]}]}
+menu-model {:kind :menu, :id "shared", :children []}
+menu-model {:kind :symbol, :value shared}

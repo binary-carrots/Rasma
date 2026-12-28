@@ -173,7 +173,10 @@ impl Menu {
     pub(crate) fn to_edn(&self) -> Edn {
         Edn::Map(vec![
             ("kind", Edn::Keyword("menu")),
-            ("id", string(&self.id.name)),
+            (
+                "id",
+                optional_string(self.id.as_ref().map(|id| id.name.as_str())),
+            ),
             ("children", list(&self.children, MenuChild::to_edn)),
         ])
     }
@@ -217,6 +220,7 @@ impl Value {
                 ("bidirectional", Edn::Boolean(binding.bidirectional)),
             ]),
             Value::Object(object) => object.to_edn(),
+            Value::Menu(menu) => menu.to_edn(),
         }
     }
 }

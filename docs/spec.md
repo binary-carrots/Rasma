@@ -84,7 +84,7 @@ Maps represent key/value associations.
 
 Map entries are preserved in source order in the AST. A map must contain an even number of forms, because keys and values alternate.
 
-Maps are used in two places: the items of a `menu` (section 12) and the entries of `setters` (section 11). The analyzer reports a map anywhere else as an error. Other uses are kept available for future features (see section 17).
+Maps are used in one place: the entries of `setters` (section 11). The analyzer reports a map anywhere else as an error. Other uses are kept available for future features (see section 17).
 
 Maps are not used to represent GTK enum values. Enum values are symbols:
 
@@ -475,32 +475,48 @@ The analyzer checks that every id exists, and suggests the closest one when it d
 
 ## 12. Menus
 
-The `menu` form defines a menu model. It is written at the top level of a file:
+The `menu` form defines a menu model. It can be written at the top level of a file:
 
 ```clojure
-(menu primary-menu
+(menu :id primary-menu
   (section
-    {:label (_ "Preferences")
-     :action "app.preferences"}
+    (item :label (_ "Preferences")
+          :action "app.preferences")
 
-    {:label (_ "Keyboard Shortcuts")
-     :action "win.show-help-overlay"})
+    (item :label (_ "Keyboard Shortcuts")
+          :action "win.show-help-overlay"))
 
   (section
-    {:label (_ "About")
-     :action "app.about"
-     :icon "help-about-symbolic"}))
+    (item :label (_ "About")
+          :action "app.about"
+          :icon "help-about-symbolic")))
 ```
 
-It corresponds to the top-level `<menu>` element of GtkBuilder. The first argument is the id of the menu, which other objects use to refer to it, for example `:menu-model primary-menu`. A menu cannot be written inline. A file that contains a menu declares GTK like any file with objects.
+It corresponds to the `<menu>` element of GtkBuilder. The `:id` is what other objects use to refer to it, for example `:menu-model primary-menu`, so a menu at the top level must have one. A file that contains a menu declares GTK like any file with objects.
 
-- An **item** is a map of attributes. Keys are keywords, and values are strings, numbers, booleans, symbols or translatable strings.
-- A **section**, `(section ...)`, groups items. A **submenu**, `(submenu ...)`, is a menu that opens from an item. Both may have attributes of their own, written as keyword/value pairs before their contents, and both may contain items, sections and submenus:
+A menu can also be written where it is used, as the value of a property. It then needs no id, but may have one if something else uses it too:
+
+```clojure
+(Gtk.MenuButton
+  :icon-name "open-menu-symbolic"
+  :menu-model
+    (menu
+      (item :label (_ "About") :action "app.about")))
+```
+
+This is a `<menu>` element inside the `<property>` element, which GtkBuilder accepts with or without an id.
+
+The value of `:menu-model` and `:extra-menu`, when it is a symbol, is the id of a menu. The analyzer checks that the id exists. The object it names does not have to be a `menu` form, because an application can have menu types of its own.
+
+A menu contains items, sections and submenus:
+
+- An **item**, `(item ...)`, has only attributes, written as keyword/value pairs. Values are strings, numbers, booleans, symbols or translatable strings.
+- A **section**, `(section ...)`, groups items. A **submenu**, `(submenu ...)`, is a menu that opens from an item. Both may have attributes of their own, written before their contents, and both may contain items, sections and submenus:
 
 ```clojure
 (submenu :label (_ "Sort")
-  {:label (_ "By Name") :action "win.sort"}
-  {:label (_ "By Date") :action "win.sort"})
+  (item :label (_ "By Name") :action "win.sort")
+  (item :label (_ "By Date") :action "win.sort"))
 ```
 
 Attribute names are the names GTK gives menu attributes, for example `:label`, `:action`, `:target`, `:icon`, `:use-markup` and `:verb-icon` on items, `:display-hint` on sections and `:icon` on submenus. Rasma does not restrict them, because menu attributes are open-ended.
@@ -551,13 +567,13 @@ The following example brings together the current syntax elements:
 (using Gtk 4.0)
 (using Adw 1)
 
-(menu primary-menu
+(menu :id primary-menu
   (section
-    {:label (_ "Preferences")
-     :action "app.preferences"}
+    (item :label (_ "Preferences")
+          :action "app.preferences")
 
-    {:label (_ "About")
-     :action "app.about"}))
+    (item :label (_ "About")
+          :action "app.about")))
 
 (template PermissionsWindow
   :extends Adw.ApplicationWindow

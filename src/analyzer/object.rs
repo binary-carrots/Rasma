@@ -89,7 +89,7 @@ impl Analyzer<'_> {
             match &item.kind {
                 NodeKind::Keyword(name) if name == "id" => {
                     if let Some((id, span)) = self.symbol_value(item, name, &mut items) {
-                        self.set_id(&mut contents.body, id, span);
+                        self.set_id(&mut contents.body.id, id, span);
                     }
                 }
                 NodeKind::Keyword(name) if in_template && name == "extends" => {
@@ -111,7 +111,7 @@ impl Analyzer<'_> {
     }
 
     /// Takes the value of a keyword that needs a symbol.
-    fn symbol_value<'n>(
+    pub(super) fn symbol_value<'n>(
         &mut self,
         key: &Node,
         name: &str,
@@ -125,8 +125,9 @@ impl Analyzer<'_> {
         Some((symbol?, value.span))
     }
 
-    fn set_id(&mut self, body: &mut Body, id: &str, span: Span) {
-        if let Some(existing) = &body.id {
+    /// Defines `id` and stores it in `slot`, the id of an object or a menu.
+    pub(super) fn set_id(&mut self, slot: &mut Option<Id>, id: &str, span: Span) {
+        if let Some(existing) = slot {
             self.report(
                 ErrorKind::DuplicateProperty {
                     name: "id".to_string(),
@@ -140,7 +141,7 @@ impl Analyzer<'_> {
             self.report(ErrorKind::ReservedId, span);
         } else {
             self.define_id(id, span);
-            body.id = Some(Id {
+            *slot = Some(Id {
                 name: id.to_string(),
                 span,
             });
@@ -173,6 +174,7 @@ impl Analyzer<'_> {
 
     fn property(&mut self, key: &Node, name: &str, items: &mut Items) -> Option<Property> {
         let value_node = self.value_of(key, name, items)?;
+        self.refer_to_menu(name, value_node);
         Some(Property {
             name: name.to_string(),
             value: self.value(value_node)?,
@@ -180,6 +182,15 @@ impl Analyzer<'_> {
             name_span: key.span,
             span: key.span.to(value_node.span),
         })
+    }
+
+    /// A symbol as the value of a property that holds a menu is an id.
+    pub(super) fn refer_to_menu(&mut self, property: &str, value: &Node) {
+        if matches!(property, "menu-model" | "extra-menu")
+            && let Some(id) = value.as_symbol()
+        {
+            self.refer_to_id(id, value.span);
+        }
     }
 
     pub(super) fn add_property(&mut self, body: &mut Body, property: Property) {

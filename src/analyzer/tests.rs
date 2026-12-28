@@ -148,7 +148,7 @@ fn libraries_must_be_declared() {
         ("(using Adw 1)\n(Gtk.Window)", "Gtk", 2, 1),
         ("(template T :extends Gtk.Box)", "Gtk", 1, 1),
         ("; a comment\n  (Gtk.Window)", "Gtk", 2, 3),
-        ("(menu m {:label \"x\"})", "Gtk", 1, 1),
+        ("(menu :id m (item :label \"x\"))", "Gtk", 1, 1),
         ("(using Gtk 4.0)\n(Adw.Bin)", "Adw", 2, 2),
         (
             "(using Gtk 4.0)\n(Gtk.Box (Adw.Bin) (Adw.Clamp))",
@@ -599,10 +599,9 @@ fn forms_in_the_wrong_place() {
         ("(Gtk.Box (tag x (styles [\"a\"])))", Form::Styles),
         ("(setters {a.b c})", Form::Setters),
         ("(Gtk.Box :a (setters {a.b c}))", Form::Setters),
-        ("(Gtk.Box (menu m))", Form::Menu),
-        ("(Gtk.Box :a (menu m))", Form::Menu),
-        ("(Gtk.Box (:top (menu m)))", Form::Menu),
-        ("(Gtk.Box (tag x (menu m)))", Form::Menu),
+        ("(Gtk.Box (menu :id m))", Form::Menu),
+        ("(Gtk.Box (:top (menu :id m)))", Form::Menu),
+        ("(Gtk.Box (tag x (menu :id m)))", Form::Menu),
     ] {
         let expected = ErrorKind::MisplacedForm(form);
         assert_eq!(error(source).kind, expected, "{source}");
@@ -629,10 +628,6 @@ fn malformed_forms() {
         ("(Gtk.Box :b (_))", Form::Translate),
         ("(template)", Form::Template),
         ("(template \"T\")", Form::Template),
-        ("(menu)", Form::Menu),
-        ("(menu \"m\")", Form::Menu),
-        ("(menu :m)", Form::Menu),
-        ("(menu 1)", Form::Menu),
         ("(Gtk.Box (margins))", Form::Margins),
         ("(Gtk.Label (styles))", Form::Styles),
         ("(Gtk.Label (styles []))", Form::Styles),
@@ -661,8 +656,10 @@ fn a_keyword_without_a_value() {
         ("(Gtk.Box :id)", "id"),
         ("(Gtk.Box :id :b 1)", "id"),
         ("(Gtk.Box (margins :all))", "all"),
-        ("(menu m (section :label))", "label"),
-        ("(menu m (submenu :label :icon \"x\"))", "label"),
+        ("(menu :id)", "id"),
+        ("(menu :id m (item :label))", "label"),
+        ("(menu :id m (section :label))", "label"),
+        ("(menu :id m (submenu :label :icon \"x\"))", "label"),
     ] {
         let keyword = keyword.to_string();
         let expected = ErrorKind::MissingValue { keyword };
@@ -779,8 +776,9 @@ fn maps_are_not_supported_yet() {
 fn the_same_id_twice() {
     for source in [
         "(Gtk.Label :id a)\n(Gtk.Label :id a)",
-        "(menu a)\n(Gtk.Box :id a)",
-        "(menu a)\n(menu a)",
+        "(menu :id a)\n(Gtk.Box :id a)",
+        "(menu :id a)\n(menu :id a)",
+        "(menu :id a)\n(Gtk.MenuButton :menu-model (menu :id a))",
     ] {
         let error = error(source);
         let ErrorKind::DuplicateId { id, first } = error.kind else {
@@ -796,7 +794,7 @@ fn template_cannot_be_an_id() {
     let error = error("(Gtk.Box (Gtk.Label :id template))");
     assert_eq!(error.kind, ErrorKind::ReservedId);
     assert_eq!(location(error.span), [1, 25, 1, 33]);
-    assert_eq!(codes("(menu template)"), ["reserved-id"]);
+    assert_eq!(codes("(menu :id template)"), ["reserved-id"]);
     model("(Gtk.Label :id my-template)");
 }
 
@@ -805,6 +803,7 @@ fn the_same_property_twice() {
     for (source, name, from, first_from) in [
         ("(Gtk.Box :spacing 1\n :spacing 2)", "spacing", None, None),
         ("(Gtk.Label :id a\n :id b)", "id", None, None),
+        ("(menu :id a\n :id b)", "id", None, None),
         (
             "(Gtk.Box :margin-top 4\n (margins :all 12))",
             "margin-top",
@@ -843,9 +842,9 @@ fn the_same_property_twice() {
 fn the_same_attribute_or_option_twice() {
     for (source, expected_owner) in [
         ("(Gtk.Box (tag x :a 1 :a 2))", AttributeOwner::Tag),
-        ("(menu m {:a 1 :a 2})", AttributeOwner::MenuItem),
-        ("(menu m (section :a 1 :a 2))", AttributeOwner::Section),
-        ("(menu m (submenu :a 1 :a 2))", AttributeOwner::Submenu),
+        ("(menu :id m (item :a 1 :a 2))", AttributeOwner::MenuItem),
+        ("(menu :id m (section :a 1 :a 2))", AttributeOwner::Section),
+        ("(menu :id m (submenu :a 1 :a 2))", AttributeOwner::Submenu),
     ] {
         let error = error(source);
         let ErrorKind::DuplicateAttribute { name, owner, first } = error.kind else {
@@ -998,15 +997,15 @@ fn setters_errors() {
 
 #[test]
 fn a_menu() {
-    let source = "(menu primary-menu
+    let source = "(menu :id primary-menu
         (section
-          {:label (_ \"Preferences\" :context \"c\") :action \"app.preferences\"}
-          {:n 1 :f 1.5 :b true :s sym})
+          (item :label (_ \"Preferences\" :context \"c\") :action \"app.preferences\")
+          (item :n 1 :f 1.5 :b true :s sym))
         (submenu :label (_ \"Sort\") :icon \"view-sort\"
-          {:label \"By Name\"}
-          (section {:label \"Nested\"}))
-        {:label \"Direct\"})
-      (menu empty)";
+          (item :label \"By Name\")
+          (section (item :label \"Nested\")))
+        (item :label \"Direct\"))
+      (menu :id empty)";
     let model = model(source);
     let printed = printed(&model.menus, |menu| menu.to_edn());
     insta::assert_snapshot!(printed.join("\n"));
@@ -1014,7 +1013,7 @@ fn a_menu() {
 
 #[test]
 fn menu_spans() {
-    let model = model("(menu m\n  (section\n    {:label \"x\"}))");
+    let model = model("(menu :id m\n  (section\n    (item :label \"x\")))");
     let menu = &model.menus[0];
     let MenuChild::Section(section) = &menu.children[0] else {
         panic!("not a section")
@@ -1022,24 +1021,25 @@ fn menu_spans() {
     let MenuChild::Item(item) = &section.children[0] else {
         panic!("not an item")
     };
-    assert_eq!(location(menu.span), [1, 1, 3, 19]);
-    assert_eq!(location(section.span), [2, 3, 3, 18]);
-    assert_eq!(location(item.span), [3, 5, 3, 17]);
+    assert_eq!(location(menu.span), [1, 1, 3, 24]);
+    assert_eq!(location(section.span), [2, 3, 3, 23]);
+    assert_eq!(location(item.span), [3, 5, 3, 22]);
 }
 
 #[test]
 fn unexpected_things_in_a_menu() {
     for source in [
-        "(menu m \"x\")",
-        "(menu m 1)",
-        "(menu m [a])",
-        "(menu m sym)",
-        "(menu m (item {:label \"x\"}))",
-        "(menu m (Gtk.Box))",
-        "(menu m (section \"x\"))",
-        "(menu m (section (Gtk.Box)))",
-        // a menu has no attributes; the pair is reported once
-        "(menu m :label \"x\" {:label \"y\"})",
+        "(menu :id m \"x\")",
+        "(menu :id m 1)",
+        "(menu :id m [a])",
+        "(menu :id m sym)",
+        "(menu :id m {:label \"x\"})",
+        "(menu m)",
+        "(menu :id m (Gtk.Box))",
+        "(menu :id m (section \"x\"))",
+        "(menu :id m (section (Gtk.Box)))",
+        // a menu only has an id; the pair is reported once
+        "(menu :id m :label \"x\" (item :label \"y\"))",
     ] {
         let error = error(source);
         let ErrorKind::UnexpectedForm { place, .. } = error.kind else {
@@ -1047,23 +1047,67 @@ fn unexpected_things_in_a_menu() {
         };
         assert_eq!(place, Place::Menu, "{source}");
     }
-    assert_eq!(codes("(menu m (section {}))"), ["empty-menu-item"]);
+    assert_eq!(codes("(menu :id m (section (item)))"), ["empty-menu-item"]);
+}
+
+#[test]
+fn a_menu_at_the_top_level_needs_an_id() {
+    for source in ["(menu)", "(menu (item :label \"x\"))"] {
+        assert_eq!(error(source).kind, ErrorKind::MissingMenuId, "{source}");
+    }
+}
+
+#[test]
+fn a_menu_as_a_value() {
+    let source = "(Gtk.Box
+        (Gtk.MenuButton :menu-model (menu (item :label \"About\")))
+        (Gtk.MenuButton :menu-model (menu :id shared))
+        (Gtk.MenuButton :menu-model shared))";
+    let model = model(source);
+    assert!(model.menus.is_empty());
+    let values: Vec<String> = model.objects[0]
+        .body
+        .children
+        .iter()
+        .flat_map(|button| properties(&button.body))
+        .collect();
+    insta::assert_snapshot!(values.join("\n"));
+}
+
+#[test]
+fn menu_properties_refer_to_ids() {
+    model("(Gtk.MenuButton :menu-model main)\n(menu :id main)");
+    model("(Gtk.Entry :extra-menu main)\n(menu :id main)");
+    // an object can be a menu too
+    model("(Gtk.MenuButton :menu-model main)\n(app/MyMenu :id main)");
+    for source in [
+        "(Gtk.MenuButton :menu-model mian)\n(menu :id main)",
+        "(Gtk.Entry :extra-menu mian)\n(menu :id main)",
+        "(Gtk.Box :id b)\n(menu :id main)\n(Adw.Breakpoint (setters {b.menu-model mian}))",
+    ] {
+        let expected = ErrorKind::UnknownId {
+            name: "mian".to_string(),
+            suggestion: Some("main".to_string()),
+        };
+        assert_eq!(error(source).kind, expected, "{source}");
+    }
 }
 
 #[test]
 fn menu_item_keys_and_values() {
-    check_first(&[(
-        "(menu m {\"label\" \"x\"})",
-        ErrorKind::UnexpectedForm {
-            found: Found::String,
-            place: Place::MenuItem,
-        },
-    )]);
+    for (source, found) in [
+        ("(menu :id m (item \"x\"))", Found::String),
+        ("(menu :id m (item {:label \"x\"}))", Found::Map),
+        ("(menu :id m (item (item :label \"x\")))", Found::List),
+    ] {
+        let place = Place::MenuItem;
+        let expected = ErrorKind::UnexpectedForm { found, place };
+        assert_eq!(error(source).kind, expected, "{source}");
+    }
     for (value, found) in [
         ("[a]", Found::Vector),
         ("{:a 1}", Found::Map),
         ("nil", Found::Nil),
-        (":a", Found::Keyword),
         ("(Gtk.Box)", Found::List),
     ] {
         let expected = ErrorKind::WrongValueType {
@@ -1071,7 +1115,7 @@ fn menu_item_keys_and_values() {
             expected: Expected::MenuValue,
             found,
         };
-        let source = format!("(menu m {{:label {value}}})");
+        let source = format!("(menu :id m (item :label {value}))");
         assert_eq!(error(&source).kind, expected, "{source}");
     }
 }

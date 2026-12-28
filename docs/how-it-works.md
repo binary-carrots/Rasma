@@ -256,7 +256,8 @@ So a node is a string with some text, *or* an integer with a number, *or* a list
 ```rust
 fn allowed_place(form: Form) -> &'static str {
     match form {
-        Form::Using | Form::Menu => "at the top level of a file.",
+        Form::Using => "at the top level of a file.",
+        Form::Menu => "at the top level of a file, or as the value of a property.",
         Form::On | Form::Tag | Form::Margins | Form::Setters | Form::Styles => {
             "directly inside an object or a template."
         }
@@ -427,7 +428,7 @@ fn contents(&mut self, args: &[Node], in_template: bool) -> Contents {
         match &item.kind {
             NodeKind::Keyword(name) if name == "id" => {
                 if let Some((id, span)) = self.symbol_value(item, name, &mut items) {
-                    self.set_id(&mut contents.body, id, span, item);
+                    self.set_id(&mut contents.body.id, id, span);
                 }
             }
             NodeKind::Keyword(name) if in_template && name == "extends" => {
@@ -465,8 +466,8 @@ fn contents(&mut self, args: &[Node], in_template: bool) -> Contents {
 `set_id` is a good small example of a rule:
 
 ```rust
-fn set_id(&mut self, body: &mut Body, id: &str, span: Span, key: &Node) {
-    if let Some(existing) = &body.id {
+fn set_id(&mut self, slot: &mut Option<Id>, id: &str, span: Span) {
+    if let Some(existing) = slot {
         self.report(
             ErrorKind::DuplicateProperty {
                 name: "id".to_string(),
@@ -474,13 +475,13 @@ fn set_id(&mut self, body: &mut Body, id: &str, span: Span, key: &Node) {
                 from: None,
                 first_from: None,
             },
-            key.span,
+            span,
         );
     } else if id == TEMPLATE_ID {
         self.report(ErrorKind::ReservedId, span);
     } else {
         self.define_id(id, span);
-        body.id = Some(Id {
+        *slot = Some(Id {
             name: id.to_string(),
             span,
         });
@@ -488,7 +489,7 @@ fn set_id(&mut self, body: &mut Body, id: &str, span: Span, key: &Node) {
 }
 ```
 
-"Already has an id: report a duplicate. The id is `template`: report that it is reserved. Otherwise: remember it and store it."
+"Already has an id: report a duplicate. The id is `template`: report that it is reserved. Otherwise: remember it and store it." The `slot` is the `id` of an object, a template or a menu, so all three follow the same rule.
 
 ### `analyzer/shorthand.rs`: a small, complete pattern
 
@@ -587,8 +588,10 @@ fn a_keyword_without_a_value() {
         ("(Gtk.Box :id)", "id"),
         ("(Gtk.Box :id :b 1)", "id"),
         ("(Gtk.Box (margins :all))", "all"),
-        ("(menu m (section :label))", "label"),
-        ("(menu m (submenu :label :icon \"x\"))", "label"),
+        ("(menu :id)", "id"),
+        ("(menu :id m (item :label))", "label"),
+        ("(menu :id m (section :label))", "label"),
+        ("(menu :id m (submenu :label :icon \"x\"))", "label"),
     ] {
         let keyword = keyword.to_string();
         let expected = ErrorKind::MissingValue { keyword };

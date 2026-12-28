@@ -259,7 +259,7 @@ I did not expect a keyword as a value:
 1| (Gtk.Box :b [:c])
                 ^^
 
-A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(_ "text")` or `(bind template.property)`.
+A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template.property)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -269,7 +269,7 @@ I did not expect a relation as a value:
 1| (Gtk.Box :b (:c))
                ^^^^
 
-A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(_ "text")` or `(bind template.property)`.
+A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template.property)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -316,30 +316,30 @@ Options are keyword/value pairs, like `:after true`.
 
 I did not expect a string inside a `menu` form:
 
-1| (menu m "x")
-           ^^^
+1| (menu :id m "x")
+               ^^^
 
-A menu holds sections like `(section ...)`, submenus like `(submenu ...)`, and items written as maps like `{:label "Open" :action "app.open"}`.
+A menu can have an id, like `:id primary-menu`. It holds items like `(item :label "Open" :action "app.open")`, sections like `(section ...)` and submenus like `(submenu ...)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
 
 I did not expect a keyword inside a `menu` form:
 
-1| (menu m :a 1)
-           ^^
+1| (menu :id m :a 1)
+               ^^
 
-A menu holds sections like `(section ...)`, submenus like `(submenu ...)`, and items written as maps like `{:label "Open" :action "app.open"}`.
+A menu can have an id, like `:id primary-menu`. It holds items like `(item :label "Open" :action "app.open")`, sections like `(section ...)` and submenus like `(submenu ...)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
 
-I did not expect a string as the key of a menu item:
+I did not expect an integer inside an `item` form:
 
-1| (menu m {"a" 1})
-            ^^^
+1| (menu :id m (item 1))
+                     ^
 
-An item is a map of attributes: keywords followed by values, like `{:label "Open" :action "app.open"}`.
+An item only has attributes: keywords followed by values, like `(item :label "Open" :action "app.open")`.
 
 
 -- MALFORMED USING FORM --------------------------------------------- window.rsm
@@ -402,24 +402,24 @@ I could not make sense of this `bind` form:
 It should look like this: `(bind template.property)`
 
 
--- MALFORMED MENU FORM ---------------------------------------------- window.rsm
+-- MISSING MENU ID -------------------------------------------------- window.rsm
 
-I could not make sense of this `menu` form:
+This menu has no id, so nothing can use it:
 
 1| (menu)
    ^^^^^^
 
-It should look like this: `(menu primary-menu (section {:label "Open" :action "app.open"}))`
+Give it one with `:id`, like `(menu :id primary-menu ...)`, or write the menu where it is used, like `:menu-model (menu ...)`.
 
 
--- MALFORMED MENU ITEM FORM ----------------------------------------- window.rsm
+-- MALFORMED ITEM FORM ---------------------------------------------- window.rsm
 
-I could not make sense of this `menu item` form:
+I could not make sense of this `item` form:
 
-1| (menu m (section {}))
-                    ^^
+1| (menu :id m (section (item)))
+                        ^^^^^^
 
-It should look like this: `{:label "Open" :action "app.open"}`
+It should look like this: `(item :label "Open" :action "app.open")`
 
 
 -- MALFORMED MARGINS FORM ------------------------------------------- window.rsm
@@ -466,10 +466,10 @@ A `using` form can only be used at the top level of a file.
 
 I found a `menu` form where it is not allowed:
 
-1| (Gtk.Box (menu m))
-            ^^^^^^^^
+1| (Gtk.Box (menu :id m))
+            ^^^^^^^^^^^^
 
-A `menu` form can only be used at the top level of a file.
+A `menu` form can only be used at the top level of a file, or as the value of a property.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -626,8 +626,8 @@ Every keyword needs exactly one value, like `:b 12`.
 
 `:a` needs a string, a number, `true`, `false`, a symbol or `(_ "text")`, but I found a vector:
 
-1| (menu m {:a [x]})
-               ^^^
+1| (menu :id m (item :a [x]))
+                        ^^^
 
 
 -- UNKNOWN OPTION --------------------------------------------------- window.rsm
@@ -805,39 +805,39 @@ and the second one is here:
 
 I found the attribute `:label` twice in the same menu item. The first one is here:
 
-3|     {:label "About"
-        ^^^^^^
+3|     (item :label "About"
+             ^^^^^^
 
 and the second one is here:
 
-4|      :label "Info"}))
-        ^^^^^^
+4|           :label "Info")))
+             ^^^^^^
 
 
 -- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
 
 I found the attribute `:a` twice in the same section. The first one is here:
 
-1| (menu m (section :a 1 :a 2))
-                    ^^
+1| (menu :id m (section :a 1 :a 2))
+                        ^^
 
 and the second one is here:
 
-1| (menu m (section :a 1 :a 2))
-                         ^^
+1| (menu :id m (section :a 1 :a 2))
+                             ^^
 
 
 -- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
 
 I found the attribute `:a` twice in the same submenu. The first one is here:
 
-1| (menu m (submenu :a 1 :a 2))
-                    ^^
+1| (menu :id m (submenu :a 1 :a 2))
+                        ^^
 
 and the second one is here:
 
-1| (menu m (submenu :a 1 :a 2))
-                         ^^
+1| (menu :id m (submenu :a 1 :a 2))
+                             ^^
 
 
 -- MORE THAN ONE TEMPLATE ------------------------------------------- window.rsm
@@ -907,22 +907,22 @@ A template for your own widget is named plainly, like `(template MyWindow ...)`.
 
 -- UNKNOWN ID ------------------------------------------------------- window.rsm
 
-I cannot find an object with the id `nobody`:
+I cannot find an object or a menu with the id `nobody`:
 
 1| (Gtk.Label :label (bind nobody.x))
                            ^^^^^^^^
 
-An object gets an id with `:id`, like `:id nobody`.
+Objects and menus get an id with `:id`, like `:id nobody`.
 
 
 -- UNKNOWN ID ------------------------------------------------------- window.rsm
 
-I cannot find an object with the id `bax`:
+I cannot find an object or a menu with the id `bax`:
 
 3|   (setters {bax.orientation vertical}))
                ^^^^^^^^^^^^^^^
 
-An object gets an id with `:id`, like `:id bax`.
+Objects and menus get an id with `:id`, like `:id bax`.
 
 Did you mean `box`?
 

@@ -140,7 +140,7 @@ impl Form {
             Form::Tag => "(tag name :attribute value content)",
             Form::Translate => "(_ \"Hello\" :context \"menu\")",
             Form::Bind => "(bind template.property)",
-            Form::Menu => "(menu primary-menu (section {:label \"Open\" :action \"app.open\"}))",
+            Form::Menu => "(menu :id primary-menu (item :label \"Open\" :action \"app.open\"))",
             Form::Margins => "(margins :all 12)",
             Form::Setters => "(setters {box.orientation vertical})",
             Form::Styles => "(styles [\"suggested-action\" \"pill\"])",

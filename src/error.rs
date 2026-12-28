@@ -44,6 +44,8 @@ pub enum ErrorKind {
     // Analyzer errors
     MalformedForm(Form),
     EmptyMenuItem,
+    /// A menu at the top level has no id.
+    MissingMenuId,
     MisplacedForm(Form),
     UnexpectedForm {
         found: Found,
@@ -140,6 +142,7 @@ impl ErrorKind {
             ErrorKind::UnsupportedSyntax(_) => "unsupported-syntax",
             ErrorKind::MalformedForm(_) => "malformed-form",
             ErrorKind::EmptyMenuItem => "empty-menu-item",
+            ErrorKind::MissingMenuId => "missing-menu-id",
             ErrorKind::MisplacedForm(_) => "misplaced-form",
             ErrorKind::UnexpectedForm { .. } => "unexpected-form",
             ErrorKind::EmptyList => "empty-list",

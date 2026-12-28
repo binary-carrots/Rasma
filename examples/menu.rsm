@@ -1,17 +1,17 @@
 (using Gtk 4.0)
 
-(menu primary-menu
+(menu :id primary-menu
   (section
-    {:label (_ "Preferences")
-     :action "app.preferences"}
+    (item :label (_ "Preferences")
+          :action "app.preferences")
 
-    {:label (_ "Keyboard Shortcuts")
-     :action "win.show-help-overlay"})
+    (item :label (_ "Keyboard Shortcuts")
+          :action "win.show-help-overlay"))
 
   (section
-    {:label (_ "About")
-     :action "app.about"
-     :icon "help-about-symbolic"})
+    (item :label (_ "About")
+          :action "app.about"
+          :icon "help-about-symbolic"))
 
   (submenu :label (_ "Sort")
-    {:label (_ "By Name") :action "win.sort" :target "name"}))
+    (item :label (_ "By Name") :action "win.sort" :target "name")))

@@ -1,59 +1,63 @@
 //! Menus.
 //!
 //! ```text
-//! (menu primary-menu
+//! (menu :id primary-menu
 //!   (section
-//!     {:label (_ "Preferences") :action "app.preferences"}))
+//!     (item :label (_ "Preferences") :action "app.preferences")))
 //! ```
 //!
-//! An item is a map of attributes. A section or a submenu has its own
-//! attributes as keyword pairs, followed by what it contains.
+//! Items, sections and submenus have attributes, written as keyword pairs.
+//! Sections and submenus also contain other parts of the menu.
 
 use crate::ast::{Node, NodeKind};
 use crate::error::{AttributeOwner, ErrorKind, Expected, Place};
-use crate::model::{Attribute, Id, Menu, MenuChild, MenuGroup, MenuItem, Text};
-use crate::syntax::{Form, TEMPLATE_ID};
+use crate::model::{Attribute, Menu, MenuChild, MenuGroup, MenuItem, Text};
 
 use super::Analyzer;
 use super::items::Items;
 
 impl Analyzer<'_> {
-    pub(super) fn menu(&mut self, node: &Node, args: &[Node]) -> Option<Menu> {
-        let mut items = Items::new(args);
-        let Some((id_node, id)) = items.next().and_then(|n| Some((n, n.as_symbol()?))) else {
-            self.report(ErrorKind::MalformedForm(Form::Menu), node.span);
-            return None;
-        };
-        if id == TEMPLATE_ID {
-            self.report(ErrorKind::ReservedId, id_node.span);
-        } else {
-            self.define_id(id, id_node.span);
+    /// A menu at the top level, which needs an id for anything to use it.
+    pub(super) fn top_level_menu(&mut self, node: &Node, args: &[Node]) -> Menu {
+        let errors_before = self.errors.len();
+        let menu = self.menu(node, args);
+        // another error may be the reason that there is no id
+        if menu.id.is_none() && self.errors.len() == errors_before {
+            self.report(ErrorKind::MissingMenuId, node.span);
         }
+        menu
+    }
 
+    pub(super) fn menu(&mut self, node: &Node, args: &[Node]) -> Menu {
+        let mut id = None;
         let mut children = Vec::new();
+        let mut items = Items::new(args);
         while let Some(item) = items.next() {
-            if item.is_keyword() {
-                self.unexpected(item, Place::Menu, item.span);
-                // skip the value too, so that one mistake is reported once
-                items.next_value();
-            } else {
-                children.extend(self.menu_child(item));
+            match item.as_keyword() {
+                Some("id") => {
+                    if let Some((name, span)) = self.symbol_value(item, "id", &mut items) {
+                        self.set_id(&mut id, name, span);
+                    }
+                }
+                Some(_) => {
+                    self.unexpected(item, Place::Menu, item.span);
+                    // skip the value too, so that one mistake is reported once
+                    items.next_value();
+                }
+                None => children.extend(self.menu_child(item)),
             }
         }
-        Some(Menu {
-            id: Id {
-                name: id.to_string(),
-                span: id_node.span,
-            },
+        Menu {
+            id,
             children,
             span: node.span,
-        })
+        }
     }
 
     fn menu_child(&mut self, node: &Node) -> Option<MenuChild> {
-        match &node.kind {
-            NodeKind::Map(entries) => return self.menu_item(node, entries).map(MenuChild::Item),
-            NodeKind::List(items) => match items.first().and_then(Node::as_symbol) {
+        if let NodeKind::List(items) = &node.kind {
+            match items.first().and_then(Node::as_symbol) {
+                Some("item") => return self.menu_item(node, &items[1..]).map(MenuChild::Item),
                 Some("section") => {
                     let group = self.menu_group(node, &items[1..], AttributeOwner::Section);
                     return Some(MenuChild::Section(group));
@@ -62,27 +66,28 @@ impl Analyzer<'_> {
                     let group = self.menu_group(node, &items[1..], AttributeOwner::Submenu);
                     return Some(MenuChild::Submenu(group));
                 }
-                _ => self.unexpected(node, Place::Menu, node.span),
-            },
-            _ => self.unexpected(node, Place::Menu, node.span),
+                _ => {}
+            }
         }
+        self.unexpected(node, Place::Menu, node.span);
         None
     }
 
-    fn menu_item(&mut self, node: &Node, entries: &[(Node, Node)]) -> Option<MenuItem> {
-        if entries.is_empty() {
+    fn menu_item(&mut self, node: &Node, args: &[Node]) -> Option<MenuItem> {
+        if args.is_empty() {
             self.report(ErrorKind::EmptyMenuItem, node.span);
             return None;
         }
         let mut attributes = Vec::new();
-        for (key, value) in entries {
-            match key.as_keyword() {
+        let mut items = Items::new(args);
+        while let Some(item) = items.next() {
+            match item.as_keyword() {
                 Some(name) => {
-                    if let Some(attribute) = self.menu_attribute(key, name, value) {
+                    if let Some(attribute) = self.menu_attribute(item, name, &mut items) {
                         self.add_attribute(&mut attributes, attribute, AttributeOwner::MenuItem);
                     }
                 }
-                None => self.unexpected(key, Place::MenuItem, key.span),
+                None => self.unexpected(item, Place::MenuItem, item.span),
             }
         }
         Some(MenuItem {
@@ -98,9 +103,7 @@ impl Analyzer<'_> {
         while let Some(item) = items.next() {
             match item.as_keyword() {
                 Some(name) => {
-                    if let Some(value) = self.value_of(item, name, &mut items)
-                        && let Some(attribute) = self.menu_attribute(item, name, value)
-                    {
+                    if let Some(attribute) = self.menu_attribute(item, name, &mut items) {
                         self.add_attribute(&mut attributes, attribute, owner);
                     }
                 }
@@ -114,12 +117,14 @@ impl Analyzer<'_> {
         }
     }
 
+    /// Reads the attribute `key`, taking its value from the front of `items`.
     fn menu_attribute(
         &mut self,
         key: &Node,
         name: &str,
-        value_node: &Node,
+        items: &mut Items,
     ) -> Option<Attribute<Text>> {
+        let value_node = self.value_of(key, name, items)?;
         let Some(value) = self.text(value_node) else {
             self.wrong_value(name, Expected::MenuValue, value_node);
             return None;

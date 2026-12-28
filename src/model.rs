@@ -127,7 +127,9 @@ pub struct Attribute<V> {
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Menu {
-    pub id: Id,
+    /// Always there at the top level, and optional in a menu that is written
+    /// as the value of a property.
+    pub id: Option<Id>,
     pub children: Vec<MenuChild>,
     pub span: Span,
 }
@@ -160,6 +162,7 @@ pub enum Value {
     Vector { items: Vec<Value>, span: Span },
     Binding(Binding),
     Object(Box<Object>),
+    Menu(Menu),
 }
 
 /// A value that becomes plain text in the XML.

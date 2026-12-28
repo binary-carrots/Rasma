@@ -46,6 +46,7 @@ impl Analyzer<'_> {
             Head::Special(Form::Bind) => {
                 return self.binding(node, &items[1..]).map(Value::Binding);
             }
+            Head::Special(Form::Menu) => return Some(Value::Menu(self.menu(node, &items[1..]))),
             Head::Special(form) => self.report(ErrorKind::MisplacedForm(form), node.span),
             Head::Name(name_node, name) => {
                 let object = self.object(node, name_node, name, &items[1..]);
