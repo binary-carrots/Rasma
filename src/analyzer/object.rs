@@ -224,6 +224,7 @@ impl Analyzer<'_> {
             }
             Head::Special(Form::Margins) => self.margins(body, node, args),
             Head::Special(Form::Setters) => self.setters(body, node, args),
+            Head::Special(Form::Set) => self.set(body, node, args),
             Head::Special(Form::Styles) => self.styles(body, node, args),
             Head::Special(form @ (Form::Using | Form::Menu | Form::Translate | Form::Bind)) => {
                 self.report(ErrorKind::MisplacedForm(form), node.span);

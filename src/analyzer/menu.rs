@@ -10,8 +10,8 @@
 //! Sections and submenus also contain other parts of the menu.
 
 use crate::ast::{Node, NodeKind};
-use crate::error::{AttributeOwner, ErrorKind, Expected, Place};
-use crate::model::{Attribute, Menu, MenuChild, MenuGroup, MenuItem, Text};
+use crate::error::{AttributeOwner, ErrorKind, Place};
+use crate::model::{Menu, MenuChild, MenuGroup, MenuItem};
 
 use super::Analyzer;
 use super::items::Items;
@@ -83,7 +83,7 @@ impl Analyzer<'_> {
         while let Some(item) = items.next() {
             match item.as_keyword() {
                 Some(name) => {
-                    if let Some(attribute) = self.menu_attribute(item, name, &mut items) {
+                    if let Some(attribute) = self.text_attribute(item, name, &mut items) {
                         self.add_attribute(&mut attributes, attribute, AttributeOwner::MenuItem);
                     }
                 }
@@ -103,7 +103,7 @@ impl Analyzer<'_> {
         while let Some(item) = items.next() {
             match item.as_keyword() {
                 Some(name) => {
-                    if let Some(attribute) = self.menu_attribute(item, name, &mut items) {
+                    if let Some(attribute) = self.text_attribute(item, name, &mut items) {
                         self.add_attribute(&mut attributes, attribute, owner);
                     }
                 }
@@ -115,25 +115,5 @@ impl Analyzer<'_> {
             children,
             span: node.span,
         }
-    }
-
-    /// Reads the attribute `key`, taking its value from the front of `items`.
-    fn menu_attribute(
-        &mut self,
-        key: &Node,
-        name: &str,
-        items: &mut Items,
-    ) -> Option<Attribute<Text>> {
-        let value_node = self.value_of(key, name, items)?;
-        let Some(value) = self.text(value_node) else {
-            self.wrong_value(name, Expected::MenuValue, value_node);
-            return None;
-        };
-        Some(Attribute {
-            name: name.to_string(),
-            value: value?,
-            name_span: key.span,
-            span: key.span.to(value_node.span),
-        })
     }
 }

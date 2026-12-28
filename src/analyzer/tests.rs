@@ -367,7 +367,7 @@ fn a_bad_type_name_does_not_hide_the_problems_inside() {
         ("(callback f)", ["invalid-type-name", "unexpected-form"]),
         ("(type MyWidget)", ["invalid-type-name", "unexpected-form"]),
         (
-            "(Gtk.Box (set a))",
+            "(Gtk.Box (sett a))",
             ["invalid-type-name", "unexpected-form"],
         ),
         (

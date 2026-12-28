@@ -514,6 +514,7 @@ fn allowed_place(form: Form) -> &'static str {
         Form::On | Form::Tag | Form::Margins | Form::Setters | Form::Styles => {
             "directly inside an object or a template."
         }
+        Form::Set => "directly inside an `Adw.Breakpoint`.",
         Form::Translate | Form::Bind => "as the value of a property.",
         Form::Template => "at the top level of a file, or directly inside an object.",
     }

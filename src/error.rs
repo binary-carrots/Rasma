@@ -260,6 +260,7 @@ pub enum AttributeOwner {
     MenuItem,
     Section,
     Submenu,
+    Set,
 }
 
 impl AttributeOwner {
@@ -269,6 +270,7 @@ impl AttributeOwner {
             AttributeOwner::MenuItem => "menu item",
             AttributeOwner::Section => "section",
             AttributeOwner::Submenu => "submenu",
+            AttributeOwner::Set => "`set` form",
         }
     }
 }

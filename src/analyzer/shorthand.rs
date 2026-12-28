@@ -5,11 +5,12 @@
 //! code the user wrote.
 
 use crate::ast::{Node, NodeKind, Span};
-use crate::error::{ErrorKind, Expected, Place};
+use crate::error::{AttributeOwner, ErrorKind, Expected, Place};
 use crate::model::{Attribute, Body, Property, Scalar, Tag, TagContent, Text, Value};
 use crate::syntax::Form;
 
 use super::Analyzer;
+use super::items::Items;
 use super::names::split_property;
 
 /// Each side, with the options that set it from the most specific to the most
@@ -114,6 +115,44 @@ impl Analyzer<'_> {
             content,
             span: node.span,
         });
+    }
+
+    /// `(set box :orientation vertical)` becomes one `<setter>` element per
+    /// property. Unlike with a plain `tag`, the object can be checked.
+    pub(super) fn set(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
+        let Some((id_node, id, rest)) = args
+            .split_first()
+            .and_then(|(first, rest)| Some((first, first.as_symbol()?, rest)))
+            .filter(|(_, _, rest)| !rest.is_empty())
+        else {
+            self.report(ErrorKind::MalformedForm(Form::Set), node.span);
+            return;
+        };
+        self.refer_to_id(id, id_node.span);
+        let mut attributes = Vec::new();
+        let mut items = Items::new(rest);
+        while let Some(item) = items.next() {
+            match item.as_keyword() {
+                Some(name) => {
+                    if let Some(attribute) = self.text_attribute(item, name, &mut items) {
+                        self.add_attribute(&mut attributes, attribute, AttributeOwner::Set);
+                    }
+                }
+                None => self.unexpected(item, Place::Options, item.span),
+            }
+        }
+        body.tags.extend(attributes.into_iter().map(|property| Tag {
+            name: "setter".to_string(),
+            attributes: vec![
+                attribute("object", Scalar::symbol(id, id_node.span)),
+                attribute(
+                    "property",
+                    Scalar::symbol(&property.name, property.name_span),
+                ),
+            ],
+            content: vec![TagContent::Text(property.value)],
+            span: property.span,
+        }));
     }
 
     /// `(setters {box.orientation vertical})` becomes one `<setter>` element

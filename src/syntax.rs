@@ -96,6 +96,7 @@ pub enum Form {
     Menu,
     Margins,
     Setters,
+    Set,
     Styles,
 }
 
@@ -111,6 +112,7 @@ impl Form {
             "menu" => Some(Form::Menu),
             "margins" => Some(Form::Margins),
             "setters" => Some(Form::Setters),
+            "set" => Some(Form::Set),
             "styles" => Some(Form::Styles),
             _ => None,
         }
@@ -127,6 +129,7 @@ impl Form {
             Form::Menu => "menu",
             Form::Margins => "margins",
             Form::Setters => "setters",
+            Form::Set => "set",
             Form::Styles => "styles",
         }
     }
@@ -143,6 +146,7 @@ impl Form {
             Form::Menu => "(menu :id primary-menu (item :label \"Open\" :action \"app.open\"))",
             Form::Margins => "(margins :all 12)",
             Form::Setters => "(setters {box.orientation vertical})",
+            Form::Set => "(set box :orientation vertical :spacing 6)",
             Form::Styles => "(styles [\"suggested-action\" \"pill\"])",
         }
     }

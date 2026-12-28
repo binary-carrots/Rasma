@@ -18,14 +18,13 @@ mod tag;
 mod top_level;
 mod value;
 
-use std::collections::BTreeMap;
-
 use crate::ast::{Node, NodeKind, Span};
 use crate::error::{AttributeOwner, Error, ErrorKind, Expected, Found, Place};
-use crate::model::{Attribute, Model, TypeName};
+use crate::model::{Attribute, Model, Text, TypeName};
 use crate::suggest;
 use crate::syntax::{Form, TEMPLATE_ID};
 use items::Items;
+use std::collections::BTreeMap;
 
 /// Analyzes the forms the reader produced from `source`. Returns the model,
 /// or every error in source order.
@@ -157,6 +156,27 @@ impl<'a> Analyzer<'a> {
             },
             value.span,
         );
+    }
+
+    /// Reads the attribute `key`, taking its value from the front of `items`.
+    /// The value is a scalar or a `(_ "text")` form.
+    fn text_attribute(
+        &mut self,
+        key: &Node,
+        name: &str,
+        items: &mut Items,
+    ) -> Option<Attribute<Text>> {
+        let value_node = self.value_of(key, name, items)?;
+        let Some(value) = self.text(value_node) else {
+            self.wrong_value(name, Expected::MenuValue, value_node);
+            return None;
+        };
+        Some(Attribute {
+            name: name.to_string(),
+            value: value?,
+            name_span: key.span,
+            span: key.span.to(value_node.span),
+        })
     }
 
     /// Adds `attribute`, or reports it if there already is one of that name.
