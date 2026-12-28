@@ -420,6 +420,15 @@ fn describe(error: &Error) -> Message {
                      version you want to use."
                 ),
             }),
+        ErrorKind::UnsupportedGtkVersion { version } => Message::new("UNSUPPORTED GTK VERSION")
+            .text(format!(
+                "This file declares GTK {version}, but Rasma only supports GTK 4.0:"
+            ))
+            .excerpt(span)
+            .text(
+                "Write `(using Gtk 4.0)` instead. This is the version of the GTK 4 API, \
+                 so it stays 4.0 whichever GTK 4 release you have installed.",
+            ),
         ErrorKind::UnknownId { name, .. } if name == TEMPLATE_ID => {
             Message::new("NO TEMPLATE HERE")
                 .text("I found `template`, but this file has no template:")

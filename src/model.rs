@@ -21,7 +21,7 @@ pub struct Model {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Using {
     pub library: String,
-    /// The version as it was written, so that 4.10 does not become 4.1.
+    /// The version as it was written, so that 4.0 does not become 4.
     pub version: String,
     pub span: Span,
 }

@@ -80,7 +80,17 @@ impl Analyzer<'_> {
                     using.span,
                 );
             }
-            None => model.usings.push(using),
+            None => {
+                if using.library == "Gtk" && using.version != "4.0" {
+                    self.report(
+                        ErrorKind::UnsupportedGtkVersion {
+                            version: using.version.clone(),
+                        },
+                        using.span,
+                    );
+                }
+                model.usings.push(using)
+            }
         }
     }
 

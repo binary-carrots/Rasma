@@ -115,6 +115,9 @@ pub enum ErrorKind {
     MissingUsing {
         library: String,
     },
+    UnsupportedGtkVersion {
+        version: String,
+    },
     UnknownId {
         name: String,
         suggestion: Option<String>,
@@ -157,6 +160,7 @@ impl ErrorKind {
             ErrorKind::InvalidTypeName { .. } => "invalid-type-name",
             ErrorKind::InvalidTemplateName { .. } => "invalid-template-name",
             ErrorKind::MissingUsing { .. } => "missing-using",
+            ErrorKind::UnsupportedGtkVersion { .. } => "unsupported-gtk-version",
             ErrorKind::UnknownId { .. } => "unknown-id",
         }
     }

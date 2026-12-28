@@ -199,8 +199,9 @@ fn every_message() {
         "(Gtk.Button\n  (on clicked f :afte true))",
         "(Gtk.Button (on clicked f :zzzzzz true))",
         "(Gtk.Box :b {:c 1})",
-        // duplicates
         "(using Gtk 3.0)",
+        // duplicates
+        "(using Gtk 4.0)",
         "(template T :extends Gtk.Box :extends Gtk.Window)",
         "(Gtk.Label :id a :id b)",
         "(Gtk.Box\n  (Gtk.Label :id title)\n  (Gtk.Label :id title))",

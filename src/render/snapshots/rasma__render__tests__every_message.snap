@@ -660,11 +660,21 @@ I found a map, but nothing in Rasma uses maps yet:
                ^^^^^^
 
 
+-- UNSUPPORTED GTK VERSION ------------------------------------------ window.rsm
+
+This file declares GTK 3.0, but Rasma only supports GTK 4.0:
+
+1| (using Gtk 3.0)
+   ^^^^^^^^^^^^^^^
+
+Write `(using Gtk 4.0)` instead. This is the version of the GTK 4 API, so it stays 4.0 whichever GTK 4 release you have installed.
+
+
 -- DUPLICATE USING -------------------------------------------------- window.rsm
 
 The library `Gtk` is declared twice. The first one is here:
 
-1| (using Gtk 3.0)
+1| (using Gtk 4.0)
    ^^^^^^^^^^^^^^^
 
 and the second one is here:

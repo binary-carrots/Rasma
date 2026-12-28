@@ -99,13 +99,13 @@ fn type_and_origin(name: &TypeName) -> (&str, Origin) {
 
 #[test]
 fn using_keeps_the_version_as_written() {
-    let model = model("(using Gtk 4.10)\n(using Adw 1)");
+    let model = model("(using Gtk 4.0)\n(using Adw 1)");
     let usings: Vec<(&str, &str)> = model
         .usings
         .iter()
         .map(|using| (using.library.as_str(), using.version.as_str()))
         .collect();
-    assert_eq!(usings, [("Gtk", "4.10"), ("Adw", "1")]);
+    assert_eq!(usings, [("Gtk", "4.0"), ("Adw", "1")]);
 }
 
 #[test]
@@ -127,6 +127,18 @@ fn a_library_can_only_be_declared_once() {
     let error = error("(using Gtk 4.0)\n(using Gtk 3.0)\n(Gtk.Box)");
     assert_eq!(error.kind.code(), "duplicate-using");
     assert_eq!(location(error.span)[..2], [2, 1]);
+}
+
+#[test]
+fn the_gtk_version_must_be_4_0() {
+    model("(using Gtk 4.0)\n(Gtk.Box)");
+    for version in ["3.0", "4", "4.10", "5.0"] {
+        // The only error: Gtk is still declared, so it is not missing.
+        let error = error(&format!("(using Gtk {version})\n(Gtk.Box)"));
+        let version = version.to_string();
+        assert_eq!(error.kind, ErrorKind::UnsupportedGtkVersion { version });
+        assert_eq!(location(error.span)[..2], [1, 1]);
+    }
 }
 
 #[test]
