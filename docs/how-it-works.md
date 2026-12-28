@@ -622,8 +622,6 @@ Do them on a scratch branch so nothing needs to stay.
 
 4. **Trace an error from end to end (20 minutes).** `(using Gtk 3.0)` is an error, because Rasma is for GTK 4. The only version accepted is `4.0`: it names the version of the GIR metadata, not the GTK release you have installed, so `4.10` is wrong too. Start from the `UnsupportedGtkVersion` variant in `error.rs` and find where it is reported, where it becomes a sentence, and which tests cover it. In `add_using`, why is the library kept even when its version is wrong? Move the `push` into an `else`, run the tests, and see. Then revert.
 
-5. **Report an unused library (45 minutes).** Today `(using Adw 1)` is accepted in a file that never uses Adw. `check_libraries_are_declared` in `analyzer/mod.rs` looks for libraries that are used but not declared. Look for the opposite. Rasma only has errors, so decide first whether this deserves one. If it does, some tests will fail, because the helper `analyze_source` declares Adw for every test. Work out how to change the helper, and add tests.
-
 When you are stuck, ask "what is the smallest input that shows this?" and put it in a file.
 
 ---
@@ -632,7 +630,8 @@ When you are stuck, ask "what is the smallest input that shows this?" and put it
 
 | Gap | Status |
 |---|---|
-| A library that is declared but never used is accepted | Open (exercise 5) |
+| A library that is declared but never used is accepted | Waiting for warnings: Rasma only has errors, and an unused library should not stop a file from compiling |
+| The version of any library other than GTK is not checked, so `(using Adw 1.9)` is accepted | Open: check it against the installed GIR files |
 | The command line prints `OK:` for a file that is only *structurally* valid | Open: the wording should say so, since GTK-level checks come later |
 
 ---
