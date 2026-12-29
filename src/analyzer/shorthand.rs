@@ -4,7 +4,7 @@
 //! What they add points at the source of the shorthand, so errors show the
 //! code the user wrote.
 
-use crate::ast::Node;
+use crate::ast::{Node, Span};
 use crate::error::{AttributeOwner, ErrorKind, Expected, Place};
 use crate::model::{Attribute, Body, Property, Scalar, Tag, TagContent, Text, Value};
 use crate::syntax::Form;
@@ -202,6 +202,44 @@ impl Analyzer<'_> {
             ],
             content: vec![TagContent::Text(property.value)],
             span: property.span,
+        }));
+    }
+
+    /// `(unset button :child)` becomes an empty `<setter>` element for each
+    /// property, which clears it.
+    pub(super) fn unset(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
+        let Some((id_node, id, properties)) = args
+            .split_first()
+            .and_then(|(first, rest)| Some((first, first.as_symbol()?, rest)))
+            .filter(|(_, _, rest)| !rest.is_empty())
+        else {
+            self.report(ErrorKind::MalformedForm(Form::Unset), node.span);
+            return;
+        };
+        self.refer_to_id(id, id_node.span);
+        let mut names: Vec<(&str, Span)> = Vec::new();
+        for property in properties {
+            let Some(name) = property.as_keyword() else {
+                self.unexpected(property, Place::Unset, property.span);
+                continue;
+            };
+            if let Some(&(_, first)) = names.iter().find(|(known, _)| *known == name) {
+                let name = name.to_string();
+                let owner = AttributeOwner::Unset;
+                let kind = ErrorKind::DuplicateAttribute { name, first, owner };
+                self.report(kind, property.span);
+                continue;
+            }
+            names.push((name, property.span));
+        }
+        body.tags.extend(names.into_iter().map(|(name, span)| Tag {
+            name: "setter".to_string(),
+            attributes: vec![
+                attribute("object", Scalar::symbol(id, id_node.span)),
+                attribute("property", Scalar::symbol(name, span)),
+            ],
+            content: vec![],
+            span,
         }));
     }
 

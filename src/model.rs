@@ -167,7 +167,6 @@ pub struct MenuGroup {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
     Text(Text),
-    Nil(Span),
     Vector {
         items: Vec<Value>,
         span: Span,

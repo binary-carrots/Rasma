@@ -276,6 +276,9 @@ impl Analyzer<'_> {
                 self.condition(body, node, args)
             }
             Head::Special(Form::Set) if owner.is("Adw", "Breakpoint") => self.set(body, node, args),
+            Head::Special(Form::Unset) if owner.is("Adw", "Breakpoint") => {
+                self.unset(body, node, args)
+            }
             Head::Special(Form::Widgets) if owner.is("Gtk", "SizeGroup") => {
                 self.widgets(body, node, args)
             }
@@ -294,6 +297,7 @@ impl Analyzer<'_> {
                 | Form::Try
                 | Form::Closure
                 | Form::Set
+                | Form::Unset
                 | Form::Response
                 | Form::Condition
                 | Form::And

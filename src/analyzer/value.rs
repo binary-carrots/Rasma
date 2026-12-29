@@ -37,7 +37,10 @@ impl Analyzer<'_> {
             | NodeKind::Float(_)
             | NodeKind::Boolean(_)
             | NodeKind::Symbol(_) => Scalar::from_node(node).map(|s| Value::Text(Text::Scalar(s))),
-            NodeKind::Nil => Some(Value::Nil(node.span)),
+            NodeKind::Nil => {
+                self.report(ErrorKind::NilValue, node.span);
+                None
+            }
             NodeKind::Vector(items) => Some(Value::Vector {
                 items: items.iter().filter_map(|item| self.value(item)).collect(),
                 span: node.span,

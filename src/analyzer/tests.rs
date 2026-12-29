@@ -229,18 +229,17 @@ fn an_object_with_properties_children_and_relations() {
 #[test]
 fn every_kind_of_value() {
     let source = "(Gtk.Entry :id e)
-        (Gtk.Thing :a \"s\" :b 1 :c 1.5 :d true :e nil :f sym :g [x 2]
+        (Gtk.Thing :a \"s\" :b 1 :c 1.5 :d true :f sym :g [x 2]
           :h (_ \"Hi\") :i (_ \"Open\" :context \"menu\" :comments \"A verb\")
           :j (bind e :text) :k (Gtk.Label))";
     let thing = &model(source).objects[1];
     assert_eq!(
-        properties(&thing.body)[..10],
+        properties(&thing.body)[..9],
         [
             "a {:kind :string, :value \"s\"}",
             "b {:kind :integer, :value 1}",
             "c {:kind :float, :value 1.5}",
             "d {:kind :boolean, :value true}",
-            "e {:kind :nil, :value nil}",
             "f {:kind :symbol, :value sym}",
             "g {:kind :vector, :items [{:kind :symbol, :value x} {:kind :integer, :value 2}]}",
             "h {:kind :translatable, :text \"Hi\", :context nil, :comments nil}",
@@ -249,7 +248,7 @@ fn every_kind_of_value() {
              :sync-create true\n :inverted false\n :bidirectional false}",
         ]
     );
-    let Value::Object(label) = &thing.body.properties[10].value else {
+    let Value::Object(label) = &thing.body.properties[9].value else {
         panic!("not an object")
     };
     assert_eq!(label.type_name.name, "Label");
@@ -714,7 +713,7 @@ fn wrong_action_targets() {
     for (target, code) in [
         ("light", "wrong-value-type"),
         ("(_ \"light\")", "wrong-value-type"),
-        ("nil", "wrong-value-type"),
+        ("nil", "nil-value"),
         ("[1 2]", "wrong-value-type"),
         ("(Gtk.Box)", "wrong-value-type"),
         ("2147483648", "target-out-of-range"),
@@ -770,7 +769,6 @@ fn attribute_values_must_be_simple() {
         ("[1]", Found::Vector),
         ("(Gtk.Label)", Found::List),
         ("(_ \"x\")", Found::List),
-        ("nil", Found::Nil),
     ] {
         let expected = ErrorKind::WrongValueType {
             keyword: "a".to_string(),
@@ -897,6 +895,9 @@ fn forms_in_the_wrong_place() {
         ("(styles \"a\")", Form::Styles),
         ("(Gtk.Box (tag x (styles \"a\")))", Form::Styles),
         ("(set a :b 1)", Form::Set),
+        ("(unset a :b)", Form::Unset),
+        ("(Gtk.Box (unset a :b))", Form::Unset),
+        ("(Gtk.Box :a (unset a :b))", Form::Unset),
         ("(Gtk.Box (set a :b 1))", Form::Set),
         ("(Gtk.Box :a (set a :b 1))", Form::Set),
         ("(template T (set a :b 1))", Form::Set),
@@ -935,6 +936,9 @@ fn malformed_forms() {
         ("(Gtk.Box :b (_ 1))", Form::Translate),
         ("(Gtk.Box :b (_))", Form::Translate),
         ("(Adw.Breakpoint (set))", Form::Set),
+        ("(Adw.Breakpoint (unset))", Form::Unset),
+        ("(Adw.Breakpoint (unset a))", Form::Unset),
+        ("(Adw.Breakpoint (unset :a))", Form::Unset),
         ("(Adw.Breakpoint (set a))", Form::Set),
         ("(Adw.Breakpoint (set \"a\" :b 1))", Form::Set),
         ("(Adw.Breakpoint (set :b 1))", Form::Set),
@@ -1583,6 +1587,50 @@ fn set_becomes_setter_tags() {
 }
 
 #[test]
+fn unset_becomes_empty_setters() {
+    let short = "(unset a :child :tooltip-text)";
+    let long = "(tag setter :object a :property child)
+        (tag setter :object a :property tooltip-text)";
+    let [short, long] = [short, long].map(|form| {
+        let source = format!("(Gtk.Box :id a) (Adw.Breakpoint {form})");
+        printed(&model(&source).objects[1].body.tags, |tag| tag.to_edn())
+    });
+    assert_eq!(short, long);
+}
+
+#[test]
+fn unset_errors() {
+    for (form, code, start, end) in [
+        ("(unset bax :b)", "unknown-id", 24, 27),
+        ("(unset a :b 1)", "unexpected-form", 29, 30),
+        ("(unset a :b nil)", "unexpected-form", 29, 32),
+        ("(unset a :b :b)", "duplicate-attribute", 29, 31),
+    ] {
+        let source = format!("(Adw.Breakpoint {form})\n(Gtk.Box :id a)");
+        let error = error(&source);
+        assert_eq!(error.kind.code(), code, "{source}");
+        assert_eq!(location(error.span), [1, start, 1, end], "{source}");
+    }
+}
+
+#[test]
+fn nil_is_not_a_value() {
+    for source in [
+        "(Gtk.Box :a nil)",
+        "(Gtk.Box :a [nil])",
+        "(Gtk.Box :id nil)",
+        "(Gtk.Box (tag x :a nil))",
+        "(Gtk.Box (margins :all nil))",
+        "(Gtk.Box (layout :column nil))",
+        "(Adw.Breakpoint (condition :max-width nil))",
+        "(Adw.Breakpoint :id b (set b :child nil))",
+        "(menu :id m (item :label nil))",
+    ] {
+        assert_eq!(error(source).kind, ErrorKind::NilValue, "{source}");
+    }
+}
+
+#[test]
 fn set_errors() {
     for (form, code, start, end) in [
         // an unknown object is reported at the id
@@ -1712,7 +1760,6 @@ fn menu_item_keys_and_values() {
     for (value, found) in [
         ("[a]", Found::Vector),
         ("{:a 1}", Found::Map),
-        ("nil", Found::Nil),
         ("(Gtk.Box)", Found::List),
     ] {
         let expected = ErrorKind::WrongValueType {

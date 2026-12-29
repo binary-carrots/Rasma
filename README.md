@@ -122,7 +122,7 @@ cargo test
 Rasma is actively being developed. The front half of the compiler works:
 
 - **Reader:** strings with escapes, lists, vectors, maps, keywords, numbers with range checks, comments, and source spans on everything.
-- **Analyzer:** objects, properties, children, relations, templates, signals, bindings, expressions, translatable strings, the translation domain, custom tags, the shorthand forms (`margins`, `layout`, `accessibility`, `styles`, `strings`, `widgets`, `response`, `condition`, `set`), menus, ids and references. It collects every error it finds.
+- **Analyzer:** objects, properties, children, relations, templates, signals, bindings, expressions, translatable strings, the translation domain, custom tags, the shorthand forms (`margins`, `layout`, `accessibility`, `styles`, `strings`, `widgets`, `response`, `condition`, `set`, `unset`), menus, ids and references. It collects every error it finds.
 - **Diagnostics:** errors are data, and a renderer turns them into readable messages with the source line and a caret.
 - **Command line:** reads a file and reports errors, or prints the tree or the model.
 

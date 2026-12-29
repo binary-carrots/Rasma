@@ -198,12 +198,16 @@ impl<'a> Analyzer<'a> {
     }
 
     /// Takes the value of the keyword `key` from the front of `items`,
-    /// reporting it if there is none.
+    /// reporting it if there is none. `nil` is not a value of anything.
     fn value_of<'n>(&mut self, key: &Node, name: &str, items: &mut Items<'n>) -> Option<&'n Node> {
         let value = items.next_value();
         if value.is_none() {
             let keyword = name.to_string();
             self.report(ErrorKind::MissingValue { keyword }, key.span);
+        }
+        if let Some(nil) = value.filter(|value| value.kind == NodeKind::Nil) {
+            self.report(ErrorKind::NilValue, nil.span);
+            return None;
         }
         value
     }

@@ -121,6 +121,8 @@ pub enum ErrorKind {
         id: String,
         first: Span,
     },
+    /// `nil` as a value, which nothing in Rasma has.
+    NilValue,
     MapNotSupported,
     DuplicateUsing {
         library: String,
@@ -237,6 +239,7 @@ impl ErrorKind {
             ErrorKind::MultipleConditions { .. } => "multiple-conditions",
             ErrorKind::UnknownAppearance { .. } => "unknown-appearance",
             ErrorKind::DuplicateResponse { .. } => "duplicate-response",
+            ErrorKind::NilValue => "nil-value",
             ErrorKind::MapNotSupported => "map-not-supported",
             ErrorKind::DuplicateUsing { .. } => "duplicate-using",
             ErrorKind::DuplicateId { .. } => "duplicate-id",
@@ -331,6 +334,7 @@ pub enum Place {
     Widgets,
     Strings,
     Styles,
+    Unset,
     Condition,
     Menu,
     MenuItem,
@@ -360,6 +364,7 @@ pub enum AttributeOwner {
     Section,
     Submenu,
     Set,
+    Unset,
     Layout,
     Accessibility,
 }
@@ -372,6 +377,7 @@ impl AttributeOwner {
             AttributeOwner::Section => "section",
             AttributeOwner::Submenu => "submenu",
             AttributeOwner::Set => "`set` form",
+            AttributeOwner::Unset => "`unset` form",
             AttributeOwner::Layout => "`layout` form",
             AttributeOwner::Accessibility => "`accessibility` form",
         }

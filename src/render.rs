@@ -371,6 +371,13 @@ fn describe(error: &Error) -> Message {
             .text("and the second one is here:")
             .excerpt(span)
             .text("Your application uses the name to know which button was clicked."),
+        ErrorKind::NilValue => Message::new("NIL IS NOT A VALUE")
+            .text("I found `nil` where a value is needed:")
+            .excerpt(span)
+            .text(
+                "Leave the property out if it should have no value. To clear a property while \
+                 a breakpoint applies, write `(unset button :child)`.",
+            ),
         ErrorKind::MapNotSupported => Message::new("MAPS ARE NOT USED YET")
             .text("I found a map, but nothing in Rasma uses maps yet:")
             .excerpt(span),
@@ -680,10 +687,10 @@ fn invalid_list(first: String, span: Span) -> Message {
     )
 }
 
-/// "a" or "an", whichever goes before `name`. A `u` is left out, because
-/// `using` starts with the sound of a "y".
+/// "a" or "an", whichever goes before `name`. `using` starts with the sound of
+/// a "y".
 fn article(name: &str) -> &'static str {
-    if name.starts_with(['a', 'e', 'i', 'o']) {
+    if name.starts_with(['a', 'e', 'i', 'o', 'u']) && name != Form::Using.name() {
         "an"
     } else {
         "a"
@@ -703,7 +710,7 @@ fn allowed_place(form: Form) -> &'static str {
         Form::Widgets => "directly inside a `Gtk.SizeGroup`.",
         Form::Strings => "directly inside a `Gtk.StringList`.",
         Form::Response => "directly inside an `Adw.AlertDialog` or an `Adw.MessageDialog`.",
-        Form::Set | Form::Condition => "directly inside an `Adw.Breakpoint`.",
+        Form::Set | Form::Unset | Form::Condition => "directly inside an `Adw.Breakpoint`.",
         Form::And | Form::Or => {
             "inside a `condition` form, like `(condition (and :min-width 400sp :max-width 800sp))`."
         }
@@ -773,7 +780,7 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
         ),
         Place::Value => (
             "as a value",
-            "A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, \
+            "A value can be a string, a number, `true`, `false`, a symbol, a vector, \
              an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ \"text\")` or \
              `(bind template :property)`.",
         ),
@@ -807,6 +814,11 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
             "inside a `styles` form",
             "A `styles` form takes the names of CSS classes as strings, like \
              `(styles \"suggested-action\" \"pill\")`.",
+        ),
+        Place::Unset => (
+            "inside an `unset` form",
+            "An `unset` form takes the id of an object and the names of its properties, \
+             without values, like `(unset button :child)`.",
         ),
         Place::Condition => (
             "inside a condition",

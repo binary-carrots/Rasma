@@ -42,11 +42,12 @@ Rasma uses a small set of familiar data types.
 | `42` | Integers |
 | `3.14` | Floating-point numbers |
 | `true`, `false` | Booleans |
-| `nil` | Nil value |
 
 Commas are treated as whitespace.
 
-Keywords name things: a property, an option of a form, an attribute, or a map key. They are never used as values. Values are strings, numbers, booleans, `nil` and symbols.
+Keywords name things: a property, an option of a form, an attribute, or a map key. They are never used as values. Values are strings, numbers, booleans and symbols.
+
+`nil` is reserved, and an error wherever a value is needed. A property without a value is simply left out, and `unset` (section 11) clears one while a breakpoint applies.
 
 ### Vectors
 
@@ -739,6 +740,20 @@ Tests side by side without `and` or `or` are an error, and so is the same test t
 `set` can only be used directly inside an `Adw.Breakpoint`, because no other class has setters.
 
 The analyzer checks that the id exists, and suggests the closest one when it does not. GTK reports a setter in an object that does not accept it when the interface is loaded.
+
+### unset
+
+```clojure
+(Adw.Breakpoint
+  (condition :max-width 500sp)
+  (unset button :child :tooltip-text))
+```
+
+`unset` clears properties of one object while the condition of an `Adw.Breakpoint` holds. It takes the id of an object in the same file and the names of its properties, without values. A property that holds an object becomes empty, and a text becomes the empty text. Each name expands to one tag without content, `(tag setter :object button :property child)`.
+
+Numbers, booleans and enum values cannot be cleared, so give them a value with `set`. GTK warns when an `unset` names one of these, and leaves it as it was.
+
+`unset` can only be used directly inside an `Adw.Breakpoint`.
 
 ## 12. Menus
 

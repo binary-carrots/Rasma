@@ -259,7 +259,7 @@ I did not expect a keyword as a value:
 1| (Gtk.Box :b [:c])
                 ^^
 
-A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template :property)`.
+A value can be a string, a number, `true`, `false`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template :property)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -269,7 +269,7 @@ I did not expect a relation as a value:
 1| (Gtk.Box :b (:c))
                ^^^^
 
-A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template :property)`.
+A value can be a string, a number, `true`, `false`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template :property)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -512,6 +512,16 @@ I could not make sense of this `strings` form:
 It should look like this: `(strings "Violin" "Guitar" (_ "Harp"))`
 
 
+-- MALFORMED UNSET FORM --------------------------------------------- window.rsm
+
+I could not make sense of this `unset` form:
+
+1| (Adw.Breakpoint (unset button))
+                   ^^^^^^^^^^^^^^
+
+It should look like this: `(unset button :child)`
+
+
 -- MALFORMED TRANSLATION-DOMAIN FORM -------------------------------- window.rsm
 
 I could not make sense of this `translation-domain` form:
@@ -690,6 +700,16 @@ I found a `translation-domain` form where it is not allowed:
             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 The `translation-domain` form can only be used at the top level of a file.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found an `unset` form where it is not allowed:
+
+1| (Gtk.Box (unset button :child))
+            ^^^^^^^^^^^^^^^^^^^^^
+
+The `unset` form can only be used directly inside an `Adw.Breakpoint`.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -1149,6 +1169,39 @@ and the second one is here:
      ^^^^^^^^^^^^^^^^^^
 
 Your application uses the name to know which button was clicked.
+
+
+-- NIL IS NOT A VALUE ----------------------------------------------- window.rsm
+
+I found `nil` where a value is needed:
+
+1| (Gtk.Box :b nil)
+               ^^^
+
+Leave the property out if it should have no value. To clear a property while a breakpoint applies, write `(unset button :child)`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect an integer inside an `unset` form:
+
+1| (Adw.Breakpoint (unset button :child 1))
+                                        ^
+
+An `unset` form takes the id of an object and the names of its properties, without values, like `(unset button :child)`.
+
+
+-- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
+
+I found the attribute `:child` twice in the same `unset` form. The first one is here:
+
+1| (Adw.Breakpoint (unset button :child :child))
+                                 ^^^^^^
+
+and the second one is here:
+
+1| (Adw.Breakpoint (unset button :child :child))
+                                        ^^^^^^
 
 
 -- MAPS ARE NOT USED YET -------------------------------------------- window.rsm

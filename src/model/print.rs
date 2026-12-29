@@ -210,7 +210,6 @@ impl Value {
     pub(crate) fn to_edn(&self) -> Edn {
         match self {
             Value::Text(text) => text.to_edn(),
-            Value::Nil(_) => Edn::Map(vec![("kind", Edn::Keyword("nil")), ("value", Edn::Nil)]),
             Value::Vector { items, .. } => Edn::Map(vec![
                 ("kind", Edn::Keyword("vector")),
                 ("items", list(items, Value::to_edn)),
