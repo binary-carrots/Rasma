@@ -266,6 +266,11 @@ impl Analyzer<'_> {
             Head::Special(Form::Margins) => self.margins(body, node, args),
             Head::Special(Form::Layout) => self.layout(body, node, args),
             Head::Special(Form::Accessibility) => self.accessibility(body, node, args),
+            Head::Special(Form::Response)
+                if owner.is("Adw", "AlertDialog") || owner.is("Adw", "MessageDialog") =>
+            {
+                self.response(body, node, args)
+            }
             // only a breakpoint has a condition and setters
             Head::Special(Form::Condition) if owner.is("Adw", "Breakpoint") => {
                 self.condition(body, node, args)
@@ -288,6 +293,7 @@ impl Analyzer<'_> {
                 | Form::Try
                 | Form::Closure
                 | Form::Set
+                | Form::Response
                 | Form::Condition
                 | Form::And
                 | Form::Or

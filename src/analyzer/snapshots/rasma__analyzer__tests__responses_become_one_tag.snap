@@ -1,0 +1,22 @@
+---
+source: src/analyzer/tests.rs
+expression: "printed.join(\"\\n\")"
+---
+{:kind :tag
+ :name "responses"
+ :attributes []
+ :content [{:kind :tag
+            :name "response"
+            :attributes [{:name "id", :value {:kind :symbol, :value cancel}}]
+            :content [{:kind :string, :value "Cancel"}]}
+           {:kind :tag
+            :name "response"
+            :attributes [{:name "id", :value {:kind :symbol, :value wipe}}
+                         {:name "appearance"
+                          :value {:kind :symbol, :value destructive}}
+                         {:name "enabled"
+                          :value {:kind :boolean, :value false}}]
+            :content [{:kind :translatable
+                       :text "Wipe"
+                       :context nil
+                       :comments nil}]}]}

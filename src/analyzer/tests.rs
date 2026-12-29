@@ -867,6 +867,9 @@ fn forms_in_the_wrong_place() {
             "(Gtk.Box (tag x (accessibility :label 1)))",
             Form::Accessibility,
         ),
+        ("(response a \"A\")", Form::Response),
+        ("(Gtk.Box (response a \"A\"))", Form::Response),
+        ("(Adw.Dialog (response a \"A\"))", Form::Response),
         ("(condition :max-width 1)", Form::Condition),
         ("(Gtk.Box (condition :max-width 1))", Form::Condition),
         ("(Adw.Breakpoint (and :max-width 1))", Form::And),
@@ -932,6 +935,16 @@ fn malformed_forms() {
         ("(Gtk.Box (margins))", Form::Margins),
         ("(Gtk.Box (layout))", Form::Layout),
         ("(Gtk.Box (accessibility))", Form::Accessibility),
+        ("(Adw.AlertDialog (response))", Form::Response),
+        ("(Adw.AlertDialog (response a))", Form::Response),
+        ("(Adw.AlertDialog (response :a \"A\"))", Form::Response),
+        ("(Adw.AlertDialog (response \"a\" \"A\"))", Form::Response),
+        ("(Adw.AlertDialog (response a b))", Form::Response),
+        (
+            "(Adw.AlertDialog (response a :enabled true))",
+            Form::Response,
+        ),
+        ("(Adw.AlertDialog (response a (_ 1)))", Form::Translate),
         ("(Adw.Breakpoint (condition))", Form::Condition),
         ("(Adw.Breakpoint (condition (and)))", Form::And),
         ("(Adw.Breakpoint (condition (or :max-width 1)))", Form::Or),
@@ -1380,6 +1393,44 @@ fn styles_become_a_style_tag() {
     let expected =
         [Found::Symbol, Found::Vector].map(|found| ErrorKind::UnexpectedForm { found, place });
     assert_eq!(kinds, expected);
+}
+
+#[test]
+fn responses_become_one_tag() {
+    let responses = "(response cancel \"Cancel\")
+        (response wipe (_ \"Wipe\") :enabled false :appearance destructive)";
+    let alert = object(&format!("(Adw.AlertDialog {responses})"));
+    let printed = printed(&alert.body.tags, |tag| tag.to_edn());
+    insta::assert_snapshot!(printed.join("\n"));
+
+    let message = object(&format!("(Adw.MessageDialog {responses})"));
+    assert_eq!(message.body.tags.len(), 1);
+    // each dialog has names of its own, which are not ids of the file
+    model(
+        "(Adw.AlertDialog (response a \"A\"))
+         (Adw.AlertDialog (response a \"A\"))
+         (Gtk.Box :id a)",
+    );
+    model("(template T :extends Adw.AlertDialog (response a \"A\"))");
+}
+
+#[test]
+fn response_errors() {
+    for (options, code, start, end) in [
+        (":appearance destrutive", "unknown-appearance", 46, 56),
+        (":appearance \"destructive\"", "wrong-value-type", 46, 59),
+        (":enabled 1", "wrong-value-type", 43, 44),
+        (":enable true", "unknown-option", 34, 41),
+        ("suggested", "unexpected-form", 34, 43),
+    ] {
+        let source = format!("(Adw.AlertDialog (response a \"A\" {options}))");
+        let error = error(&source);
+        assert_eq!(error.kind.code(), code, "{source}");
+        assert_eq!(location(error.span), [1, start, 1, end], "{source}");
+    }
+    let error = error("(Adw.AlertDialog (response a \"A\") (response a \"B\"))");
+    assert_eq!(error.kind.code(), "duplicate-response");
+    assert_eq!(location(error.span), [1, 35, 1, 51]);
 }
 
 #[test]

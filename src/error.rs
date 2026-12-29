@@ -111,6 +111,16 @@ pub enum ErrorKind {
     MultipleConditions {
         first: Span,
     },
+    /// The appearance of a dialog's button, which aborts GTK if it is wrong.
+    UnknownAppearance {
+        name: String,
+        suggestion: Option<&'static str>,
+    },
+    /// Two buttons of one dialog with the same id.
+    DuplicateResponse {
+        id: String,
+        first: Span,
+    },
     MapNotSupported,
     DuplicateUsing {
         library: String,
@@ -222,6 +232,8 @@ impl ErrorKind {
             ErrorKind::UngroupedTests => "ungrouped-tests",
             ErrorKind::ConditionAsProperty => "condition-as-property",
             ErrorKind::MultipleConditions { .. } => "multiple-conditions",
+            ErrorKind::UnknownAppearance { .. } => "unknown-appearance",
+            ErrorKind::DuplicateResponse { .. } => "duplicate-response",
             ErrorKind::MapNotSupported => "map-not-supported",
             ErrorKind::DuplicateUsing { .. } => "duplicate-using",
             ErrorKind::DuplicateId { .. } => "duplicate-id",

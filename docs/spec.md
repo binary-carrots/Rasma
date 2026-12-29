@@ -671,6 +671,28 @@ Every other value is a string, a number, a boolean, a symbol or a translatable s
 
 The analyzer checks that each id exists, and suggests the closest one when it does not. It does not check that the id belongs to a widget.
 
+### response
+
+```clojure
+(Adw.AlertDialog
+  :heading (_ "Delete the song?")
+  :default-response cancel
+  :close-response cancel
+  (response cancel (_ "Cancel"))
+  (response delete (_ "Delete") :appearance destructive))
+```
+
+`response` adds a button to an `Adw.AlertDialog`. It takes a name, a label and options. The application uses the name to know which button was clicked, and `:default-response` and `:close-response` refer to it. It only has to be unique in its dialog, and is separate from the ids of objects. The label is a string or a translatable string.
+
+| Option | Value |
+|---|---|
+| `:appearance` | `default`, `suggested` or `destructive` |
+| `:enabled` | `true` or `false`. A button is enabled unless this says otherwise. |
+
+The buttons keep the order they are written in. All of them expand to one tag: `(tag responses (tag response :id cancel (_ "Cancel")) (tag response :id delete :appearance destructive (_ "Delete")))`.
+
+`response` can also be used in an `Adw.MessageDialog`, which is deprecated since libadwaita 1.6, and nowhere else. The analyzer does not check that `:default-response` and `:close-response` name a button, because an application can add buttons in code.
+
 ### condition
 
 ```clojure

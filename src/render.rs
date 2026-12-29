@@ -358,6 +358,19 @@ fn describe(error: &Error) -> Message {
                 "A breakpoint has one condition. Put several tests inside `(and ...)` or \
                  `(or ...)`.",
             ),
+        ErrorKind::UnknownAppearance { name, suggestion } => Message::new("UNKNOWN APPEARANCE")
+            .text(format!("A button cannot have the appearance `{name}`:"))
+            .excerpt(span)
+            .text("It can be `default`, `suggested` or `destructive`.")
+            .did_you_mean(suggestion.map(str::to_string)),
+        ErrorKind::DuplicateResponse { id, first } => Message::new("DUPLICATE RESPONSE")
+            .text(format!(
+                "Two responses of this dialog are called `{id}`. The first one is here:"
+            ))
+            .excerpt(*first)
+            .text("and the second one is here:")
+            .excerpt(span)
+            .text("Your application uses the name to know which button was clicked."),
         ErrorKind::MapNotSupported => Message::new("MAPS ARE NOT USED YET")
             .text("I found a map, but nothing in Rasma uses maps yet:")
             .excerpt(span),
@@ -681,6 +694,7 @@ fn allowed_place(form: Form) -> &'static str {
         | Form::Styles => "directly inside an object or a template.",
         Form::Widgets => "directly inside a `Gtk.SizeGroup`.",
         Form::Strings => "directly inside a `Gtk.StringList`.",
+        Form::Response => "directly inside an `Adw.AlertDialog` or an `Adw.MessageDialog`.",
         Form::Set | Form::Condition => "directly inside an `Adw.Breakpoint`.",
         Form::And | Form::Or => {
             "inside a `condition` form, like `(condition (and :min-width 400sp :max-width 800sp))`."

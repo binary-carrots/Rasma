@@ -199,6 +199,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `analyzer/list_item.rs` | The templates of list items, inside a factory. |
 | `analyzer/accessibility.rs` | `(accessibility ...)`, and the names GTK has for it. |
 | `analyzer/condition.rs` | `(condition ...)`, with `and` and `or`: when a breakpoint applies. |
+| `analyzer/response.rs` | `(response ...)`: the buttons of a dialog. |
 | `analyzer/target.rs` | Action targets, on widgets and in menus. |
 | `analyzer/tag.rs`, `analyzer/menu.rs` | `(tag ...)` and `(menu ...)`. |
 | `render.rs` | Errors to readable sentences, with the source line and caret. |
