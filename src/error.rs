@@ -114,6 +114,20 @@ pub enum ErrorKind {
     MultipleTemplates {
         first: Span,
     },
+    /// A second template in one list item factory.
+    MultipleItemTemplates {
+        first: Span,
+    },
+    /// A template in a list item factory for a type that is not an item.
+    /// `name` is written as it is in the source.
+    InvalidItemTemplate {
+        name: String,
+    },
+    /// A child in the template of a list item, which aborts GTK. `has_child`
+    /// is whether the type has a `child` property to use instead.
+    ChildOfItemTemplate {
+        has_child: bool,
+    },
     InvalidTypeName {
         name: String,
     },
@@ -168,6 +182,9 @@ impl ErrorKind {
             ErrorKind::DuplicateAttribute { .. } => "duplicate-attribute",
             ErrorKind::InvalidTagName { .. } => "invalid-tag-name",
             ErrorKind::MultipleTemplates { .. } => "multiple-templates",
+            ErrorKind::MultipleItemTemplates { .. } => "multiple-item-templates",
+            ErrorKind::InvalidItemTemplate { .. } => "invalid-item-template",
+            ErrorKind::ChildOfItemTemplate { .. } => "child-of-item-template",
             ErrorKind::InvalidTypeName { .. } => "invalid-type-name",
             ErrorKind::InvalidTemplateName { .. } => "invalid-template-name",
             ErrorKind::MissingUsing { .. } => "missing-using",

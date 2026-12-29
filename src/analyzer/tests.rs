@@ -510,7 +510,7 @@ fn extends_uses_the_spellings_of_existing_types() {
 fn a_nested_template_is_a_separate_document() {
     let source = "(Gtk.ListView :id label
         :factory (Gtk.BuilderListItemFactory
-                   (template Gtk.ListItem (Gtk.Label :id label))))";
+                   (template Gtk.ListItem :child (Gtk.Label :id label))))";
     let model = model(source);
     assert_eq!(model.template, None);
     let crate::model::Value::Object(factory) = &model.objects[0].body.properties[0].value else {
@@ -520,16 +520,56 @@ fn a_nested_template_is_a_separate_document() {
     assert_eq!(library_and_name(&template.name), (Some("Gtk"), "ListItem"));
 
     let inner_used_outside = "(Gtk.Box
-        (Gtk.Thing (template T (Gtk.Label :id inner)))
+        (Gtk.BuilderListItemFactory
+          (template Gtk.ListItem :child (Gtk.Label :id inner)))
         (Gtk.Label :label (bind inner.text)))";
     let outer_used_inside = "(Gtk.Box :id inner
-        (Gtk.Thing (template T (Gtk.Label :label (bind inner.text)))))";
+        (Gtk.BuilderListItemFactory
+          (template Gtk.ListItem :child (Gtk.Label :label (bind inner.text)))))";
     for source in [inner_used_outside, outer_used_inside] {
         let expected = ErrorKind::UnknownId {
             name: "inner".to_string(),
             suggestion: None,
         };
         assert_eq!(error(source).kind, expected, "{source}");
+    }
+}
+
+#[test]
+fn templates_of_list_items() {
+    for name in ["ListItem", "ListHeader", "ColumnViewCell", "ColumnViewRow"] {
+        model(&format!(
+            "(Gtk.BuilderListItemFactory (template Gtk.{name}))"
+        ));
+    }
+    model(
+        "(Gtk.BuilderListItemFactory (template Gtk.ListItem
+           :child (Gtk.Label :label (bind (lookup :title template.item :as app/Song)))))",
+    );
+
+    let code = |templates: &str| {
+        let source = format!("(Gtk.BuilderListItemFactory {templates})");
+        error(&source).kind.code()
+    };
+    let twice = "(template Gtk.ListItem) (template Gtk.ListItem)";
+    assert_eq!(code(twice), "multiple-item-templates");
+    for name in ["Gtk.Box", "Adw.ListItem", "ListItem", "MyItem"] {
+        assert_eq!(code(&format!("(template {name})")), "invalid-item-template");
+    }
+    assert_eq!(code("(template a/b)"), "invalid-template-name");
+}
+
+#[test]
+fn a_list_item_has_no_nested_children() {
+    for (name, child, has_child) in [
+        ("ListItem", "(Gtk.Label)", true),
+        ("ListHeader", "(:top (Gtk.Label))", true),
+        ("ColumnViewCell", "(Gtk.Label)", true),
+        ("ColumnViewRow", "(Gtk.Label)", false),
+    ] {
+        let source = format!("(Gtk.BuilderListItemFactory (template Gtk.{name} {child}))");
+        let expected = ErrorKind::ChildOfItemTemplate { has_child };
+        assert_eq!(error(&source).kind, expected, "{source}");
     }
 }
 
@@ -659,6 +699,8 @@ fn forms_in_the_wrong_place() {
         ("(Gtk.Box (lookup :a b))", Form::Lookup),
         ("(Gtk.Box :a (lookup :a b))", Form::Lookup),
         ("(Gtk.Box :a (template T))", Form::Template),
+        ("(Gtk.Box (template T))", Form::Template),
+        ("(template T (template Gtk.ListItem))", Form::Template),
         ("(margins :all 1)", Form::Margins),
         ("(Gtk.Box :a (margins :all 1))", Form::Margins),
         ("(Gtk.Box (:top (margins :all 1)))", Form::Margins),

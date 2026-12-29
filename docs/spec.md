@@ -295,11 +295,39 @@ A template can contain properties, direct children, named child relations and si
 
 A template's name is written plainly. A name without a dot, like `MainWindow`, is the application-defined type that the template describes, and it is not written with the `app/` prefix because the template is its definition. The `:extends` value uses the type spellings of section 5.
 
-A dotted name, like `Gtk.ListItem`, names an existing library type instead. This is how templates for list item factories are written (see section 17).
+A dotted name, like `Gtk.ListItem`, names an existing library type instead. This is how the templates of list items are written, described below.
 
 A file contains at most one top-level template. GTK loads a template by its type, so a second template in the same file would not be loaded. A file may also contain no template, for an interface that is built from plain objects. Plain objects may sit next to a template in the same file, and they share its ids.
 
-Templates for list item factories are a different case. They are separate GtkBuilder documents, and their syntax is not decided yet (see section 17).
+### Templates of list items
+
+A widget such as `Gtk.ListView` makes its rows with a factory. A `Gtk.BuilderListItemFactory` holds a template that describes one row:
+
+```clojure
+(Gtk.ListView
+  :model selection
+  :factory
+    (Gtk.BuilderListItemFactory
+      (template Gtk.ListItem
+        :child
+          (Gtk.Label
+            :label (bind (lookup :title template.item :as app/Song))))))
+```
+
+`template.item` is the object the row shows. Section 9 describes `lookup`.
+
+The template has one of these types:
+
+| Type | Makes | Used by |
+|---|---|---|
+| `Gtk.ListItem` | a row or a grid cell | `:factory`, and `:list-factory` of a `Gtk.DropDown` |
+| `Gtk.ListHeader` | the header of a section | `:header-factory` |
+| `Gtk.ColumnViewCell` | a cell of a column | `:factory` of a `Gtk.ColumnViewColumn` |
+| `Gtk.ColumnViewRow` | a whole row of a column view | `:row-factory` |
+
+These types are not widgets, so nothing can be nested directly in them. The widget they show is the value of `:child`. A `Gtk.ColumnViewRow` has no `:child`, only properties such as `:activatable`.
+
+GtkBuilder treats such a template as a separate document, embedded as text. It has its own ids, so it cannot use an id of the file around it, and the file cannot use an id of the template. A factory holds one template, and a template can only be written at the top level of a file or directly inside a `Gtk.BuilderListItemFactory`.
 
 ## 8. Signals
 
@@ -762,12 +790,6 @@ A future version may let a template describe the public properties of the widget
 ```
 
 This would allow the analyzer to check the properties an application adds to its own class, including the sources of bindings such as `template.file_path`. A later step could let one Rasma file import the types that another file defines, so that they can be checked in other files too. The syntax of both is undecided. Declarations would be optional, and a declared list would describe the application's code, never generate it.
-
-### Templates for list item factories
-
-A list item factory such as `Gtk.BuilderListItemFactory` takes a template that describes one list item, for example a template of the existing type `Gtk.ListItem`. In GtkBuilder this is a separate UI document, embedded as text inside the property that holds it, so it has its own ids and cannot refer to the surrounding file.
-
-How Rasma writes such a template, and how it is emitted, is undecided. The analyzer currently treats a `(template ...)` placed directly inside an object as a separate document. This is provisional.
 
 ### Expressions
 

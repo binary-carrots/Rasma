@@ -419,6 +419,31 @@ fn describe(error: &Error) -> Message {
                 "GTK loads a template by its type, so a file should hold only one. \
                  Put each template in its own file.",
             ),
+        ErrorKind::MultipleItemTemplates { first } => Message::new("MORE THAN ONE TEMPLATE")
+            .text("I found a second template in this factory:")
+            .excerpt(span)
+            .text("The first one is here:")
+            .excerpt(*first)
+            .text("A factory makes every item from the same template, so it can hold only one."),
+        ErrorKind::InvalidItemTemplate { name } => Message::new("NOT A LIST ITEM")
+            .text(format!(
+                "A factory cannot make list items of the type `{name}`:"
+            ))
+            .excerpt(span)
+            .text(
+                "Use `Gtk.ListItem` for the rows of a list, `Gtk.ListHeader` for the headers \
+                 of its sections, or `Gtk.ColumnViewCell` and `Gtk.ColumnViewRow` for the \
+                 cells and rows of a column view.",
+            ),
+        ErrorKind::ChildOfItemTemplate { has_child } => Message::new("CHILD IN A LIST ITEM")
+            .text("A list item is not a widget, so nothing can be nested directly in it:")
+            .excerpt(span)
+            .text(if *has_child {
+                "Write it as the value of `:child`, like `:child (Gtk.Label ...)`."
+            } else {
+                "A `Gtk.ColumnViewRow` only has properties. What it shows comes from the \
+                 factories of the columns."
+            }),
         ErrorKind::InvalidTypeName { name } => Message::new("UNKNOWN TYPE NAME")
             .text(format!("I do not recognize the type name `{name}`:"))
             .excerpt(span)
@@ -548,7 +573,9 @@ fn allowed_place(form: Form) -> &'static str {
             "inside a `bind` form, like `(bind (lookup ...))`, or as the value of an \
              `:expression` property."
         }
-        Form::Template => "at the top level of a file, or directly inside an object.",
+        Form::Template => {
+            "at the top level of a file, or directly inside a `Gtk.BuilderListItemFactory`."
+        }
     }
 }
 

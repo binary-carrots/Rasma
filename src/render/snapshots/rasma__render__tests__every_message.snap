@@ -499,7 +499,7 @@ I found a `template` form where it is not allowed:
 1| (Gtk.Box :a (template T))
                ^^^^^^^^^^^^
 
-A `template` form can only be used at the top level of a file, or directly inside an object.
+A `template` form can only be used at the top level of a file, or directly inside a `Gtk.BuilderListItemFactory`.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -913,6 +913,51 @@ The first one is here:
    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 GTK loads a template by its type, so a file should hold only one. Put each template in its own file.
+
+
+-- MORE THAN ONE TEMPLATE ------------------------------------------- window.rsm
+
+I found a second template in this factory:
+
+3|   (template Gtk.ListItem))
+     ^^^^^^^^^^^^^^^^^^^^^^^
+
+The first one is here:
+
+2|   (template Gtk.ListItem)
+     ^^^^^^^^^^^^^^^^^^^^^^^
+
+A factory makes every item from the same template, so it can hold only one.
+
+
+-- NOT A LIST ITEM -------------------------------------------------- window.rsm
+
+A factory cannot make list items of the type `Gtk.Box`:
+
+2|   (template Gtk.Box))
+               ^^^^^^^
+
+Use `Gtk.ListItem` for the rows of a list, `Gtk.ListHeader` for the headers of its sections, or `Gtk.ColumnViewCell` and `Gtk.ColumnViewRow` for the cells and rows of a column view.
+
+
+-- CHILD IN A LIST ITEM --------------------------------------------- window.rsm
+
+A list item is not a widget, so nothing can be nested directly in it:
+
+3|     (Gtk.Label)))
+       ^^^^^^^^^^^
+
+Write it as the value of `:child`, like `:child (Gtk.Label ...)`.
+
+
+-- CHILD IN A LIST ITEM --------------------------------------------- window.rsm
+
+A list item is not a widget, so nothing can be nested directly in it:
+
+3|     (Gtk.Label)))
+       ^^^^^^^^^^^
+
+A `Gtk.ColumnViewRow` only has properties. What it shows comes from the factories of the columns.
 
 
 -- RESERVED ID ------------------------------------------------------ window.rsm

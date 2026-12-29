@@ -221,6 +221,11 @@ fn every_message() {
         "(menu :id m (section :a 1 :a 2))",
         "(menu :id m (submenu :a 1 :a 2))",
         "(template A :extends Gtk.Box)\n(template B :extends Gtk.Box)",
+        "(Gtk.BuilderListItemFactory\n  (template Gtk.ListItem)\n  (template Gtk.ListItem))",
+        // list items
+        "(Gtk.BuilderListItemFactory\n  (template Gtk.Box))",
+        "(Gtk.BuilderListItemFactory\n  (template Gtk.ListItem\n    (Gtk.Label)))",
+        "(Gtk.BuilderListItemFactory\n  (template Gtk.ColumnViewRow\n    (Gtk.Label)))",
         // names
         "(Gtk.Label :id template)",
         "(Gtk.Label :id this)",
