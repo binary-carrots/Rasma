@@ -258,12 +258,13 @@ fn describe(error: &Error) -> Message {
             ),
         ErrorKind::MisplacedForm(form) => Message::new("MISPLACED FORM")
             .text(format!(
-                "I found a `{}` form where it is not allowed:",
+                "I found {} `{}` form where it is not allowed:",
+                article(form.name()),
                 form.name()
             ))
             .excerpt(span)
             .text(format!(
-                "A `{}` form can only be used {}",
+                "The `{}` form can only be used {}",
                 form.name(),
                 allowed_place(*form)
             )),
@@ -624,6 +625,16 @@ fn invalid_list(first: String, span: Span) -> Message {
         "A list has to start with a type name like `Gtk.Label`, a relation like \
              `:top`, or a form like `on`.",
     )
+}
+
+/// "a" or "an", whichever goes before `name`. A `u` is left out, because
+/// `using` starts with the sound of a "y".
+fn article(name: &str) -> &'static str {
+    if name.starts_with(['a', 'e', 'i', 'o']) {
+        "an"
+    } else {
+        "a"
+    }
 }
 
 fn allowed_place(form: Form) -> &'static str {
