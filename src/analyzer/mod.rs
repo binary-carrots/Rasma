@@ -10,6 +10,7 @@
 
 mod expression;
 mod items;
+mod list_item;
 mod menu;
 mod names;
 mod object;
@@ -26,6 +27,7 @@ use crate::model::{Attribute, Model, Text, TypeName};
 use crate::suggest;
 use crate::syntax::{Form, TEMPLATE_ID};
 use items::Items;
+use names::type_name;
 use std::collections::BTreeMap;
 
 /// Analyzes the forms the reader produced from `source`. Returns the model,
@@ -136,6 +138,20 @@ impl<'a> Analyzer<'a> {
         if let Some(library) = &name.library {
             self.need_library(library, name.span);
         }
+    }
+
+    /// Reads the name of an existing type and notes the library it comes from,
+    /// or reports the name as invalid.
+    fn existing_type(&mut self, name: &str, span: Span) -> Option<TypeName> {
+        let type_name = type_name(name, span);
+        match &type_name {
+            Some(type_name) => self.need_library_of(type_name),
+            None => {
+                let name = name.to_string();
+                self.report(ErrorKind::InvalidTypeName { name }, span);
+            }
+        }
+        type_name
     }
 
     /// Takes the value of the keyword `key` from the front of `items`,

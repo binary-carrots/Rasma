@@ -8,18 +8,9 @@ use crate::model::{
 use crate::syntax::{Form, TEMPLATE_ID, THIS_ID};
 
 use super::items::Items;
-use super::names::{invalid_name, template_name, type_name};
+use super::names::{invalid_name, template_name};
 use super::target::TARGET_PROPERTY;
-use super::{Analyzer, Document, Head, head};
-
-/// The types a `Gtk.BuilderListItemFactory` can make, and whether each has a
-/// `child` property.
-const ITEM_TYPES: [(&str, bool); 4] = [
-    ("ListItem", true),
-    ("ListHeader", true),
-    ("ColumnViewCell", true),
-    ("ColumnViewRow", false),
-];
+use super::{Analyzer, Head, head};
 
 /// What is inside an object or a template, while it is being read.
 #[derive(Default)]
@@ -65,16 +56,9 @@ impl Analyzer<'_> {
         name: &str,
         args: &[Node],
     ) -> Object {
-        let type_name = type_name(name, name_node.span).unwrap_or_else(|| {
-            self.report(
-                ErrorKind::InvalidTypeName {
-                    name: name.to_string(),
-                },
-                name_node.span,
-            );
-            invalid_name(name, name_node.span)
-        });
-        self.need_library_of(&type_name);
+        let type_name = self
+            .existing_type(name, name_node.span)
+            .unwrap_or_else(|| invalid_name(name, name_node.span));
         let body = self.contents(args, Owner::Object(&type_name)).body;
         Object {
             type_name,
@@ -108,50 +92,6 @@ impl Analyzer<'_> {
             body: contents.body,
             span: node.span,
         })
-    }
-
-    /// Analyzes the template of a list item factory. Its items are not
-    /// widgets, so GTK aborts if one has a child; they have a `child`
-    /// property instead.
-    fn item_template(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
-        if let Some(existing) = body.templates.first() {
-            let first = existing.span;
-            self.report(ErrorKind::MultipleItemTemplates { first }, node.span);
-            return;
-        }
-        let Some(template) = self.nested_template(node, args) else {
-            return;
-        };
-        let name = &template.name;
-        let written = name.span.text(self.source);
-        let item_type = ITEM_TYPES
-            .iter()
-            .find(|(item, _)| name.library.as_deref() == Some("Gtk") && name.name == *item);
-        if let Some(&(_, has_child)) = item_type {
-            let children = template.body.children.iter().map(|child| child.span);
-            let relations = template.body.relations.iter().map(|relation| relation.span);
-            for span in children.chain(relations) {
-                self.report(ErrorKind::ChildOfItemTemplate { has_child }, span);
-            }
-        } else if template_name(written, name.span).is_some() {
-            // any other name has been reported as invalid already
-            let name = written.to_string();
-            self.report(ErrorKind::InvalidItemTemplate { name }, template.name.span);
-        }
-        body.templates.push(template);
-    }
-
-    /// Analyzes a template inside an object, which has ids of its own.
-    fn nested_template(&mut self, node: &Node, args: &[Node]) -> Option<Template> {
-        let outer = self.current;
-        self.current = self.documents.len();
-        self.documents.push(Document {
-            is_template: true,
-            ..Document::default()
-        });
-        let template = self.template(node, args);
-        self.current = outer;
-        template
     }
 
     fn contents(&mut self, args: &[Node], owner: Owner) -> Contents {
@@ -232,18 +172,7 @@ impl Analyzer<'_> {
                 key.span,
             );
         } else {
-            match type_name(parent, span) {
-                Some(parent) => {
-                    self.need_library_of(&parent);
-                    contents.extends = Some(parent);
-                }
-                None => self.report(
-                    ErrorKind::InvalidTypeName {
-                        name: parent.to_string(),
-                    },
-                    span,
-                ),
-            }
+            contents.extends = self.existing_type(parent, span);
         }
     }
 

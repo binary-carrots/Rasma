@@ -2,10 +2,10 @@
 
 use crate::ast::{Node, NodeKind};
 use crate::error::{ErrorKind, Expected};
-use crate::model::{Expression, Lookup, TypeName};
+use crate::model::{Expression, Lookup};
 use crate::syntax::{Form, THIS_ID};
 
-use super::names::{split_property, type_name};
+use super::names::split_property;
 use super::{Analyzer, Head, head};
 
 impl Analyzer<'_> {
@@ -35,7 +35,7 @@ impl Analyzer<'_> {
         let options = self.options(Form::Lookup, options, &[("as", Expected::Symbol)])?;
         let source_type = options
             .value("as")
-            .and_then(|node| self.existing_type(node));
+            .and_then(|node| self.existing_type(node.as_symbol()?, node.span));
         if source == Some(Expression::This) && options.is_empty() {
             self.report(ErrorKind::UntypedThis, source_node.span);
         }
@@ -83,21 +83,5 @@ impl Analyzer<'_> {
         }
         self.report(ErrorKind::MalformedForm(Form::Lookup), lookup.span);
         None
-    }
-
-    /// Reads the name of an existing type, reporting it if it is not one.
-    fn existing_type(&mut self, node: &Node) -> Option<TypeName> {
-        let name = node.as_symbol()?;
-        let type_name = type_name(name, node.span);
-        match &type_name {
-            Some(type_name) => self.need_library_of(type_name),
-            None => self.report(
-                ErrorKind::InvalidTypeName {
-                    name: name.to_string(),
-                },
-                node.span,
-            ),
-        }
-        type_name
     }
 }
