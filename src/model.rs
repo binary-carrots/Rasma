@@ -177,6 +177,9 @@ pub enum Value {
 pub enum Text {
     Scalar(Scalar),
     Translatable(Translatable),
+    /// The target of an action: a string, a number or a boolean, of which GTK
+    /// also needs the type. An integer fits in 32 bits.
+    Target(Scalar),
 }
 
 #[derive(Debug, Clone, PartialEq)]

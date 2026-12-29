@@ -9,6 +9,7 @@ use crate::syntax::{Form, TEMPLATE_ID, THIS_ID};
 
 use super::items::Items;
 use super::names::{invalid_name, template_name, type_name};
+use super::target::TARGET_PROPERTY;
 use super::{Analyzer, Document, Head, head};
 
 /// The types a `Gtk.BuilderListItemFactory` can make, and whether each has a
@@ -258,6 +259,8 @@ impl Analyzer<'_> {
             && let Some(expression) = self.expression(value_node)
         {
             Value::Expression(expression?)
+        } else if name == TARGET_PROPERTY && value_node.head_symbol() != Some(Form::Bind.name()) {
+            Value::Text(self.target(name, value_node)?)
         } else {
             self.value(value_node)?
         };

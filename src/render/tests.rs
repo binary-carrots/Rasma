@@ -204,6 +204,8 @@ fn every_message() {
         "(Gtk.Button (on clicked f :zzzzzz true))",
         "(Gtk.Label :label (bind (lookup :title song) :inverted true))",
         "(Gtk.DropDown :expression (lookup :name this))",
+        "(Gtk.ToggleButton :action-target light)",
+        "(menu :id m (item :target 3000000000))",
         "(Gtk.Box :b {:c 1})",
         "(using Gtk 3.0)",
         // duplicates

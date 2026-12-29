@@ -289,13 +289,23 @@ fn describe(error: &Error) -> Message {
             keyword,
             expected,
             found,
-        } => Message::new("WRONG KIND OF VALUE")
-            .text(format!(
-                "`:{keyword}` needs {}, but I found {}:",
-                expected_phrase(*expected),
-                phrase(*found)
-            ))
-            .excerpt(span),
+        } => {
+            let message = Message::new("WRONG KIND OF VALUE")
+                .text(format!(
+                    "`:{keyword}` needs {}, but I found {}:",
+                    expected_phrase(*expected),
+                    phrase(*found)
+                ))
+                .excerpt(span);
+            if *expected == Expected::Target {
+                message.text(format!(
+                    "The value is sent to the action as it is. Text needs quotes, like \
+                     `:{keyword} \"light\"`, and cannot be translated."
+                ))
+            } else {
+                message
+            }
+        }
         ErrorKind::UnknownOption {
             form,
             option,
@@ -334,6 +344,10 @@ fn describe(error: &Error) -> Message {
             .text("and the second one is here:")
             .excerpt(span)
             .text("Ids must be unique within a file."),
+        ErrorKind::TargetOutOfRange => Message::new("NUMBER OUT OF RANGE")
+            .text("This number does not fit in the target of an action:")
+            .excerpt(span)
+            .text("A whole number is sent as a 32-bit integer, from -2147483648 to 2147483647."),
         ErrorKind::OptionsOnExpression => Message::new("OPTIONS ON AN EXPRESSION")
             .text("A `bind` form that holds an expression takes no options:")
             .excerpt(span)
@@ -601,6 +615,7 @@ fn expected_phrase(expected: Expected) -> &'static str {
         Expected::String => "a string",
         Expected::Boolean => "`true` or `false`",
         Expected::Integer => "an integer",
+        Expected::Target => "a string, a number, `true` or `false`",
         Expected::Scalar => "a string, a number, `true`, `false` or a symbol",
         Expected::Text => "a string, a number, `true`, `false`, a symbol or `(_ \"text\")`",
     }

@@ -634,7 +634,32 @@ A menu contains items, sections and submenus:
 
 Attribute names are the names GTK gives menu attributes, for example `:label`, `:action`, `:target`, `:icon`, `:use-markup` and `:verb-icon` on items, `:display-hint` on sections and `:icon` on submenus. Rasma does not restrict them, because menu attributes are open-ended.
 
-Translatable labels use `(_ "text" :context "..." :comments "...")`, as everywhere else. The value of `:target` is a GVariant, whose syntax is not decided yet (see section 17).
+Translatable labels use `(_ "text" :context "..." :comments "...")`, as everywhere else. `:target` is an action target, described below.
+
+### Action targets
+
+Several buttons or menu items can share one action, and the target says which choice each one stands for. It is `:target` in a menu item and `:action-target` on a widget, and it is written the same way in both:
+
+```clojure
+(menu :id theme-menu
+  (item :label "Light" :action "app.theme" :target "light")
+  (item :label "Dark" :action "app.theme" :target "dark"))
+
+(Gtk.ToggleButton :label "Dark" :action-name "app.theme" :action-target "dark")
+```
+
+The kind of value decides the type the action receives, which must be the type the application declared for it:
+
+| Rasma | GVariant type |
+|---|---|
+| `"light"` | string (`s`) |
+| `5` | 32-bit integer (`i`) |
+| `1.5` | double (`d`) |
+| `true` | boolean (`b`) |
+
+A symbol is an error, because text needs quotes. A target cannot be translated, because the application compares it. `:action-target` can also be a `bind`, like any property.
+
+GtkBuilder writes the type differently on a widget, where a string needs quotes inside the value, and in a menu, where it needs a `type` attribute. Rasma takes care of both.
 
 ## 13. Translation
 
@@ -799,11 +824,9 @@ A `bind` can hold a `lookup` (see section 9), but not yet the other expressions 
 
 GtkBuilder lets a file name its gettext domain with an attribute of the `<interface>` element. Rasma has no way to write it yet.
 
-### GVariant values and action targets
+### Rare types of action targets
 
-GTK actions can have typed GVariant parameters. Rasma will need a way to represent these values, particularly for `:action-target`.
-
-The exact syntax is intentionally undecided. It will be designed after examining real GTK and GtkBuilder use cases, including the representation of strings, booleans, numbers, tuples, arrays and dictionaries.
+An action target is a string, a 32-bit integer, a double or a boolean (see section 12). Other types that GTK allows, such as unsigned integers, tuples and arrays, cannot be written yet. `(variant 5 :as uint32)` is a likely form for the simple ones.
 
 ## 18. Design principles
 

@@ -712,6 +712,26 @@ This lookup reads from `this`, but does not say what type it is:
 GTK cannot know the type of `this`. Name it with `:as`, like `(lookup :name this :as app/Language)`.
 
 
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:action-target` needs a string, a number, `true` or `false`, but I found a symbol:
+
+1| (Gtk.ToggleButton :action-target light)
+                                    ^^^^^
+
+The value is sent to the action as it is. Text needs quotes, like `:action-target "light"`, and cannot be translated.
+
+
+-- NUMBER OUT OF RANGE ---------------------------------------------- window.rsm
+
+This number does not fit in the target of an action:
+
+1| (menu :id m (item :target 3000000000))
+                             ^^^^^^^^^^
+
+A whole number is sent as a 32-bit integer, from -2147483648 to 2147483647.
+
+
 -- MAPS ARE NOT USED YET -------------------------------------------- window.rsm
 
 I found a map, but nothing in Rasma uses maps yet:

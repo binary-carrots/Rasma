@@ -1,6 +1,6 @@
 use super::*;
 use crate::error::AttributeOwner;
-use crate::model::{Body, MenuChild, Object, Template, TypeName, Value};
+use crate::model::{Body, MenuChild, Object, ScalarKind, TagContent, Template, TypeName, Value};
 use crate::reader::read_all;
 
 // --- Helpers ---------------------------------------------------------------
@@ -580,6 +580,62 @@ fn only_one_template_at_the_top_level() {
         panic!("{error:?}")
     };
     assert_eq!((first.start.line, error.span.start.line), (1, 2));
+}
+
+// --- Action targets --------------------------------------------------------
+
+#[test]
+fn action_targets() {
+    for (written, kind) in [
+        ("\"light\"", ScalarKind::String("light".to_string())),
+        ("5", ScalarKind::Integer(5)),
+        ("-2147483648", ScalarKind::Integer(-2147483648)),
+        ("1.5", ScalarKind::Float(1.5)),
+        ("true", ScalarKind::Boolean(true)),
+    ] {
+        let button = object(&format!("(Gtk.Button :action-target {written})"));
+        let Value::Text(Text::Target(target)) = &button.body.properties[0].value else {
+            panic!("{written}: not a target")
+        };
+        assert_eq!(target.kind, kind);
+
+        let model = model(&format!("(menu :id m (item :target {written}))"));
+        let MenuChild::Item(item) = &model.menus[0].children[0] else {
+            panic!("not an item")
+        };
+        let Text::Target(target) = &item.attributes[0].value else {
+            panic!("{written}: not a target")
+        };
+        assert_eq!(target.kind, kind);
+    }
+
+    let breakpoint = object("(Adw.Breakpoint (set b :action-target 5))\n(Gtk.Button :id b)");
+    let TagContent::Text(Text::Target(_)) = &breakpoint.body.tags[0].content[0] else {
+        panic!("not a target")
+    };
+    // a target can be bound, and `target` means nothing special on an object
+    model("(Gtk.Button :id b :action-target (bind b.action-target))");
+    model("(app/Thing :target sym)");
+}
+
+#[test]
+fn wrong_action_targets() {
+    for (target, code) in [
+        ("light", "wrong-value-type"),
+        ("(_ \"light\")", "wrong-value-type"),
+        ("nil", "wrong-value-type"),
+        ("[1 2]", "wrong-value-type"),
+        ("(Gtk.Box)", "wrong-value-type"),
+        ("2147483648", "target-out-of-range"),
+    ] {
+        for source in [
+            format!("(Gtk.Button :action-target {target})"),
+            format!("(menu :id m (item :target {target}))"),
+            format!("(Adw.Breakpoint (set b :action-target {target}))\n(Gtk.Button :id b)"),
+        ] {
+            assert_eq!(error(&source).kind.code(), code, "{source}");
+        }
+    }
 }
 
 // --- Tags ------------------------------------------------------------------

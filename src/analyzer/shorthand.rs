@@ -11,6 +11,7 @@ use crate::syntax::Form;
 
 use super::Analyzer;
 use super::items::Items;
+use super::target::TARGET_PROPERTY;
 
 /// Each side, with the options that set it from the most specific to the most
 /// general.
@@ -148,7 +149,12 @@ impl Analyzer<'_> {
         while let Some(item) = items.next() {
             match item.as_keyword() {
                 Some(name) => {
-                    if let Some(attribute) = self.text_attribute(item, name, &mut items) {
+                    let attribute = if name == TARGET_PROPERTY {
+                        self.target_attribute(item, name, &mut items)
+                    } else {
+                        self.text_attribute(item, name, &mut items)
+                    };
+                    if let Some(attribute) = attribute {
                         self.add_attribute(&mut attributes, attribute, AttributeOwner::Set);
                     }
                 }

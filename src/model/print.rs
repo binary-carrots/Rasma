@@ -259,6 +259,10 @@ impl Text {
     fn to_edn(&self) -> Edn {
         match self {
             Text::Scalar(scalar) => scalar.to_edn(),
+            Text::Target(scalar) => Edn::Map(vec![
+                ("kind", Edn::Keyword("target")),
+                ("value", scalar.to_edn()),
+            ]),
             Text::Translatable(translatable) => Edn::Map(vec![
                 ("kind", Edn::Keyword("translatable")),
                 ("text", string(&translatable.text)),

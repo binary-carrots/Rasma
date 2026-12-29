@@ -196,6 +196,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `analyzer/items.rs` | A small helper for walking through the arguments of a form. |
 | `analyzer/shorthand.rs` | `margins`, `styles`, `strings` and `set`. |
 | `analyzer/expression.rs` | `(lookup ...)`, which can hold another lookup. |
+| `analyzer/target.rs` | Action targets, on widgets and in menus. |
 | `analyzer/tag.rs`, `analyzer/menu.rs` | `(tag ...)` and `(menu ...)`. |
 | `render.rs` | Errors to readable sentences, with the source line and caret. |
 | `suggest.rs` | "Did you mean ...?": finds the closest name to a typo. |

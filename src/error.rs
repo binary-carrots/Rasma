@@ -63,6 +63,8 @@ pub enum ErrorKind {
         expected: Expected,
         found: Found,
     },
+    /// An integer as an action target that does not fit in 32 bits.
+    TargetOutOfRange,
     /// Options on a `bind` that holds an expression, which GTK has none for.
     OptionsOnExpression,
     /// A lookup reads from `this` without `:as`, which aborts GTK.
@@ -169,6 +171,7 @@ impl ErrorKind {
             ErrorKind::InvalidListHead { .. } => "invalid-list-head",
             ErrorKind::MissingValue { .. } => "missing-value",
             ErrorKind::WrongValueType { .. } => "wrong-value-type",
+            ErrorKind::TargetOutOfRange => "target-out-of-range",
             ErrorKind::OptionsOnExpression => "options-on-expression",
             ErrorKind::UntypedThis => "untyped-this",
             ErrorKind::UnknownOption { .. } => "unknown-option",
@@ -277,6 +280,8 @@ pub enum Expected {
     Scalar,
     /// Anything that becomes plain text: a scalar or a `(_ "text")` form.
     Text,
+    /// The target of an action: a string, a number or a boolean.
+    Target,
 }
 
 /// What a duplicate attribute belongs to.

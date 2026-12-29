@@ -83,7 +83,12 @@ impl Analyzer<'_> {
         while let Some(item) = items.next() {
             match item.as_keyword() {
                 Some(name) => {
-                    if let Some(attribute) = self.text_attribute(item, name, &mut items) {
+                    let attribute = if name == "target" {
+                        self.target_attribute(item, name, &mut items)
+                    } else {
+                        self.text_attribute(item, name, &mut items)
+                    };
+                    if let Some(attribute) = attribute {
                         self.add_attribute(&mut attributes, attribute, AttributeOwner::MenuItem);
                     }
                 }

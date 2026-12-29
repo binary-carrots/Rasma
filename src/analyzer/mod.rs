@@ -16,6 +16,7 @@ mod object;
 mod options;
 mod shorthand;
 mod tag;
+mod target;
 mod top_level;
 mod value;
 

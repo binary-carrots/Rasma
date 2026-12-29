@@ -19,6 +19,7 @@ impl Expected {
             Expected::Boolean => matches!(node.kind, NodeKind::Boolean(_)),
             Expected::Integer => matches!(node.kind, NodeKind::Integer(_)),
             Expected::Scalar => is_scalar(),
+            Expected::Target => is_scalar() && !matches!(node.kind, NodeKind::Symbol(_)),
             Expected::Text => is_scalar() || node.head_symbol() == Some(Form::Translate.name()),
         }
     }
