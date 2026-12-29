@@ -76,6 +76,11 @@ pub enum ErrorKind {
     },
     /// A lookup reads from `this` without `:as`, which aborts GTK.
     UntypedThis,
+    /// A closure without `:returns`.
+    MissingReturnType,
+    InvalidReturnType {
+        name: String,
+    },
     /// `:as` at the end of a lookup, where no property uses it.
     TypeWithoutProperty,
     UnknownOption {
@@ -184,6 +189,8 @@ impl ErrorKind {
             ErrorKind::OptionsOnExpression => "options-on-expression",
             ErrorKind::ChainInBinding => "chain-in-binding",
             ErrorKind::DottedProperty { .. } => "dotted-property",
+            ErrorKind::MissingReturnType => "missing-return-type",
+            ErrorKind::InvalidReturnType { .. } => "invalid-return-type",
             ErrorKind::TypeWithoutProperty => "type-without-property",
             ErrorKind::UntypedThis => "untyped-this",
             ErrorKind::UnknownOption { .. } => "unknown-option",
@@ -276,6 +283,7 @@ pub enum Place {
     Value,
     Lookup,
     Try,
+    Closure,
     Strings,
     Styles,
     Menu,

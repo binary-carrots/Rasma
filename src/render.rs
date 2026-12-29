@@ -368,6 +368,20 @@ fn describe(error: &Error) -> Message {
             .text(format!(
                 "In Rasma a property is a keyword, so write `{object} :{property}`."
             )),
+        ErrorKind::MissingReturnType => Message::new("MISSING RETURN TYPE")
+            .text("This closure does not say what type it returns:")
+            .excerpt(span)
+            .text(
+                "GTK cannot know what a function of your application returns. Name it with \
+                 `:returns`, like `(closure format_size (lookup file :size) :returns string)`.",
+            ),
+        ErrorKind::InvalidReturnType { name } => Message::new("UNKNOWN RETURN TYPE")
+            .text(format!("I do not recognize the type `{name}`:"))
+            .excerpt(span)
+            .text(
+                "A closure returns `string`, `int`, `bool`, `double`, or a class like \
+                 `Gtk.StringObject` or `app/Song`.",
+            ),
         ErrorKind::TypeWithoutProperty => Message::new("UNUSED TYPE")
             .text("No property is read after this `:as`, so it has no effect:")
             .excerpt(span)
@@ -611,6 +625,10 @@ fn allowed_place(form: Form) -> &'static str {
             "inside a `bind` form, like `(bind (try (lookup ...) \"Nobody\"))`, or as the \
              value of an `:expression` property."
         }
+        Form::Closure => {
+            "inside a `bind` form, like `(bind (closure ...))`, or as the value of an \
+             `:expression` property."
+        }
         Form::Template => {
             "at the top level of a file, or directly inside a `Gtk.BuilderListItemFactory`."
         }
@@ -678,6 +696,11 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
             "A `try` form takes two or more values and uses the first one it can get. Each is \
              an expression like `(lookup song :title)`, or a fixed value: a string, a number, \
              `true`, `false` or `(_ \"text\")`.",
+        ),
+        Place::Closure => (
+            "inside a `closure` form",
+            "The arguments of a `closure` are expressions like `(lookup file :size)`, and \
+             fixed values: a string, a number, `true`, `false` or `(_ \"text\")`.",
         ),
         Place::Strings => (
             "inside a `strings` form",

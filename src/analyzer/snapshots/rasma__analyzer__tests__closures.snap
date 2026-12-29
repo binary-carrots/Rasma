@@ -1,0 +1,25 @@
+---
+source: src/analyzer/tests.rs
+expression: "label.body.properties[0].value.to_edn().to_string()"
+---
+{:kind :expression-binding
+ :expression {:kind :closure
+              :function "join"
+              :library nil
+              :returns "string"
+              :arguments [{:kind :lookup
+                           :property "name"
+                           :library nil
+                           :type nil
+                           :source {:kind :object-id, :id "me"}}
+                          {:kind :closure
+                           :function "now"
+                           :library "Gtk"
+                           :returns "Label"
+                           :arguments []}
+                          {:kind :constant, :value {:kind :integer, :value 5}}
+                          {:kind :constant
+                           :value {:kind :translatable
+                                   :text "x"
+                                   :context nil
+                                   :comments nil}}]}}

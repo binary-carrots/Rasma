@@ -259,6 +259,7 @@ impl Analyzer<'_> {
                 | Form::Bind
                 | Form::Lookup
                 | Form::Try
+                | Form::Closure
                 | Form::Set
                 | Form::Strings),
             ) => {

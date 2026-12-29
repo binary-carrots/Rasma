@@ -1,16 +1,17 @@
 //! Expressions, which GTK evaluates to get a value.
 
 use crate::ast::{Node, NodeKind};
-use crate::error::{ErrorKind, Place};
-use crate::model::{Expression, Lookup, TypeName};
-use crate::syntax::{Form, THIS_ID};
+use crate::error::{ErrorKind, Expected, Place};
+use crate::model::{Closure, Expression, Lookup, ReturnType, TypeName};
+use crate::syntax::{BasicType, Form, THIS_ID};
 
 use super::items::Items;
+use super::names::type_name;
 use super::{Analyzer, Head, head};
 
 impl Analyzer<'_> {
-    /// A `lookup` or `try` form. Returns `None` without reporting anything if
-    /// `node` is neither; `Some(None)` if it is broken.
+    /// A `lookup`, `try` or `closure` form. Returns `None` without reporting
+    /// anything if `node` is none of them; `Some(None)` if it is broken.
     pub(super) fn expression(&mut self, node: &Node) -> Option<Option<Expression>> {
         let NodeKind::List(items) = &node.kind else {
             return None;
@@ -18,6 +19,7 @@ impl Analyzer<'_> {
         match head(items) {
             Head::Special(Form::Lookup) => Some(self.lookup(node, &items[1..])),
             Head::Special(Form::Try) => Some(self.try_form(node, &items[1..])),
+            Head::Special(Form::Closure) => Some(self.closure(node, &items[1..])),
             _ => None,
         }
     }
@@ -87,12 +89,63 @@ impl Analyzer<'_> {
             self.report(ErrorKind::MalformedForm(Form::Try), node.span);
             return None;
         }
-        let attempts: Vec<Expression> = args.iter().filter_map(|arg| self.attempt(arg)).collect();
-        (attempts.len() == args.len()).then_some(Expression::Try(attempts))
+        self.arguments(args, Place::Try).map(Expression::Try)
     }
 
-    /// One argument of a `try`: an expression or a fixed value.
-    fn attempt(&mut self, node: &Node) -> Option<Expression> {
+    /// `(closure function argument ... :returns Type)`.
+    fn closure(&mut self, node: &Node, args: &[Node]) -> Option<Expression> {
+        let Some((function, rest)) = args
+            .split_first()
+            .and_then(|(first, rest)| Some((first.as_symbol()?, rest)))
+        else {
+            self.report(ErrorKind::MalformedForm(Form::Closure), node.span);
+            return None;
+        };
+        let options_start = rest.iter().position(Node::is_keyword);
+        let (arguments, options) = rest.split_at(options_start.unwrap_or(rest.len()));
+
+        let arguments = self.arguments(arguments, Place::Closure);
+        let options = self.options(Form::Closure, options, &[("returns", Expected::Symbol)])?;
+        let Some(returns) = options.value("returns") else {
+            self.report(ErrorKind::MissingReturnType, node.span);
+            return None;
+        };
+        let returns = self.return_type(returns);
+        Some(Expression::Closure(Closure {
+            function: function.to_string(),
+            arguments: arguments?,
+            returns: returns?,
+            span: node.span,
+        }))
+    }
+
+    /// The type a closure returns, which unlike the type of an object can be a
+    /// basic one.
+    fn return_type(&mut self, node: &Node) -> Option<ReturnType> {
+        let name = node.as_symbol()?;
+        if let Some(basic) = BasicType::from_name(name) {
+            return Some(ReturnType::Basic(basic));
+        }
+        let Some(class) = type_name(name, node.span) else {
+            let name = name.to_string();
+            self.report(ErrorKind::InvalidReturnType { name }, node.span);
+            return None;
+        };
+        self.need_library_of(&class);
+        Some(ReturnType::Class(class))
+    }
+
+    /// The arguments of a `try` or a `closure`, or `None` if any is broken.
+    fn arguments(&mut self, args: &[Node], place: Place) -> Option<Vec<Expression>> {
+        let arguments: Vec<Expression> = args
+            .iter()
+            .filter_map(|arg| self.argument(arg, place))
+            .collect();
+        (arguments.len() == args.len()).then_some(arguments)
+    }
+
+    /// One argument: an expression or a fixed value.
+    fn argument(&mut self, node: &Node, place: Place) -> Option<Expression> {
         if let Some(expression) = self.expression(node) {
             return expression;
         }
@@ -102,7 +155,7 @@ impl Analyzer<'_> {
         {
             return text.map(Expression::Constant);
         }
-        self.unexpected(node, Place::Try, node.span);
+        self.unexpected(node, place, node.span);
         None
     }
 

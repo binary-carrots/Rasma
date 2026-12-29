@@ -422,6 +422,16 @@ I could not make sense of this `try` form:
 It should look like this: `(try (lookup song :title) "Untitled")`
 
 
+-- MALFORMED CLOSURE FORM ------------------------------------------- window.rsm
+
+I could not make sense of this `closure` form:
+
+1| (Gtk.Box :b (bind (closure)))
+                     ^^^^^^^^^
+
+It should look like this: `(closure format_size (lookup file :size) :returns string)`
+
+
 -- MISSING MENU ID -------------------------------------------------- window.rsm
 
 This menu has no id, so nothing can use it:
@@ -612,6 +622,16 @@ I found a `try` form where it is not allowed:
 A `try` form can only be used inside a `bind` form, like `(bind (try (lookup ...) "Nobody"))`, or as the value of an `:expression` property.
 
 
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `closure` form where it is not allowed:
+
+1| (Gtk.Label :label (closure now :returns string))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A `closure` form can only be used inside a `bind` form, like `(bind (closure ...))`, or as the value of an `:expression` property.
+
+
 -- INVALID LIST ----------------------------------------------------- window.rsm
 
 I found an empty list:
@@ -760,6 +780,36 @@ I did not expect a symbol inside a `try` form:
                                                      ^^^^^^^^
 
 A `try` form takes two or more values and uses the first one it can get. Each is an expression like `(lookup song :title)`, or a fixed value: a string, a number, `true`, `false` or `(_ "text")`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect a symbol inside a `closure` form:
+
+1| (Gtk.Label :label (bind (closure shout title :returns string)))
+                                          ^^^^^
+
+The arguments of a `closure` are expressions like `(lookup file :size)`, and fixed values: a string, a number, `true`, `false` or `(_ "text")`.
+
+
+-- MISSING RETURN TYPE ---------------------------------------------- window.rsm
+
+This closure does not say what type it returns:
+
+1| (Gtk.Label :label (bind (closure now)))
+                           ^^^^^^^^^^^^^
+
+GTK cannot know what a function of your application returns. Name it with `:returns`, like `(closure format_size (lookup file :size) :returns string)`.
+
+
+-- UNKNOWN RETURN TYPE ---------------------------------------------- window.rsm
+
+I do not recognize the type `String`:
+
+1| (Gtk.Label :label (bind (closure now :returns String)))
+                                                 ^^^^^^
+
+A closure returns `string`, `int`, `bool`, `double`, or a class like `Gtk.StringObject` or `app/Song`.
 
 
 -- UNUSED TYPE ------------------------------------------------------ window.rsm

@@ -138,7 +138,7 @@ Validation against GIR metadata and the GtkBuilder XML emitter have not been imp
 - [ ] Add GIR-based GTK API validation.
 - [ ] Generate GtkBuilder XML.
 - [ ] Integrate with Meson.
-- [ ] Support expressions in bindings.
+- [x] Support expressions in bindings.
 - [ ] Implement formatting and `.ui` import.
 - [ ] Explore graphical editor tooling.
 

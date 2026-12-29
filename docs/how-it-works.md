@@ -182,7 +182,7 @@ That separation is the heart of the design. You can improve the wording without 
 | File | Its one job |
 |---|---|
 | `ast.rs` | The shape of a node and a span. Also prints a tree for debugging. |
-| `syntax.rs` | The brackets and special forms of the language, such as `using` and `margins`. |
+| `syntax.rs` | The brackets, special forms and basic types of the language, such as `using` and `string`. |
 | `error.rs` | **The list of every error kind**, and the small types that describe them. |
 | `reader.rs` | Text to forms. Strings, numbers, brackets, comments. |
 | `model.rs` | The shape of the model. |
@@ -195,7 +195,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `analyzer/options.rs` | Reads `:keyword value` options from a form. |
 | `analyzer/items.rs` | A small helper for walking through the arguments of a form. |
 | `analyzer/shorthand.rs` | `margins`, `styles`, `strings` and `set`. |
-| `analyzer/expression.rs` | Expressions: `(lookup ...)` and `(try ...)`. |
+| `analyzer/expression.rs` | Expressions: `(lookup ...)`, `(try ...)` and `(closure ...)`. |
 | `analyzer/list_item.rs` | The templates of list items, inside a factory. |
 | `analyzer/target.rs` | Action targets, on widgets and in menus. |
 | `analyzer/tag.rs`, `analyzer/menu.rs` | `(tag ...)` and `(menu ...)`. |

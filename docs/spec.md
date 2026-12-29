@@ -384,7 +384,7 @@ There are two kinds of binding, and the shape shows which one it is:
 | `(bind source :property ...)` | one property of the source | yes |
 | `(bind (lookup ...))`, or another expression | a value any number of steps away | no |
 
-Use the first one whenever one property is enough. The second one is described under "Lookups" and "Fallbacks" below. GtkBuilder has these same two kinds, a `<property>` with a `bind-source` and a `<binding>`, and only the first has flags.
+Use the first one whenever one property is enough. The second one is described under "Lookups", "Fallbacks" and "Closures" below. GtkBuilder has these same two kinds, a `<property>` with a `bind-source` and a `<binding>`, and only the first has flags.
 
 The source of the first kind is one of two things.
 
@@ -496,6 +496,25 @@ Each argument is an expression or a fixed value: a string, a number, a boolean o
 
 A `try` can be used wherever a `lookup` can, including as the start of a lookup.
 
+### Closures
+
+A `closure` calls a function of the application, to turn values into another one:
+
+```clojure
+(Gtk.Label
+  :label (bind (closure format_size (lookup file :size) :returns string)))
+```
+
+It is written `(closure function argument ... :returns Type)`:
+
+- The **function** is named like the callback of a signal (see section 8). The application provides it.
+- The **arguments** are the same as those of a `try`: expressions and fixed values. There can be none.
+- **`:returns`** is the type of the result, and it is required, because GTK cannot know it. It is `string`, `int`, `bool` or `double`, or a class like `Gtk.StringObject` or `app/Song`.
+
+GTK calls the function again only when one of its arguments changes. So the result should depend on nothing but the arguments.
+
+In GtkBuilder this is a `<closure>` element, and Rasma translates the basic types to the names GTK uses, such as `gchararray` for `string`.
+
 ### Expressions as values
 
 Some properties hold an expression itself instead of its value. GTK evaluates it when it needs to, for example for every item of a list. Such a property takes an expression without a `bind`, and `this` is the item:
@@ -508,7 +527,7 @@ Some properties hold an expression itself instead of its value. GTK evaluates it
 
 This is emitted as a `<property>` that contains the `<lookup>`. In GTK and libadwaita, every property that holds an expression is called `expression`, as in `Gtk.DropDown`, `Gtk.StringFilter` and `Adw.ComboRow`. The analyzer reports an expression without a `bind` in any other property of their types, because the `bind` was probably forgotten. It allows one in any property of an application type or a template, whose properties it does not know.
 
-A `lookup` or a `try` can only be used inside a `bind` form or another expression, or as the value of such a property.
+A `lookup`, `try` or `closure` can only be used inside a `bind` form or another expression, or as the value of such a property.
 
 ## 10. Custom tags
 
@@ -835,14 +854,6 @@ A future version may let a template describe the public properties of the widget
 ```
 
 This would allow the analyzer to check the properties an application adds to its own class, including the sources of bindings such as `(bind template :file_path)`. A later step could let one Rasma file import the types that another file defines, so that they can be checked in other files too. The syntax of both is undecided. Declarations would be optional, and a declared list would describe the application's code, never generate it.
-
-### Expressions
-
-The expressions so far are `lookup` and `try` (see section 9). GtkBuilder also supports closures, which call a function of the application. They will be written like this:
-
-```clojure
-(closure format_size (lookup file :size) :returns string)
-```
 
 ### The translation domain
 

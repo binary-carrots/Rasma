@@ -2,7 +2,7 @@
 
 use super::{
     Attribute, Body, Expression, Menu, MenuChild, MenuGroup, Model, Object, Property, Relation,
-    Scalar, ScalarKind, Signal, Tag, TagContent, Template, Text, Using, Value,
+    ReturnType, Scalar, ScalarKind, Signal, Tag, TagContent, Template, Text, Using, Value,
 };
 use crate::edn::Edn;
 
@@ -246,6 +246,19 @@ impl Expression {
                 ("kind", Edn::Keyword("try")),
                 ("attempts", list(attempts, Expression::to_edn)),
             ]),
+            Expression::Closure(closure) => {
+                let (library, name) = match &closure.returns {
+                    ReturnType::Basic(basic) => (None, basic.name()),
+                    ReturnType::Class(class) => (class.library.as_deref(), &*class.name),
+                };
+                Edn::Map(vec![
+                    ("kind", Edn::Keyword("closure")),
+                    ("function", string(&closure.function)),
+                    ("library", optional_string(library)),
+                    ("returns", string(name)),
+                    ("arguments", list(&closure.arguments, Expression::to_edn)),
+                ])
+            }
             Expression::Lookup(lookup) => {
                 let source_type = lookup.source_type.as_ref();
                 Edn::Map(vec![

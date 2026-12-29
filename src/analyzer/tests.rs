@@ -335,6 +335,51 @@ fn a_try_with_a_fallback() {
 }
 
 #[test]
+fn closures() {
+    let label = object(
+        "(Gtk.Label :id me :label
+           (bind (closure join (lookup me :name) (closure now :returns Gtk.Label) 5 (_ \"x\")
+                   :returns string)))",
+    );
+    insta::assert_snapshot!(label.body.properties[0].value.to_edn().to_string());
+    for returns in ["string", "int", "bool", "double", "Gtk.Box", "app/Song"] {
+        model(&format!(
+            "(Gtk.Label :label (bind (closure f :returns {returns})))"
+        ));
+    }
+    model("(Gtk.DropDown :expression (closure f (lookup this :as app/A :b) :returns string))");
+    model("(Gtk.Label :label (bind (try (closure f :returns string) \"x\")))");
+}
+
+#[test]
+fn wrong_closures() {
+    for (form, code) in [
+        ("(closure)", "malformed-form"),
+        ("(closure \"f\" :returns string)", "malformed-form"),
+        ("(closure f)", "missing-return-type"),
+        ("(closure f 5)", "missing-return-type"),
+        ("(closure f :returns)", "missing-value"),
+        ("(closure f :returns \"string\")", "wrong-value-type"),
+        ("(closure f :returns String)", "invalid-return-type"),
+        ("(closure f :returns Gsk.Path)", "missing-using"),
+        ("(closure f :return string)", "unknown-option"),
+        ("(closure f a :returns string)", "unexpected-form"),
+        ("(closure f :returns string 5)", "unexpected-form"),
+        (
+            "(closure f (lookup nobody :x) :returns string)",
+            "unknown-id",
+        ),
+        (
+            "(closure f :returns bool) :inverted true",
+            "options-on-expression",
+        ),
+    ] {
+        let source = format!("(Gtk.Box :id a :b (bind {form}))");
+        assert_eq!(error(&source).kind.code(), code, "{source}");
+    }
+}
+
+#[test]
 fn wrong_tries() {
     for (form, code) in [
         ("(try)", "malformed-form"),
@@ -803,6 +848,9 @@ fn forms_in_the_wrong_place() {
         ("(try 1 2)", Form::Try),
         ("(Gtk.Box (try 1 2))", Form::Try),
         ("(Gtk.Box :a (try 1 2))", Form::Try),
+        ("(closure f :returns int)", Form::Closure),
+        ("(Gtk.Box (closure f :returns int))", Form::Closure),
+        ("(Gtk.Box :a (closure f :returns int))", Form::Closure),
         ("(Gtk.Box :a (template T))", Form::Template),
         ("(Gtk.Box (template T))", Form::Template),
         ("(template T (template Gtk.ListItem))", Form::Template),

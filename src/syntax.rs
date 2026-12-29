@@ -1,4 +1,4 @@
-//! The brackets and special forms of the language.
+//! The brackets, special forms and basic types of the language.
 
 /// How a binding refers to the template being defined. No object can have
 /// this id.
@@ -99,6 +99,7 @@ pub enum Form {
     Bind,
     Lookup,
     Try,
+    Closure,
     Menu,
     Margins,
     Set,
@@ -117,6 +118,7 @@ impl Form {
             "bind" => Some(Form::Bind),
             "lookup" => Some(Form::Lookup),
             "try" => Some(Form::Try),
+            "closure" => Some(Form::Closure),
             "menu" => Some(Form::Menu),
             "margins" => Some(Form::Margins),
             "set" => Some(Form::Set),
@@ -136,6 +138,7 @@ impl Form {
             Form::Bind => "bind",
             Form::Lookup => "lookup",
             Form::Try => "try",
+            Form::Closure => "closure",
             Form::Menu => "menu",
             Form::Margins => "margins",
             Form::Set => "set",
@@ -155,11 +158,43 @@ impl Form {
             Form::Bind => "(bind template :property)",
             Form::Lookup => "(lookup template :item :as app/Song :title)",
             Form::Try => "(try (lookup song :title) \"Untitled\")",
+            Form::Closure => "(closure format_size (lookup file :size) :returns string)",
             Form::Menu => "(menu :id primary-menu (item :label \"Open\" :action \"app.open\"))",
             Form::Margins => "(margins :all 12)",
             Form::Set => "(set box :orientation vertical :spacing 6)",
             Form::Strings => "(strings \"Violin\" \"Guitar\" (_ \"Harp\"))",
             Form::Styles => "(styles \"suggested-action\" \"pill\")",
+        }
+    }
+}
+
+/// The types that are not classes. They are written in lowercase, to tell them
+/// apart from classes, and GTK has other names for them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BasicType {
+    String,
+    Int,
+    Bool,
+    Double,
+}
+
+impl BasicType {
+    pub fn from_name(name: &str) -> Option<BasicType> {
+        match name {
+            "string" => Some(BasicType::String),
+            "int" => Some(BasicType::Int),
+            "bool" => Some(BasicType::Bool),
+            "double" => Some(BasicType::Double),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            BasicType::String => "string",
+            BasicType::Int => "int",
+            BasicType::Bool => "bool",
+            BasicType::Double => "double",
         }
     }
 }

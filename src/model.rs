@@ -5,7 +5,7 @@
 //! of a tag are always scalars.
 
 use crate::ast::{Node, NodeKind, Span};
-use crate::syntax::Form;
+use crate::syntax::{BasicType, Form};
 
 mod print;
 
@@ -257,6 +257,22 @@ pub enum Expression {
     Constant(Text),
     /// The value of the first of these that has one.
     Try(Vec<Expression>),
+    Closure(Closure),
+}
+
+/// Calls a function of the application.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Closure {
+    pub function: String,
+    pub arguments: Vec<Expression>,
+    pub returns: ReturnType,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ReturnType {
+    Basic(BasicType),
+    Class(TypeName),
 }
 
 /// Reads one property of what `source` evaluates to. A `lookup` form with
