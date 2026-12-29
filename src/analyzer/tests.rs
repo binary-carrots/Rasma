@@ -324,6 +324,37 @@ fn a_binding_reads_one_property() {
 }
 
 #[test]
+fn a_try_with_a_fallback() {
+    let label = object(
+        "(Gtk.Label :id me :label
+           (bind (try (lookup me :title) (lookup me :name) (_ \"Untitled\"))))",
+    );
+    insta::assert_snapshot!(label.body.properties[0].value.to_edn().to_string());
+    model("(Gtk.DropDown :expression (try (lookup this :as app/A :name) 5))");
+    model("(Gtk.Label :id a :label (bind (lookup (try (lookup a :x) (lookup a :y)) :z)))");
+}
+
+#[test]
+fn wrong_tries() {
+    for (form, code) in [
+        ("(try)", "malformed-form"),
+        ("(try \"a\")", "malformed-form"),
+        ("(try (lookup a :x) a)", "unexpected-form"),
+        ("(try (lookup a :x) nil)", "unexpected-form"),
+        ("(try (lookup a :x) (Gtk.Label))", "unexpected-form"),
+        ("(try (lookup a :x) (_ 1))", "malformed-form"),
+        ("(try (lookup nobody :x) \"b\")", "unknown-id"),
+        (
+            "(try (lookup a :x) \"b\") :inverted true",
+            "options-on-expression",
+        ),
+    ] {
+        let source = format!("(Gtk.Box :id a :b (bind {form}))");
+        assert_eq!(error(&source).kind.code(), code, "{source}");
+    }
+}
+
+#[test]
 fn a_lookup_as_the_value_of_a_property() {
     let expected = "{:kind :lookup\n :property \"name\"\n :library nil\n :type \"Language\"\n \
                     :source {:kind :this}}";
@@ -769,6 +800,9 @@ fn forms_in_the_wrong_place() {
         ("(lookup b :a)", Form::Lookup),
         ("(Gtk.Box (lookup b :a))", Form::Lookup),
         ("(Gtk.Box :a (lookup b :a))", Form::Lookup),
+        ("(try 1 2)", Form::Try),
+        ("(Gtk.Box (try 1 2))", Form::Try),
+        ("(Gtk.Box :a (try 1 2))", Form::Try),
         ("(Gtk.Box :a (template T))", Form::Template),
         ("(Gtk.Box (template T))", Form::Template),
         ("(template T (template Gtk.ListItem))", Form::Template),

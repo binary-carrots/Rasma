@@ -412,6 +412,16 @@ I could not make sense of this `lookup` form:
 It should look like this: `(lookup template :item :as app/Song :title)`
 
 
+-- MALFORMED TRY FORM ----------------------------------------------- window.rsm
+
+I could not make sense of this `try` form:
+
+1| (Gtk.Box :b (bind (try "a")))
+                     ^^^^^^^^^
+
+It should look like this: `(try (lookup song :title) "Untitled")`
+
+
 -- MISSING MENU ID -------------------------------------------------- window.rsm
 
 This menu has no id, so nothing can use it:
@@ -592,6 +602,16 @@ I found a `lookup` form where it is not allowed:
 A `lookup` form can only be used inside a `bind` form, like `(bind (lookup ...))`, or as the value of an `:expression` property.
 
 
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `try` form where it is not allowed:
+
+1| (Gtk.Label :label (try (lookup song :title) "Untitled"))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A `try` form can only be used inside a `bind` form, like `(bind (try (lookup ...) "Nobody"))`, or as the value of an `:expression` property.
+
+
 -- INVALID LIST ----------------------------------------------------- window.rsm
 
 I found an empty list:
@@ -730,6 +750,16 @@ I did not expect a symbol inside a `lookup` form:
                                              ^^^^^
 
 After its start, a `lookup` takes properties like `:title`, and `:as` with a type, like `(lookup template :item :as app/Song :title)`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect a symbol inside a `try` form:
+
+1| (Gtk.Label :label (bind (try (lookup song :title) untitled)))
+                                                     ^^^^^^^^
+
+A `try` form takes two or more values and uses the first one it can get. Each is an expression like `(lookup song :title)`, or a fixed value: a string, a number, `true`, `false` or `(_ "text")`.
 
 
 -- UNUSED TYPE ------------------------------------------------------ window.rsm

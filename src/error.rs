@@ -275,6 +275,7 @@ pub enum Place {
     Relation,
     Value,
     Lookup,
+    Try,
     Strings,
     Styles,
     Menu,

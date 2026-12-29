@@ -382,9 +382,9 @@ There are two kinds of binding, and the shape shows which one it is:
 | Shape | Reads | Options |
 |---|---|---|
 | `(bind source :property ...)` | one property of the source | yes |
-| `(bind (lookup ...))` | a value any number of steps away | no |
+| `(bind (lookup ...))`, or another expression | a value any number of steps away | no |
 
-Use the first one whenever one property is enough. The second one is described under "Lookups" below. GtkBuilder has these same two kinds, a `<property>` with a `bind-source` and a `<binding>`, and only the first has flags.
+Use the first one whenever one property is enough. The second one is described under "Lookups" and "Fallbacks" below. GtkBuilder has these same two kinds, a `<property>` with a `bind-source` and a `<binding>`, and only the first has flags.
 
 The source of the first kind is one of two things.
 
@@ -455,7 +455,7 @@ A lookup is written `(lookup start step ...)`:
 
 GTK knows the type of an object with an id, and of most properties, so most steps need no `:as`. It is needed after a property that can hold any object, such as `selected-item` of a selection or `item` of a list item. The analyzer cannot tell yet when it is missing, so GTK reports that when the interface is loaded.
 
-The value is kept in sync in one direction, and it is also set when the interface is loaded. If a step has no value, for example because nothing is selected, the property keeps the value it had.
+The value is kept in sync in one direction, and it is also set when the interface is loaded. If a step has no value, for example because nothing is selected, the property keeps the value it had. A `try` can give it another one, as described below.
 
 A property is never written with a dot, as in `selection.selected-item`. Dots only appear in the names of types.
 
@@ -480,9 +480,25 @@ In GtkBuilder each property is a `<lookup>` element around the one before it, an
 
 `this` can only be the start of a lookup, and it must be followed by `:as`, because GTK cannot know its type and stops the application when it is missing. No object can use `this` as its `:id`.
 
+### Fallbacks
+
+A `try` holds two or more expressions, and its value is that of the first one that has a value. Without it, a label that shows the selected contact keeps showing the old one when nothing is selected:
+
+```clojure
+(Gtk.Label
+  :label (bind (try (lookup selection :selected-item :as app/Contact :email)
+                    (_ "Nobody selected"))))
+```
+
+Each argument is an expression or a fixed value: a string, a number, a boolean or a translatable string. A symbol is an error, because in an expression it would be the id of an object. A fixed value always has a value, so it is written last.
+
+`try` needs GTK 4.22 or later, where GtkBuilder added the `<try>` element. An older version reports an error when the interface is loaded. `(using Gtk 4.0)` names the version of the API and does not check this.
+
+A `try` can be used wherever a `lookup` can, including as the start of a lookup.
+
 ### Expressions as values
 
-Some properties hold an expression itself instead of its value. GTK evaluates it when it needs to, for example for every item of a list. Such a property takes a `lookup` without a `bind`, and `this` is the item:
+Some properties hold an expression itself instead of its value. GTK evaluates it when it needs to, for example for every item of a list. Such a property takes an expression without a `bind`, and `this` is the item:
 
 ```clojure
 (Gtk.DropDown
@@ -490,9 +506,9 @@ Some properties hold an expression itself instead of its value. GTK evaluates it
   :expression (lookup this :as app/Language :name))
 ```
 
-This is emitted as a `<property>` that contains the `<lookup>`. In GTK and libadwaita, every property that holds an expression is called `expression`, as in `Gtk.DropDown`, `Gtk.StringFilter` and `Adw.ComboRow`. The analyzer reports a `lookup` without a `bind` in any other property of their types, because the `bind` was probably forgotten. It allows one in any property of an application type or a template, whose properties it does not know.
+This is emitted as a `<property>` that contains the `<lookup>`. In GTK and libadwaita, every property that holds an expression is called `expression`, as in `Gtk.DropDown`, `Gtk.StringFilter` and `Adw.ComboRow`. The analyzer reports an expression without a `bind` in any other property of their types, because the `bind` was probably forgotten. It allows one in any property of an application type or a template, whose properties it does not know.
 
-A `lookup` can only be used inside a `bind` form or another `lookup`, or as the value of such a property.
+A `lookup` or a `try` can only be used inside a `bind` form or another expression, or as the value of such a property.
 
 ## 10. Custom tags
 
@@ -822,11 +838,10 @@ This would allow the analyzer to check the properties an application adds to its
 
 ### Expressions
 
-A `lookup` (see section 9) is the only expression so far. GtkBuilder also supports closures, which call a function of the application, and fallbacks for when a lookup has no value. They will be written like this:
+The expressions so far are `lookup` and `try` (see section 9). GtkBuilder also supports closures, which call a function of the application. They will be written like this:
 
 ```clojure
 (closure format_size (lookup file :size) :returns string)
-(try (lookup selection :selected-item :as app/Contact :email) "Nobody")
 ```
 
 ### The translation domain

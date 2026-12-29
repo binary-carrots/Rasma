@@ -253,6 +253,10 @@ pub enum Expression {
     /// The object the expression is evaluated for.
     This,
     Lookup(Lookup),
+    /// A fixed value.
+    Constant(Text),
+    /// The value of the first of these that has one.
+    Try(Vec<Expression>),
 }
 
 /// Reads one property of what `source` evaluates to. A `lookup` form with

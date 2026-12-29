@@ -171,6 +171,7 @@ fn every_message() {
         "(Gtk.Box :b (_ 1))",
         "(Gtk.Box :b (bind x))",
         "(Gtk.Box :b (bind (lookup :x song)))",
+        "(Gtk.Box :b (bind (try \"a\")))",
         "(menu)",
         "(menu :id m (section (item)))",
         "(Gtk.Box (margins))",
@@ -190,6 +191,7 @@ fn every_message() {
         "(_ \"x\")",
         "(bind a :b)",
         "(Gtk.Label :label (lookup song :title))",
+        "(Gtk.Label :label (try (lookup song :title) \"Untitled\"))",
         // values and options
         "()",
         "(\"a\")",
@@ -206,6 +208,7 @@ fn every_message() {
         "(Gtk.Label :label (bind song.title))",
         "(Gtk.Label :label (bind template :item :title))",
         "(Gtk.Label :label (bind (lookup row :item title)))",
+        "(Gtk.Label :label (bind (try (lookup song :title) untitled)))",
         "(Gtk.Label :label (bind (lookup row :item :as app/Song)))",
         "(Gtk.DropDown :expression (lookup this :name))",
         "(Gtk.ToggleButton :action-target light)",

@@ -258,6 +258,7 @@ impl Analyzer<'_> {
                 | Form::Translate
                 | Form::Bind
                 | Form::Lookup
+                | Form::Try
                 | Form::Set
                 | Form::Strings),
             ) => {

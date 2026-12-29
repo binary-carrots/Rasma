@@ -607,6 +607,10 @@ fn allowed_place(form: Form) -> &'static str {
             "inside a `bind` form, like `(bind (lookup ...))`, or as the value of an \
              `:expression` property."
         }
+        Form::Try => {
+            "inside a `bind` form, like `(bind (try (lookup ...) \"Nobody\"))`, or as the \
+             value of an `:expression` property."
+        }
         Form::Template => {
             "at the top level of a file, or directly inside a `Gtk.BuilderListItemFactory`."
         }
@@ -668,6 +672,12 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
             "inside a `lookup` form",
             "After its start, a `lookup` takes properties like `:title`, and `:as` with a \
              type, like `(lookup template :item :as app/Song :title)`.",
+        ),
+        Place::Try => (
+            "inside a `try` form",
+            "A `try` form takes two or more values and uses the first one it can get. Each is \
+             an expression like `(lookup song :title)`, or a fixed value: a string, a number, \
+             `true`, `false` or `(_ \"text\")`.",
         ),
         Place::Strings => (
             "inside a `strings` form",

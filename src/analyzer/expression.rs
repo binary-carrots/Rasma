@@ -9,13 +9,15 @@ use super::items::Items;
 use super::{Analyzer, Head, head};
 
 impl Analyzer<'_> {
-    /// An expression, which for now is always a lookup. Returns `None` without
-    /// reporting anything if `node` is not one; `Some(None)` if it is broken.
+    /// A `lookup` or `try` form. Returns `None` without reporting anything if
+    /// `node` is neither; `Some(None)` if it is broken.
     pub(super) fn expression(&mut self, node: &Node) -> Option<Option<Expression>> {
-        match &node.kind {
-            NodeKind::List(items) if matches!(head(items), Head::Special(Form::Lookup)) => {
-                Some(self.lookup(node, &items[1..]))
-            }
+        let NodeKind::List(items) = &node.kind else {
+            return None;
+        };
+        match head(items) {
+            Head::Special(Form::Lookup) => Some(self.lookup(node, &items[1..])),
+            Head::Special(Form::Try) => Some(self.try_form(node, &items[1..])),
             _ => None,
         }
     }
@@ -76,6 +78,32 @@ impl Analyzer<'_> {
             self.report(ErrorKind::TypeWithoutProperty, step.span);
         }
         (self.errors.len() == errors_before).then_some(result)
+    }
+
+    /// `(try first second ...)`, the value of the first expression that has
+    /// one. A fixed value always has one, so it is a good last choice.
+    fn try_form(&mut self, node: &Node, args: &[Node]) -> Option<Expression> {
+        if args.len() < 2 {
+            self.report(ErrorKind::MalformedForm(Form::Try), node.span);
+            return None;
+        }
+        let attempts: Vec<Expression> = args.iter().filter_map(|arg| self.attempt(arg)).collect();
+        (attempts.len() == args.len()).then_some(Expression::Try(attempts))
+    }
+
+    /// One argument of a `try`: an expression or a fixed value.
+    fn attempt(&mut self, node: &Node) -> Option<Expression> {
+        if let Some(expression) = self.expression(node) {
+            return expression;
+        }
+        // a symbol would be an id, not a value
+        if node.as_symbol().is_none()
+            && let Some(text) = self.text(node)
+        {
+            return text.map(Expression::Constant);
+        }
+        self.unexpected(node, Place::Try, node.span);
+        None
     }
 
     /// What a lookup starts from: an id, `this` or another expression.

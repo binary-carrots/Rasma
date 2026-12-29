@@ -43,6 +43,7 @@ impl Analyzer<'_> {
                 | Form::Translate
                 | Form::Bind
                 | Form::Lookup
+                | Form::Try
                 | Form::Margins
                 | Form::Set
                 | Form::Strings

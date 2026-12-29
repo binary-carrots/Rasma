@@ -238,6 +238,14 @@ impl Expression {
                 ("id", string(id)),
             ]),
             Expression::This => Edn::Map(vec![("kind", Edn::Keyword("this"))]),
+            Expression::Constant(text) => Edn::Map(vec![
+                ("kind", Edn::Keyword("constant")),
+                ("value", text.to_edn()),
+            ]),
+            Expression::Try(attempts) => Edn::Map(vec![
+                ("kind", Edn::Keyword("try")),
+                ("attempts", list(attempts, Expression::to_edn)),
+            ]),
             Expression::Lookup(lookup) => {
                 let source_type = lookup.source_type.as_ref();
                 Edn::Map(vec![

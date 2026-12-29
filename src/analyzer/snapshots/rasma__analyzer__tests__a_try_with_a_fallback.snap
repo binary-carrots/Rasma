@@ -1,0 +1,21 @@
+---
+source: src/analyzer/tests.rs
+expression: "label.body.properties[0].value.to_edn().to_string()"
+---
+{:kind :expression-binding
+ :expression {:kind :try
+              :attempts [{:kind :lookup
+                          :property "title"
+                          :library nil
+                          :type nil
+                          :source {:kind :object-id, :id "me"}}
+                         {:kind :lookup
+                          :property "name"
+                          :library nil
+                          :type nil
+                          :source {:kind :object-id, :id "me"}}
+                         {:kind :constant
+                          :value {:kind :translatable
+                                  :text "Untitled"
+                                  :context nil
+                                  :comments nil}}]}}
