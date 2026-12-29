@@ -9,9 +9,9 @@ use crate::error::{AttributeOwner, ErrorKind, Expected, Place};
 use crate::model::{Attribute, Body, Property, Scalar, Tag, TagContent, Text, Value};
 use crate::syntax::Form;
 
-use super::Analyzer;
 use super::items::Items;
 use super::target::TARGET_PROPERTY;
+use super::{Analyzer, attribute, named_tag};
 
 /// Each side, with the options that set it from the most specific to the most
 /// general.
@@ -31,16 +31,6 @@ const MARGIN_OPTIONS: [(&str, Expected); 7] = [
     ("start", Expected::Integer),
     ("end", Expected::Integer),
 ];
-
-fn attribute(name: &str, value: Scalar) -> Attribute<Scalar> {
-    let span = value.span;
-    Attribute {
-        name: name.to_string(),
-        value,
-        name_span: span,
-        span,
-    }
-}
 
 impl Analyzer<'_> {
     /// `(margins :all 12 :top 24)` sets the margin properties. The more
@@ -83,17 +73,7 @@ impl Analyzer<'_> {
         let content = self
             .property_list(args, AttributeOwner::Layout)
             .into_iter()
-            .map(|property| {
-                TagContent::Tag(Tag {
-                    name: "property".to_string(),
-                    attributes: vec![attribute(
-                        "name",
-                        Scalar::symbol(&property.name, property.name_span),
-                    )],
-                    content: vec![TagContent::Text(property.value)],
-                    span: property.span,
-                })
-            })
+            .map(|property| TagContent::Tag(named_tag("property", property)))
             .collect();
         body.tags.push(Tag {
             name: "layout".to_string(),

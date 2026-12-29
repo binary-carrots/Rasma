@@ -23,7 +23,7 @@ mod value;
 
 use crate::ast::{Node, NodeKind, Span};
 use crate::error::{AttributeOwner, Error, ErrorKind, Expected, Found, Place};
-use crate::model::{Attribute, Model, Text, TypeName};
+use crate::model::{Attribute, Model, Scalar, Tag, TagContent, Text, TypeName};
 use crate::suggest;
 use crate::syntax::{Form, TEMPLATE_ID};
 use items::Items;
@@ -97,6 +97,30 @@ fn head(items: &[Node]) -> Head<'_> {
             None => Head::Name(first, name),
         },
         _ => Head::Invalid(first.into()),
+    }
+}
+
+/// The attribute `name` of a tag that the source does not spell out.
+fn attribute(name: &str, value: Scalar) -> Attribute<Scalar> {
+    let span = value.span;
+    Attribute {
+        name: name.to_string(),
+        value,
+        name_span: span,
+        span,
+    }
+}
+
+/// A tag for a named value: `(tag element :name name value)`.
+fn named_tag(element: &str, named: Attribute<Text>) -> Tag {
+    Tag {
+        name: element.to_string(),
+        attributes: vec![attribute(
+            "name",
+            Scalar::symbol(&named.name, named.name_span),
+        )],
+        content: vec![TagContent::Text(named.value)],
+        span: named.span,
     }
 }
 
