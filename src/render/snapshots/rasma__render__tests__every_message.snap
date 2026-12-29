@@ -259,7 +259,7 @@ I did not expect a keyword as a value:
 1| (Gtk.Box :b [:c])
                 ^^
 
-A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template.property)`.
+A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template :property)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -269,7 +269,7 @@ I did not expect a relation as a value:
 1| (Gtk.Box :b (:c))
                ^^^^
 
-A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template.property)`.
+A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template :property)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -399,17 +399,17 @@ I could not make sense of this `bind` form:
 1| (Gtk.Box :b (bind x))
                ^^^^^^^^
 
-It should look like this: `(bind template.property)`
+It should look like this: `(bind template :property)`
 
 
 -- MALFORMED LOOKUP FORM -------------------------------------------- window.rsm
 
 I could not make sense of this `lookup` form:
 
-1| (Gtk.Box :b (bind (lookup x)))
-                     ^^^^^^^^^^
+1| (Gtk.Box :b (bind (lookup :x song)))
+                     ^^^^^^^^^^^^^^^^
 
-It should look like this: `(lookup :title template.item :as app/Song)`
+It should look like this: `(lookup template :item :as app/Song :title)`
 
 
 -- MISSING MENU ID -------------------------------------------------- window.rsm
@@ -576,8 +576,8 @@ A `_` form can only be used as the value of a property.
 
 I found a `bind` form where it is not allowed:
 
-1| (bind a.b)
-   ^^^^^^^^^^
+1| (bind a :b)
+   ^^^^^^^^^^^
 
 A `bind` form can only be used as the value of a property.
 
@@ -586,7 +586,7 @@ A `bind` form can only be used as the value of a property.
 
 I found a `lookup` form where it is not allowed:
 
-1| (Gtk.Label :label (lookup :title song))
+1| (Gtk.Label :label (lookup song :title))
                      ^^^^^^^^^^^^^^^^^^^^
 
 A `lookup` form can only be used inside a `bind` form, like `(bind (lookup ...))`, or as the value of an `:expression` property.
@@ -696,20 +696,60 @@ The options it understands are `:after`, `:object` and `:swapped`.
 
 A `bind` form that holds an expression takes no options:
 
-1| (Gtk.Label :label (bind (lookup :title song) :inverted true))
+1| (Gtk.Label :label (bind (lookup song :title) :inverted true))
                                                 ^^^^^^^^^^^^^^
 
-Options like `:bidirectional` only work when you bind directly to a property, like `(bind template.dark-mode :bidirectional true)`.
+Options like `:bidirectional` only work when you bind directly to a property, like `(bind template :dark-mode :bidirectional true)`.
+
+
+-- PROPERTY AFTER A DOT --------------------------------------------- window.rsm
+
+I found a property written with a dot:
+
+1| (Gtk.Label :label (bind song.title))
+                           ^^^^^^^^^^
+
+In Rasma a property is a keyword, so write `song :title`.
+
+
+-- TOO MANY STEPS --------------------------------------------------- window.rsm
+
+This `bind` reads one property, but I found another step after it:
+
+1| (Gtk.Label :label (bind template :item :title))
+                                          ^^^^^^
+
+To go further than one property, use a lookup, like `(bind (lookup template :item :as app/Song :title))`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect a symbol inside a `lookup` form:
+
+1| (Gtk.Label :label (bind (lookup row :item title)))
+                                             ^^^^^
+
+After its start, a `lookup` takes properties like `:title`, and `:as` with a type, like `(lookup template :item :as app/Song :title)`.
+
+
+-- UNUSED TYPE ------------------------------------------------------ window.rsm
+
+No property is read after this `:as`, so it has no effect:
+
+1| (Gtk.Label :label (bind (lookup row :item :as app/Song)))
+                                             ^^^
+
+`:as` comes before the property that needs it, like `(lookup template :item :as app/Song :title)`.
 
 
 -- MISSING TYPE ----------------------------------------------------- window.rsm
 
-This lookup reads from `this`, but does not say what type it is:
+This lookup starts from `this`, but does not say what type it is:
 
-1| (Gtk.DropDown :expression (lookup :name this))
-                                           ^^^^
+1| (Gtk.DropDown :expression (lookup this :name))
+                                     ^^^^
 
-GTK cannot know the type of `this`. Name it with `:as`, like `(lookup :name this :as app/Language)`.
+GTK cannot know the type of `this`. Name it with `:as`, like `(lookup this :as app/Language :name)`.
 
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
@@ -1044,8 +1084,8 @@ A template for your own widget is named plainly, like `(template MyWindow ...)`.
 
 I cannot find an object or a menu with the id `nobody`:
 
-1| (Gtk.Label :label (bind nobody.x))
-                           ^^^^^^^^
+1| (Gtk.Label :label (bind nobody :x))
+                           ^^^^^^
 
 Objects and menus get an id with `:id`, like `:id nobody`.
 
@@ -1066,8 +1106,8 @@ Did you mean `box`?
 
 I found `template`, but this file has no template:
 
-1| (Gtk.Label :label (bind template.x))
-                           ^^^^^^^^^^
+1| (Gtk.Label :label (bind template :x))
+                           ^^^^^^^^
 
 `template` refers to the template being defined, so it can only be used inside a `(template ...)`.
 
@@ -1076,10 +1116,10 @@ I found `template`, but this file has no template:
 
 I found `this` where an id is needed:
 
-1| (Gtk.Label :label (bind this.x))
-                           ^^^^^^
+1| (Gtk.Label :label (bind this :x))
+                           ^^^^
 
-`this` can only be the source of a lookup, like `(lookup :name this :as app/Language)`.
+`this` can only be the start of a lookup, like `(lookup this :as app/Language :name)`.
 
 
 -- MISSING USING FORM ----------------------------------------------- window.rsm

@@ -353,14 +353,34 @@ fn describe(error: &Error) -> Message {
             .excerpt(span)
             .text(
                 "Options like `:bidirectional` only work when you bind directly to a \
-                 property, like `(bind template.dark-mode :bidirectional true)`.",
+                 property, like `(bind template :dark-mode :bidirectional true)`.",
+            ),
+        ErrorKind::ChainInBinding => Message::new("TOO MANY STEPS")
+            .text("This `bind` reads one property, but I found another step after it:")
+            .excerpt(span)
+            .text(
+                "To go further than one property, use a lookup, like \
+                 `(bind (lookup template :item :as app/Song :title))`.",
+            ),
+        ErrorKind::DottedProperty { object, property } => Message::new("PROPERTY AFTER A DOT")
+            .text("I found a property written with a dot:")
+            .excerpt(span)
+            .text(format!(
+                "In Rasma a property is a keyword, so write `{object} :{property}`."
+            )),
+        ErrorKind::TypeWithoutProperty => Message::new("UNUSED TYPE")
+            .text("No property is read after this `:as`, so it has no effect:")
+            .excerpt(span)
+            .text(
+                "`:as` comes before the property that needs it, like \
+                 `(lookup template :item :as app/Song :title)`.",
             ),
         ErrorKind::UntypedThis => Message::new("MISSING TYPE")
-            .text("This lookup reads from `this`, but does not say what type it is:")
+            .text("This lookup starts from `this`, but does not say what type it is:")
             .excerpt(span)
             .text(
                 "GTK cannot know the type of `this`. Name it with `:as`, like \
-                 `(lookup :name this :as app/Language)`.",
+                 `(lookup this :as app/Language :name)`.",
             ),
         ErrorKind::ReservedId { name } => {
             let meaning = if name == THIS_ID {
@@ -508,8 +528,8 @@ fn describe(error: &Error) -> Message {
             .text("I found `this` where an id is needed:")
             .excerpt(span)
             .text(
-                "`this` can only be the source of a lookup, like \
-                 `(lookup :name this :as app/Language)`.",
+                "`this` can only be the start of a lookup, like \
+                 `(lookup this :as app/Language :name)`.",
             ),
         ErrorKind::UnknownId { name, suggestion } => Message::new("UNKNOWN ID")
             .text(format!(
@@ -642,7 +662,12 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
             "as a value",
             "A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, \
              an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ \"text\")` or \
-             `(bind template.property)`.",
+             `(bind template :property)`.",
+        ),
+        Place::Lookup => (
+            "inside a `lookup` form",
+            "After its start, a `lookup` takes properties like `:title`, and `:as` with a \
+             type, like `(lookup template :item :as app/Song :title)`.",
         ),
         Place::Strings => (
             "inside a `strings` form",

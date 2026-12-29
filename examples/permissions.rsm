@@ -41,13 +41,13 @@
             :xalign 0)
 
           (Gtk.Label
-            :label (bind template.file_path)
+            :label (bind template :file_path)
             :ellipsize end
             :xalign 0)
 
           (app/ConcessioPermissions
             :id permissions
-            :permissions (bind template.permissions))
+            :permissions (bind template :permissions))
 
           (Gtk.Box
             :orientation horizontal

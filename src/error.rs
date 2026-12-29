@@ -67,8 +67,17 @@ pub enum ErrorKind {
     TargetOutOfRange,
     /// Options on a `bind` that holds an expression, which GTK has none for.
     OptionsOnExpression,
+    /// A second step in a `bind` that reads one property.
+    ChainInBinding,
+    /// `object.property`, which Rasma writes as `object :property`.
+    DottedProperty {
+        object: String,
+        property: String,
+    },
     /// A lookup reads from `this` without `:as`, which aborts GTK.
     UntypedThis,
+    /// `:as` at the end of a lookup, where no property uses it.
+    TypeWithoutProperty,
     UnknownOption {
         form: Form,
         option: String,
@@ -173,6 +182,9 @@ impl ErrorKind {
             ErrorKind::WrongValueType { .. } => "wrong-value-type",
             ErrorKind::TargetOutOfRange => "target-out-of-range",
             ErrorKind::OptionsOnExpression => "options-on-expression",
+            ErrorKind::ChainInBinding => "chain-in-binding",
+            ErrorKind::DottedProperty { .. } => "dotted-property",
+            ErrorKind::TypeWithoutProperty => "type-without-property",
             ErrorKind::UntypedThis => "untyped-this",
             ErrorKind::UnknownOption { .. } => "unknown-option",
             ErrorKind::MapNotSupported => "map-not-supported",
@@ -262,6 +274,7 @@ pub enum Place {
     Object,
     Relation,
     Value,
+    Lookup,
     Strings,
     Styles,
     Menu,

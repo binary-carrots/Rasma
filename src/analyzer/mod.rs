@@ -27,7 +27,7 @@ use crate::model::{Attribute, Model, Text, TypeName};
 use crate::suggest;
 use crate::syntax::{Form, TEMPLATE_ID};
 use items::Items;
-use names::type_name;
+use names::{split_property, type_name};
 use std::collections::BTreeMap;
 
 /// Analyzes the forms the reader produced from `source`. Returns the model,
@@ -152,6 +152,22 @@ impl<'a> Analyzer<'a> {
             }
         }
         type_name
+    }
+
+    /// Reports `object.property`, which other languages use for a property of an
+    /// object. Returns whether `name` is written like that.
+    fn reject_dotted(&mut self, name: &str, span: Span) -> bool {
+        let Some((object, property)) = split_property(name) else {
+            return false;
+        };
+        self.report(
+            ErrorKind::DottedProperty {
+                object: object.to_string(),
+                property: property.to_string(),
+            },
+            span,
+        );
+        true
     }
 
     /// Takes the value of the keyword `key` from the front of `items`,

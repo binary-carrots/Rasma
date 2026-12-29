@@ -105,7 +105,7 @@ These rules describe how the reader turns text into values.
 
 **Keywords.** A keyword is a single `:` followed by a name. The name starts with an ASCII letter and continues with ASCII letters, digits, `-` and `_`. A second colon, a dot or any other character is an error.
 
-**Symbols.** Any other word is a symbol. Symbols may contain dots (`Gtk.Label`, `template.file_path`), slashes (`app/MyWidget`) and other characters, but cannot start with `#`, `\` or `^`.
+**Symbols.** Any other word is a symbol. Symbols may contain dots (`Gtk.Label`), slashes (`app/MyWidget`) and other characters, but cannot start with `#`, `\` or `^`.
 
 **Unsupported syntax.** Sets (`#{}`), tagged literals, discard forms (`#_`), character literals and metadata (`^`) are not part of the language. The reader reports them as errors.
 
@@ -311,10 +311,10 @@ A widget such as `Gtk.ListView` makes its rows with a factory. A `Gtk.BuilderLis
       (template Gtk.ListItem
         :child
           (Gtk.Label
-            :label (bind (lookup :title template.item :as app/Song))))))
+            :label (bind (lookup template :item :as app/Song :title))))))
 ```
 
-`template.item` is the object the row shows. Section 9 describes `lookup`.
+The `item` property of the `template` is the object the row shows. Section 9 describes `lookup`.
 
 The template has one of these types:
 
@@ -374,10 +374,19 @@ The `bind` form represents a property binding. The value of a property is kept i
 
 ```clojure
 (Gtk.Label
-  :label (bind template.username))
+  :label (bind template :username))
 ```
 
-A binding to one property is written `(bind source.property)`, optionally followed by options. The source is one of two things. To reach a value that is several steps away, bind to a `lookup` instead, described below.
+There are two kinds of binding, and the shape shows which one it is:
+
+| Shape | Reads | Options |
+|---|---|---|
+| `(bind source :property ...)` | one property of the source | yes |
+| `(bind (lookup ...))` | a value any number of steps away | no |
+
+Use the first one whenever one property is enough. The second one is described under "Lookups" below. GtkBuilder has these same two kinds, a `<property>` with a `bind-source` and a `<binding>`, and only the first has flags.
+
+The source of the first kind is one of two things.
 
 **`template`** is the instance of the template being defined. It is not an object id in the file. Its properties are the GObject properties of the custom widget class, including the properties it inherits from its parent type. The properties that the application adds to its own class must be declared and implemented by the application. Rasma and GtkBuilder do not create them.
 
@@ -390,7 +399,7 @@ A binding to one property is written `(bind source.property)`, optionally follow
   (Gtk.Entry :id search-entry)
 
   (Gtk.Label
-    :label (bind search-entry.text)))
+    :label (bind search-entry :text)))
 ```
 
 An id may be used before the object it names is written. GtkBuilder allows such forward references.
@@ -399,11 +408,11 @@ The analyzer checks that the source exists. It checks the property name when it 
 
 ### Binding options
 
-Options follow the source as keyword/value pairs. They correspond to the `bind-flags` attribute of the GtkBuilder `<property>` element:
+Options follow the property as keyword/value pairs. They correspond to the `bind-flags` attribute of the GtkBuilder `<property>` element:
 
 ```clojure
 (Gtk.Switch
-  :active (bind template.dark-mode :bidirectional true))
+  :active (bind template :dark-mode :bidirectional true))
 ```
 
 | Option | Value | Default | GtkBuilder flag | Meaning |
@@ -420,40 +429,37 @@ The analyzer can only check that `:inverted` is used on booleans when it has met
 
 ### Lookups
 
-`(bind source.property)` reads a single property of its source. A `lookup` can go further, for example to show the title of the selected song in a list:
+A `lookup` reads through several objects, one property after another. This shows the title of the selected song in a list:
 
 ```clojure
 (Gtk.Label
-  :label (bind (lookup :title selection.selected-item :as app/Song)))
+  :label (bind (lookup selection :selected-item :as app/Song :title)))
 ```
 
-A lookup is written `(lookup :property source :as Type)`. It reads `:property` of the source, which is one of:
+It reads from left to right: start at `selection`, take its `selected-item`, which is an `app/Song`, and take the `title` of that.
 
-- an object id, or `template` inside a template: `(lookup :text search-entry)`
-- `this`, the object the expression is evaluated for, described below
-- one property of an object, `id.property`, which is a shortcut described below
-- another lookup, for longer chains:
+A lookup is written `(lookup start step ...)`:
+
+- The **start** is an object id, `template` inside a template, `this` (described below), or another expression.
+- Each **`:property`** reads that property of what the steps before it lead to. There is at least one, and there can be any number.
+- **`:as Type`** says what type the steps before it lead to. The type is written like any other (see section 5). It always comes before the property that needs it.
+
+`:as` is the only keyword with a value. Every other keyword is a property.
 
 ```clojure
-(lookup :city
-  (lookup :address selection.selected-item :as app/Person)
-  :as app/Address)
+(lookup selection
+  :selected-item :as app/Person
+  :address :as app/Address
+  :city)
 ```
 
-`id.property` is a shortcut for a lookup of one property of an object. These two mean the same:
+GTK knows the type of an object with an id, and of most properties, so most steps need no `:as`. It is needed after a property that can hold any object, such as `selected-item` of a selection or `item` of a list item. The analyzer cannot tell yet when it is missing, so GTK reports that when the interface is loaded.
 
-```clojure
-(lookup :title selection.selected-item :as app/Song)
-(lookup :title (lookup :selected-item selection) :as app/Song)
-```
+The value is kept in sync in one direction, and it is also set when the interface is loaded. If a step has no value, for example because nothing is selected, the property keeps the value it had.
 
-The shortcut exists because this is the most common use of a lookup: the row of a list reads from `template.item`, and a details pane reads from `selection.selected-item`. It is written like the source of a plain `bind`, and it covers one property only. Longer chains are nested, so that each step can have its own `:as`.
+A property is never written with a dot, as in `selection.selected-item`. Dots only appear in the names of types.
 
-`:as` names the type of the source, written like any other type (see section 5). It is optional, because GTK knows the type of an object with an id and of most properties. It is needed when a property can hold any object, such as `selected-item` of a selection or `item` of a list item. The analyzer cannot tell yet when it is missing, so GTK reports that when the interface is loaded.
-
-The property is kept in sync in one direction, and its value is also set when the interface is loaded. If a step of the lookup has no value, for example because nothing is selected, the property keeps the value it had.
-
-GtkBuilder writes such a binding as a `<binding>` element, which has no flags, so the binding options cannot be used with a lookup:
+In GtkBuilder each property is a `<lookup>` element around the one before it, and `:as` is the `type` of the element that follows it:
 
 ```xml
 <binding name="label">
@@ -469,12 +475,10 @@ GtkBuilder writes such a binding as a `<binding>` element, which has no flags, s
 
 ```clojure
 (Gtk.Label
-  :label (bind (lookup :title
-                 (lookup :root this :as Gtk.Label)
-                 :as Gtk.Window)))
+  :label (bind (lookup this :as Gtk.Label :root :as Gtk.Window :title)))
 ```
 
-A lookup that reads from `this` must have `:as`, because GTK cannot know its type and stops the application when it is missing. That is also why the shortcut `id.property` does not work with `this`. No object can use `this` as its `:id`.
+`this` can only be the start of a lookup, and it must be followed by `:as`, because GTK cannot know its type and stops the application when it is missing. No object can use `this` as its `:id`.
 
 ### Expressions as values
 
@@ -483,7 +487,7 @@ Some properties hold an expression itself instead of its value. GTK evaluates it
 ```clojure
 (Gtk.DropDown
   :enable-search true
-  :expression (lookup :name this :as app/Language))
+  :expression (lookup this :as app/Language :name))
 ```
 
 This is emitted as a `<property>` that contains the `<lookup>`. In GTK and libadwaita, every property that holds an expression is called `expression`, as in `Gtk.DropDown`, `Gtk.StringFilter` and `Adw.ComboRow`. The analyzer reports a `lookup` without a `bind` in any other property of their types, because the `bind` was probably forgotten. It allows one in any property of an application type or a template, whose properties it does not know.
@@ -745,13 +749,13 @@ The following example brings together the current syntax elements:
             :xalign 0)
 
           (Gtk.Label
-            :label (bind template.file_path)
+            :label (bind template :file_path)
             :ellipsize end
             :xalign 0)
 
           (app/ConcessioPermissions
             :id permissions
-            :permissions (bind template.permissions))
+            :permissions (bind template :permissions))
 
           (Gtk.Box
             :orientation horizontal
@@ -814,11 +818,16 @@ A future version may let a template describe the public properties of the widget
   ...)
 ```
 
-This would allow the analyzer to check the properties an application adds to its own class, including the sources of bindings such as `template.file_path`. A later step could let one Rasma file import the types that another file defines, so that they can be checked in other files too. The syntax of both is undecided. Declarations would be optional, and a declared list would describe the application's code, never generate it.
+This would allow the analyzer to check the properties an application adds to its own class, including the sources of bindings such as `(bind template :file_path)`. A later step could let one Rasma file import the types that another file defines, so that they can be checked in other files too. The syntax of both is undecided. Declarations would be optional, and a declared list would describe the application's code, never generate it.
 
 ### Expressions
 
-A `bind` can hold a `lookup` (see section 9), but not yet the other expressions that GtkBuilder supports: closures, which call a function of the application, and fallbacks for when a lookup has no value.
+A `lookup` (see section 9) is the only expression so far. GtkBuilder also supports closures, which call a function of the application, and fallbacks for when a lookup has no value. They will be written like this:
+
+```clojure
+(closure format_size (lookup file :size) :returns string)
+(try (lookup selection :selected-item :as app/Contact :email) "Nobody")
+```
 
 ### The translation domain
 

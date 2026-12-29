@@ -5,8 +5,29 @@ use crate::error::{ErrorKind, Expected, Found, Place};
 use crate::model::{Binding, Scalar, Text, Translatable, Value};
 use crate::syntax::Form;
 
-use super::names::split_property;
+use super::items::Items;
 use super::{Analyzer, Head, head};
+
+const BIND_OPTIONS: [(&str, Expected); 3] = [
+    ("sync-create", Expected::Boolean),
+    ("inverted", Expected::Boolean),
+    ("bidirectional", Expected::Boolean),
+];
+
+/// The first of `options` that looks like a step of a lookup instead: `:as`, or
+/// an unknown name without a value.
+fn second_step(options: &[Node]) -> Option<&Node> {
+    let mut items = Items::new(options);
+    while let Some(key) = items.next() {
+        let value = items.next_value();
+        let name = key.as_keyword()?;
+        let is_option = BIND_OPTIONS.iter().any(|(option, _)| *option == name);
+        if name == "as" || (!is_option && value.is_none()) {
+            return Some(key);
+        }
+    }
+    None
+}
 
 impl Analyzer<'_> {
     pub(super) fn value(&mut self, node: &Node) -> Option<Value> {
@@ -94,36 +115,41 @@ impl Analyzer<'_> {
         })
     }
 
-    /// `(bind source.property)`, with options, or `(bind (lookup ...))`.
+    /// `(bind object :property)`, with options, or `(bind (lookup ...))`.
     fn bind(&mut self, node: &Node, args: &[Node]) -> Option<Value> {
-        let Some((target, options)) = args.split_first() else {
-            self.report(ErrorKind::MalformedForm(Form::Bind), node.span);
-            return None;
-        };
-        if let Some(expression) = self.expression(target) {
+        if let Some((first, options)) = args.split_first()
+            && let Some(expression) = self.expression(first)
+        {
             if let (Some(first), Some(last)) = (options.first(), options.last()) {
                 self.report(ErrorKind::OptionsOnExpression, first.span.to(last.span));
             }
             return expression.map(Value::ExpressionBinding);
         }
-        self.binding(node, target, options).map(Value::Binding)
+        self.binding(node, args).map(Value::Binding)
     }
 
-    fn binding(&mut self, node: &Node, target: &Node, options: &[Node]) -> Option<Binding> {
-        let Some((source, property)) = target.as_symbol().and_then(split_property) else {
+    fn binding(&mut self, node: &Node, args: &[Node]) -> Option<Binding> {
+        if let Some(first) = args.first()
+            && let Some(name) = first.as_symbol()
+            && self.reject_dotted(name, first.span)
+        {
+            return None;
+        }
+        let [source_node, property, options @ ..] = args else {
             self.report(ErrorKind::MalformedForm(Form::Bind), node.span);
             return None;
         };
-        self.refer_to_id(source, target.span);
-        let options = self.options(
-            Form::Bind,
-            options,
-            &[
-                ("sync-create", Expected::Boolean),
-                ("inverted", Expected::Boolean),
-                ("bidirectional", Expected::Boolean),
-            ],
-        )?;
+        let (Some(source), Some(property)) = (source_node.as_symbol(), property.as_keyword())
+        else {
+            self.report(ErrorKind::MalformedForm(Form::Bind), node.span);
+            return None;
+        };
+        self.refer_to_id(source, source_node.span);
+        if let Some(step) = second_step(options) {
+            self.report(ErrorKind::ChainInBinding, step.span);
+            return None;
+        }
+        let options = self.options(Form::Bind, options, &BIND_OPTIONS)?;
         Some(Binding {
             source: source.to_string(),
             property: property.to_string(),

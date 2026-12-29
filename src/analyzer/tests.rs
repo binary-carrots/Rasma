@@ -231,7 +231,7 @@ fn every_kind_of_value() {
     let source = "(Gtk.Entry :id e)
         (Gtk.Thing :a \"s\" :b 1 :c 1.5 :d true :e nil :f sym :g [x 2]
           :h (_ \"Hi\") :i (_ \"Open\" :context \"menu\" :comments \"A verb\")
-          :j (bind e.text) :k (Gtk.Label))";
+          :j (bind e :text) :k (Gtk.Label))";
     let thing = &model(source).objects[1];
     assert_eq!(
         properties(&thing.body)[..10],
@@ -269,7 +269,7 @@ fn binding_options() {
             [false, true, true],
         ),
     ] {
-        let source = format!("(Gtk.Switch :active (bind a.active {options}))\n(Gtk.Switch :id a)");
+        let source = format!("(Gtk.Switch :active (bind a :active {options}))\n(Gtk.Switch :id a)");
         let switch = object(&source);
         let Value::Binding(binding) = &switch.body.properties[0].value else {
             panic!("{source}: not a binding")
@@ -288,34 +288,46 @@ fn wrong_binding_options() {
         (":inverted 1", "wrong-value-type"),
         (":inverted true :inverted false", "duplicate-option"),
     ] {
-        let source = format!("(Gtk.Box :id a :b (bind a.b {options}))");
+        let source = format!("(Gtk.Box :id a :b (bind a :b {options}))");
         assert_eq!(error(&source).kind.code(), code, "{source}");
     }
 }
 
 #[test]
 fn a_binding_to_a_lookup() {
-    let label = object(
-        "(Gtk.Label :id me :label
-           (bind (lookup :city (lookup :address me.item :as app/Person) :as Gtk.Address)))",
-    );
-    insta::assert_snapshot!(label.body.properties[0].value.to_edn().to_string());
+    let printed = |lookup: &str| {
+        let label = object(&format!("(Gtk.Label :id me :label (bind {lookup}))"));
+        label.body.properties[0].value.to_edn().to_string()
+    };
+    let chain = printed("(lookup me :item :as app/Person :address :as Gtk.Address :city)");
+    insta::assert_snapshot!(chain);
+
+    // a lookup can start from another one
+    let nested =
+        printed("(lookup (lookup me :item) :as app/Person :address :as Gtk.Address :city)");
+    assert_eq!(chain, nested);
 }
 
 #[test]
-fn a_property_as_the_source_is_a_shortcut_for_a_lookup() {
-    let printed = |source: &str| {
-        let label = object(&format!("(Gtk.Label :id a :b (bind (lookup :x {source})))"));
-        label.body.properties[0].value.to_edn().to_string()
-    };
-    assert_eq!(printed("a.y"), printed("(lookup :y a)"));
+fn a_binding_reads_one_property() {
+    for (binding, code) in [
+        ("a.x", "dotted-property"),
+        ("a.x :inverted true", "dotted-property"),
+        ("a :x :y", "chain-in-binding"),
+        ("a :x :as app/T :y", "chain-in-binding"),
+        ("a :x :inverted true :y", "chain-in-binding"),
+        ("a :x :y 1", "unknown-option"),
+    ] {
+        let source = format!("(Gtk.Box :id a :b (bind {binding}))");
+        assert_eq!(error(&source).kind.code(), code, "{source}");
+    }
 }
 
 #[test]
 fn a_lookup_as_the_value_of_a_property() {
     let expected = "{:kind :lookup\n :property \"name\"\n :library nil\n :type \"Language\"\n \
                     :source {:kind :this}}";
-    let lookup = "(lookup :name this :as app/Language)";
+    let lookup = "(lookup this :as app/Language :name)";
     for source in [
         format!("(Gtk.DropDown :expression {lookup})"),
         format!("(app/Chooser :any-name {lookup})"),
@@ -336,21 +348,24 @@ fn a_lookup_as_the_value_of_a_property() {
 #[test]
 fn wrong_lookups() {
     for (binding, code) in [
-        ("(lookup :x a) :inverted true", "options-on-expression"),
-        ("(lookup :x a) :inverted", "options-on-expression"),
-        ("(lookup :x this)", "untyped-this"),
-        ("(lookup :x this.y :as Gtk.Box)", "untyped-this"),
-        ("(lookup :x (lookup :y this) :as Gtk.Box)", "untyped-this"),
-        ("(lookup :x this :as string)", "invalid-type-name"),
-        ("this.x", "unknown-id"),
-        ("(lookup :x a :as)", "missing-value"),
-        ("(lookup :x a :as \"T\")", "wrong-value-type"),
-        ("(lookup :x a :as string)", "invalid-type-name"),
-        ("(lookup :x a :is Gtk.Box)", "unknown-option"),
-        ("(lookup :x a :as Gsk.Path)", "missing-using"),
-        ("(lookup :x nobody)", "unknown-id"),
-        ("(lookup :x nobody.y)", "unknown-id"),
-        ("(lookup :x (lookup :y nobody))", "unknown-id"),
+        ("(lookup a :x) :inverted true", "options-on-expression"),
+        ("(lookup a :x) :inverted", "options-on-expression"),
+        ("(lookup a.x :y)", "dotted-property"),
+        ("(lookup a :x y)", "unexpected-form"),
+        ("(lookup a :x \"y\")", "unexpected-form"),
+        ("(lookup this :x)", "untyped-this"),
+        ("(lookup this :x :as Gtk.Box :y)", "untyped-this"),
+        ("(lookup this :as string :x)", "invalid-type-name"),
+        ("this :x", "unknown-id"),
+        ("(lookup a :as)", "missing-value"),
+        ("(lookup a :as :x)", "missing-value"),
+        ("(lookup a :as \"T\" :x)", "wrong-value-type"),
+        ("(lookup a :as string :x)", "invalid-type-name"),
+        ("(lookup a :as app/A :as app/B :x)", "duplicate-option"),
+        ("(lookup a :x :as app/A)", "type-without-property"),
+        ("(lookup a :as Gsk.Path :x)", "missing-using"),
+        ("(lookup nobody :x)", "unknown-id"),
+        ("(lookup (lookup nobody :x) :y)", "unknown-id"),
     ] {
         let source = format!("(Gtk.Box :id a :b (bind {binding}))");
         assert_eq!(error(&source).kind.code(), code, "{source}");
@@ -453,7 +468,7 @@ fn a_template() {
            :extends Adw.ApplicationWindow
            :title \"Hi\"
            :id window
-           (Gtk.Label :label (bind template.x))
+           (Gtk.Label :label (bind template :x))
            (tag condition \"x\"))",
     );
     assert_eq!(types(&model.objects), ["Adjustment"]);
@@ -522,10 +537,10 @@ fn a_nested_template_is_a_separate_document() {
     let inner_used_outside = "(Gtk.Box
         (Gtk.BuilderListItemFactory
           (template Gtk.ListItem :child (Gtk.Label :id inner)))
-        (Gtk.Label :label (bind inner.text)))";
+        (Gtk.Label :label (bind inner :text)))";
     let outer_used_inside = "(Gtk.Box :id inner
         (Gtk.BuilderListItemFactory
-          (template Gtk.ListItem :child (Gtk.Label :label (bind inner.text)))))";
+          (template Gtk.ListItem :child (Gtk.Label :label (bind inner :text)))))";
     for source in [inner_used_outside, outer_used_inside] {
         let expected = ErrorKind::UnknownId {
             name: "inner".to_string(),
@@ -544,7 +559,7 @@ fn templates_of_list_items() {
     }
     model(
         "(Gtk.BuilderListItemFactory (template Gtk.ListItem
-           :child (Gtk.Label :label (bind (lookup :title template.item :as app/Song)))))",
+           :child (Gtk.Label :label (bind (lookup template :item :as app/Song :title)))))",
     );
 
     let code = |templates: &str| {
@@ -614,7 +629,7 @@ fn action_targets() {
         panic!("not a target")
     };
     // a target can be bound, and `target` means nothing special on an object
-    model("(Gtk.Button :id b :action-target (bind b.action-target))");
+    model("(Gtk.Button :id b :action-target (bind b :action-target))");
     model("(app/Thing :target sym)");
 }
 
@@ -748,12 +763,12 @@ fn forms_in_the_wrong_place() {
         ("(Gtk.Box (:top (tag x)))", Form::Tag),
         ("(_ \"x\")", Form::Translate),
         ("(Gtk.Box (_ \"x\"))", Form::Translate),
-        ("(bind a.b)", Form::Bind),
-        ("(Gtk.Box (bind a.b))", Form::Bind),
-        ("(Gtk.Box (tag x (bind a.b)))", Form::Bind),
-        ("(lookup :a b)", Form::Lookup),
-        ("(Gtk.Box (lookup :a b))", Form::Lookup),
-        ("(Gtk.Box :a (lookup :a b))", Form::Lookup),
+        ("(bind a :b)", Form::Bind),
+        ("(Gtk.Box (bind a :b))", Form::Bind),
+        ("(Gtk.Box (tag x (bind a :b)))", Form::Bind),
+        ("(lookup b :a)", Form::Lookup),
+        ("(Gtk.Box (lookup b :a))", Form::Lookup),
+        ("(Gtk.Box :a (lookup b :a))", Form::Lookup),
         ("(Gtk.Box :a (template T))", Form::Template),
         ("(Gtk.Box (template T))", Form::Template),
         ("(template T (template Gtk.ListItem))", Form::Template),
@@ -789,6 +804,7 @@ fn malformed_forms() {
         ("(Gtk.Box (tag \"x\"))", Form::Tag),
         ("(Gtk.Box (tag :a 1))", Form::Tag),
         ("(Gtk.Box :b (bind x))", Form::Bind),
+        ("(Gtk.Box :b (bind x y))", Form::Bind),
         ("(Gtk.Box :b (bind x.))", Form::Bind),
         ("(Gtk.Box :b (bind .x))", Form::Bind),
         ("(Gtk.Box :id a :b (bind a.b.c))", Form::Bind),
@@ -796,11 +812,10 @@ fn malformed_forms() {
         ("(Gtk.Box :b (bind :inverted true))", Form::Bind),
         ("(Gtk.Box :b (bind \"a.b\"))", Form::Bind),
         ("(Gtk.Box :b (bind (lookup)))", Form::Lookup),
-        ("(Gtk.Box :b (bind (lookup :x)))", Form::Lookup),
-        ("(Gtk.Box :b (bind (lookup x a)))", Form::Lookup),
-        ("(Gtk.Box :b (bind (lookup :x \"a\")))", Form::Lookup),
-        ("(Gtk.Box :b (bind (lookup :x a.b.c)))", Form::Lookup),
-        ("(Gtk.Box :b (bind (lookup :x (_ \"a\"))))", Form::Lookup),
+        ("(Gtk.Box :id a :b (bind (lookup a)))", Form::Lookup),
+        ("(Gtk.Box :b (bind (lookup :x a)))", Form::Lookup),
+        ("(Gtk.Box :b (bind (lookup \"a\" :x)))", Form::Lookup),
+        ("(Gtk.Box :b (bind (lookup (_ \"a\") :x)))", Form::Lookup),
         ("(Gtk.Box :b (_ 1))", Form::Translate),
         ("(Gtk.Box :b (_))", Form::Translate),
         ("(Adw.Breakpoint (set))", Form::Set),
@@ -906,7 +921,7 @@ fn unknown_options() {
             Some("context"),
         ),
         (
-            "(Gtk.Box :b (bind a.b :invert true))",
+            "(Gtk.Box :b (bind a :b :invert true))",
             Form::Bind,
             "invert",
             vec!["bidirectional", "inverted", "sync-create"],
@@ -1046,14 +1061,14 @@ fn the_same_attribute_or_option_twice() {
 fn unknown_ids() {
     for (source, name, suggestion) in [
         (
-            "(Gtk.Label :label (bind layuot.text))\n(Gtk.Box :id layout)",
+            "(Gtk.Label :label (bind layuot :text))\n(Gtk.Box :id layout)",
             "layuot",
             Some("layout"),
         ),
         ("(Gtk.Box (on a f :object nobody))", "nobody", None),
-        ("(Gtk.Label :label (bind template.x))", "template", None),
+        ("(Gtk.Label :label (bind template :x))", "template", None),
         (
-            "(template T (Gtk.L :label (bind templat.x)))",
+            "(template T (Gtk.L :label (bind templat :x)))",
             "templat",
             Some("template"),
         ),
@@ -1073,7 +1088,7 @@ fn unknown_ids() {
 
 #[test]
 fn an_id_may_be_used_before_it_is_defined() {
-    model("(Gtk.Box (Gtk.Label :label (bind later.text)) (Gtk.Entry :id later))");
+    model("(Gtk.Box (Gtk.Label :label (bind later :text)) (Gtk.Entry :id later))");
     model("(Adw.Breakpoint (set later :x 1))\n(Gtk.Box :id later)");
 }
 
@@ -1326,7 +1341,7 @@ fn all_errors_are_collected_in_source_order() {
 
 #[test]
 fn reference_errors_wait_until_the_structure_is_clean() {
-    let unknown = "(Gtk.Label :label (bind nobody.x))";
+    let unknown = "(Gtk.Label :label (bind nobody :x))";
     assert_eq!(codes(unknown), ["unknown-id"]);
     assert_eq!(
         codes(&format!("{unknown}\n(Gtk.Box :d)")),

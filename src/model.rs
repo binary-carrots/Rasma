@@ -255,7 +255,8 @@ pub enum Expression {
     Lookup(Lookup),
 }
 
-/// Reads one property of what `source` evaluates to.
+/// Reads one property of what `source` evaluates to. A `lookup` form with
+/// several properties becomes one of these inside another.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Lookup {
     pub property: String,

@@ -191,11 +191,11 @@ That separation is the heart of the design. You can improve the wording without 
 | `analyzer/top_level.rs` | The top level of a file, and `using`. |
 | `analyzer/object.rs` | **The heart:** objects, templates, properties, relations and signals. |
 | `analyzer/value.rs` | Property values, `(_ ...)` and `(bind ...)`. |
-| `analyzer/names.rs` | The rules for the names of types, templates and tags, and for `object.property`. |
+| `analyzer/names.rs` | The rules for the names of types, templates and tags, and spotting `object.property`, which is an error. |
 | `analyzer/options.rs` | Reads `:keyword value` options from a form. |
 | `analyzer/items.rs` | A small helper for walking through the arguments of a form. |
 | `analyzer/shorthand.rs` | `margins`, `styles`, `strings` and `set`. |
-| `analyzer/expression.rs` | `(lookup ...)`, which can hold another lookup. |
+| `analyzer/expression.rs` | Expressions: `(lookup ...)`. |
 | `analyzer/list_item.rs` | The templates of list items, inside a factory. |
 | `analyzer/target.rs` | Action targets, on widgets and in menus. |
 | `analyzer/tag.rs`, `analyzer/menu.rs` | `(tag ...)` and `(menu ...)`. |
