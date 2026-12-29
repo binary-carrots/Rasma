@@ -1,0 +1,18 @@
+---
+source: src/analyzer/tests.rs
+expression: "label.body.properties[0].value.to_edn().to_string()"
+---
+{:kind :expression-binding
+ :expression {:kind :lookup
+              :property "city"
+              :library "Gtk"
+              :type "Address"
+              :source {:kind :lookup
+                       :property "address"
+                       :library nil
+                       :type "Person"
+                       :source {:kind :lookup
+                                :property "item"
+                                :library nil
+                                :type nil
+                                :source {:kind :object-id, :id "me"}}}}}

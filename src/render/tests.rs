@@ -170,6 +170,7 @@ fn every_message() {
         "(Gtk.Box (tag))",
         "(Gtk.Box :b (_ 1))",
         "(Gtk.Box :b (bind x))",
+        "(Gtk.Box :b (bind (lookup x)))",
         "(menu)",
         "(menu :id m (section (item)))",
         "(Gtk.Box (margins))",
@@ -188,6 +189,7 @@ fn every_message() {
         "(styles \"a\")",
         "(_ \"x\")",
         "(bind a.b)",
+        "(Gtk.Label :label (lookup :title song))",
         // values and options
         "()",
         "(\"a\")",
@@ -200,6 +202,7 @@ fn every_message() {
         "(menu :id m (item :a [x]))",
         "(Gtk.Button\n  (on clicked f :afte true))",
         "(Gtk.Button (on clicked f :zzzzzz true))",
+        "(Gtk.Label :label (bind (lookup :title song) :inverted true))",
         "(Gtk.Box :b {:c 1})",
         "(using Gtk 3.0)",
         // duplicates

@@ -159,8 +159,13 @@ pub struct MenuGroup {
 pub enum Value {
     Text(Text),
     Nil(Span),
-    Vector { items: Vec<Value>, span: Span },
+    Vector {
+        items: Vec<Value>,
+        span: Span,
+    },
     Binding(Binding),
+    /// A binding to an expression, like `(bind (lookup ...))`.
+    ExpressionBinding(Expression),
     Object(Box<Object>),
     Menu(Menu),
 }
@@ -232,5 +237,23 @@ pub struct Binding {
     pub sync_create: bool,
     pub inverted: bool,
     pub bidirectional: bool,
+    pub span: Span,
+}
+
+/// Something GTK evaluates to get a value.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Expression {
+    /// The id of an object, or `template`.
+    Object(String),
+    Lookup(Lookup),
+}
+
+/// Reads one property of what `source` evaluates to.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lookup {
+    pub property: String,
+    pub source: Box<Expression>,
+    /// The type of the source, for when GTK cannot know it.
+    pub source_type: Option<TypeName>,
     pub span: Span,
 }

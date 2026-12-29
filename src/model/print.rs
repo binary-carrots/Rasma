@@ -1,8 +1,8 @@
 //! Prints the model as EDN, for `--model` and the tests.
 
 use super::{
-    Attribute, Body, Menu, MenuChild, MenuGroup, Model, Object, Property, Relation, Scalar,
-    ScalarKind, Signal, Tag, TagContent, Template, Text, Using, Value,
+    Attribute, Body, Expression, Menu, MenuChild, MenuGroup, Model, Object, Property, Relation,
+    Scalar, ScalarKind, Signal, Tag, TagContent, Template, Text, Using, Value,
 };
 use crate::edn::Edn;
 
@@ -219,8 +219,36 @@ impl Value {
                 ("inverted", Edn::Boolean(binding.inverted)),
                 ("bidirectional", Edn::Boolean(binding.bidirectional)),
             ]),
+            Value::ExpressionBinding(expression) => Edn::Map(vec![
+                ("kind", Edn::Keyword("expression-binding")),
+                ("expression", expression.to_edn()),
+            ]),
             Value::Object(object) => object.to_edn(),
             Value::Menu(menu) => menu.to_edn(),
+        }
+    }
+}
+
+impl Expression {
+    fn to_edn(&self) -> Edn {
+        match self {
+            Expression::Object(id) => Edn::Map(vec![
+                ("kind", Edn::Keyword("object-id")),
+                ("id", string(id)),
+            ]),
+            Expression::Lookup(lookup) => {
+                let source_type = lookup.source_type.as_ref();
+                Edn::Map(vec![
+                    ("kind", Edn::Keyword("lookup")),
+                    ("property", string(&lookup.property)),
+                    (
+                        "library",
+                        optional_string(source_type.and_then(|t| t.library.as_deref())),
+                    ),
+                    ("type", optional_string(source_type.map(|t| &*t.name))),
+                    ("source", lookup.source.to_edn()),
+                ])
+            }
         }
     }
 }

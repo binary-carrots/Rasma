@@ -334,6 +334,13 @@ fn describe(error: &Error) -> Message {
             .text("and the second one is here:")
             .excerpt(span)
             .text("Ids must be unique within a file."),
+        ErrorKind::OptionsOnExpression => Message::new("OPTIONS ON AN EXPRESSION")
+            .text("A `bind` form that holds an expression takes no options:")
+            .excerpt(span)
+            .text(
+                "Options like `:bidirectional` only work when you bind directly to a \
+                 property, like `(bind template.dark-mode :bidirectional true)`.",
+            ),
         ErrorKind::ReservedId => Message::new("RESERVED ID")
             .text("`template` cannot be used as an id:")
             .excerpt(span)
@@ -517,6 +524,7 @@ fn allowed_place(form: Form) -> &'static str {
         Form::Strings => "directly inside a `Gtk.StringList`.",
         Form::Set => "directly inside an `Adw.Breakpoint`.",
         Form::Translate | Form::Bind => "as the value of a property.",
+        Form::Lookup => "inside a `bind` form, like `(bind (lookup ...))`.",
         Form::Template => "at the top level of a file, or directly inside an object.",
     }
 }

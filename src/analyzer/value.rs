@@ -2,7 +2,7 @@
 
 use crate::ast::{Node, NodeKind};
 use crate::error::{ErrorKind, Expected, Found, Place};
-use crate::model::{Binding, Scalar, Text, Translatable, Value};
+use crate::model::{Binding, Expression, Scalar, Text, Translatable, Value};
 use crate::syntax::Form;
 
 use super::names::split_property;
@@ -44,7 +44,7 @@ impl Analyzer<'_> {
                     .map(|t| Value::Text(Text::Translatable(t)));
             }
             Head::Special(Form::Bind) => {
-                return self.binding(node, &items[1..]).map(Value::Binding);
+                return self.bind(node, &items[1..]);
             }
             Head::Special(Form::Menu) => return Some(Value::Menu(self.menu(node, &items[1..]))),
             Head::Special(form) => self.report(ErrorKind::MisplacedForm(form), node.span),
@@ -94,11 +94,25 @@ impl Analyzer<'_> {
         })
     }
 
-    fn binding(&mut self, node: &Node, args: &[Node]) -> Option<Binding> {
+    /// `(bind source.property)`, with options, or `(bind (lookup ...))`.
+    fn bind(&mut self, node: &Node, args: &[Node]) -> Option<Value> {
         let Some((target, options)) = args.split_first() else {
             self.report(ErrorKind::MalformedForm(Form::Bind), node.span);
             return None;
         };
+        if let NodeKind::List(items) = &target.kind
+            && let Head::Special(Form::Lookup) = head(items)
+        {
+            if let (Some(first), Some(last)) = (options.first(), options.last()) {
+                self.report(ErrorKind::OptionsOnExpression, first.span.to(last.span));
+            }
+            let lookup = self.lookup(target, &items[1..])?;
+            return Some(Value::ExpressionBinding(Expression::Lookup(lookup)));
+        }
+        self.binding(node, target, options).map(Value::Binding)
+    }
+
+    fn binding(&mut self, node: &Node, target: &Node, options: &[Node]) -> Option<Binding> {
         let Some((source, property)) = target.as_symbol().and_then(split_property) else {
             self.report(ErrorKind::MalformedForm(Form::Bind), node.span);
             return None;

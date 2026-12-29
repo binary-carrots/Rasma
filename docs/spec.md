@@ -349,7 +349,7 @@ The `bind` form represents a property binding. The value of a property is kept i
   :label (bind template.username))
 ```
 
-A binding is written `(bind source.property)`, optionally followed by options. The source is one of two things.
+A binding to one property is written `(bind source.property)`, optionally followed by options. The source is one of two things. To reach a value that is several steps away, bind to a `lookup` instead, described below.
 
 **`template`** is the instance of the template being defined. It is not an object id in the file. Its properties are the GObject properties of the custom widget class, including the properties it inherits from its parent type. The properties that the application adds to its own class must be declared and implemented by the application. Rasma and GtkBuilder do not create them.
 
@@ -390,7 +390,51 @@ GtkBuilder itself does not copy the value on loading unless `sync-create` is giv
 
 The analyzer can only check that `:inverted` is used on booleans when it has metadata for the types.
 
-A binding reads a single property of its source. Chains such as `(bind list.selected-item.string)` are postponed (see section 17).
+### Lookups
+
+`(bind source.property)` reads a single property of its source. A `lookup` can go further, for example to show the title of the selected song in a list:
+
+```clojure
+(Gtk.Label
+  :label (bind (lookup :title selection.selected-item :as app/Song)))
+```
+
+A lookup is written `(lookup :property source :as Type)`. It reads `:property` of the source, which is one of:
+
+- an object id, or `template` inside a template: `(lookup :text search-entry)`
+- one property of an object, `id.property`, which is a shortcut described below
+- another lookup, for longer chains:
+
+```clojure
+(lookup :city
+  (lookup :address selection.selected-item :as app/Person)
+  :as app/Address)
+```
+
+`id.property` is a shortcut for a lookup of one property of an object. These two mean the same:
+
+```clojure
+(lookup :title selection.selected-item :as app/Song)
+(lookup :title (lookup :selected-item selection) :as app/Song)
+```
+
+The shortcut exists because this is the most common use of a lookup: the row of a list reads from `template.item`, and a details pane reads from `selection.selected-item`. It is written like the source of a plain `bind`, and it covers one property only. Longer chains are nested, so that each step can have its own `:as`.
+
+`:as` names the type of the source, written like any other type (see section 5). It is optional, because GTK knows the type of an object with an id and of most properties. It is needed when a property can hold any object, such as `selected-item` of a selection or `item` of a list item. The analyzer cannot tell yet when it is missing, so GTK reports that when the interface is loaded.
+
+The property is kept in sync in one direction, and its value is also set when the interface is loaded. If a step of the lookup has no value, for example because nothing is selected, the property keeps the value it had.
+
+GtkBuilder writes such a binding as a `<binding>` element, which has no flags, so the binding options cannot be used with a lookup:
+
+```xml
+<binding name="label">
+  <lookup name="title" type="Song">
+    <lookup name="selected-item">selection</lookup>
+  </lookup>
+</binding>
+```
+
+A `lookup` can only be used inside a `bind` form or another `lookup`.
 
 ## 10. Custom tags
 
@@ -701,7 +745,7 @@ How Rasma writes such a template, and how it is emitted, is undecided. The analy
 
 ### Expressions
 
-Expressions go beyond a single `(bind source.property)`: chains through several properties, closures, fallbacks and type annotations. GtkBuilder supports lookups, closures and constants, and a way to write them in Rasma is still to be designed, including how to give types where Rasma cannot infer them. `bind` currently takes one `source.property`. GtkBuilder writes longer expressions as a `<binding>` element, which has no flags, so the options of `bind` will not apply to them.
+A `bind` can hold a `lookup` (see section 9), but not yet the other expressions that GtkBuilder supports: closures, which call a function of the application, and fallbacks for when a lookup has no value. Some properties, such as `expression` of a `Gtk.DropDown`, take an expression itself instead of its value, and Rasma has no way to write that yet.
 
 ### The translation domain
 

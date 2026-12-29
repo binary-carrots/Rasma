@@ -63,6 +63,8 @@ pub enum ErrorKind {
         expected: Expected,
         found: Found,
     },
+    /// Options on a `bind` that holds an expression, which GTK has none for.
+    OptionsOnExpression,
     UnknownOption {
         form: Form,
         option: String,
@@ -149,6 +151,7 @@ impl ErrorKind {
             ErrorKind::InvalidListHead { .. } => "invalid-list-head",
             ErrorKind::MissingValue { .. } => "missing-value",
             ErrorKind::WrongValueType { .. } => "wrong-value-type",
+            ErrorKind::OptionsOnExpression => "options-on-expression",
             ErrorKind::UnknownOption { .. } => "unknown-option",
             ErrorKind::MapNotSupported => "map-not-supported",
             ErrorKind::DuplicateUsing { .. } => "duplicate-using",

@@ -402,6 +402,16 @@ I could not make sense of this `bind` form:
 It should look like this: `(bind template.property)`
 
 
+-- MALFORMED LOOKUP FORM -------------------------------------------- window.rsm
+
+I could not make sense of this `lookup` form:
+
+1| (Gtk.Box :b (bind (lookup x)))
+                     ^^^^^^^^^^
+
+It should look like this: `(lookup :title template.item :as app/Song)`
+
+
 -- MISSING MENU ID -------------------------------------------------- window.rsm
 
 This menu has no id, so nothing can use it:
@@ -572,6 +582,16 @@ I found a `bind` form where it is not allowed:
 A `bind` form can only be used as the value of a property.
 
 
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `lookup` form where it is not allowed:
+
+1| (Gtk.Label :label (lookup :title song))
+                     ^^^^^^^^^^^^^^^^^^^^
+
+A `lookup` form can only be used inside a `bind` form, like `(bind (lookup ...))`.
+
+
 -- INVALID LIST ----------------------------------------------------- window.rsm
 
 I found an empty list:
@@ -670,6 +690,16 @@ The `on` form has no option called `:zzzzzz`:
                              ^^^^^^^
 
 The options it understands are `:after`, `:object` and `:swapped`.
+
+
+-- OPTIONS ON AN EXPRESSION ----------------------------------------- window.rsm
+
+A `bind` form that holds an expression takes no options:
+
+1| (Gtk.Label :label (bind (lookup :title song) :inverted true))
+                                                ^^^^^^^^^^^^^^
+
+Options like `:bidirectional` only work when you bind directly to a property, like `(bind template.dark-mode :bidirectional true)`.
 
 
 -- MAPS ARE NOT USED YET -------------------------------------------- window.rsm

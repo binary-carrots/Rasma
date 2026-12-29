@@ -260,6 +260,7 @@ impl Analyzer<'_> {
                 | Form::Menu
                 | Form::Translate
                 | Form::Bind
+                | Form::Lookup
                 | Form::Set
                 | Form::Strings),
             ) => {

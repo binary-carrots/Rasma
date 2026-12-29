@@ -294,6 +294,43 @@ fn wrong_binding_options() {
 }
 
 #[test]
+fn a_binding_to_a_lookup() {
+    let label = object(
+        "(Gtk.Label :id me :label
+           (bind (lookup :city (lookup :address me.item :as app/Person) :as Gtk.Address)))",
+    );
+    insta::assert_snapshot!(label.body.properties[0].value.to_edn().to_string());
+}
+
+#[test]
+fn a_property_as_the_source_is_a_shortcut_for_a_lookup() {
+    let printed = |source: &str| {
+        let label = object(&format!("(Gtk.Label :id a :b (bind (lookup :x {source})))"));
+        label.body.properties[0].value.to_edn().to_string()
+    };
+    assert_eq!(printed("a.y"), printed("(lookup :y a)"));
+}
+
+#[test]
+fn wrong_lookups() {
+    for (binding, code) in [
+        ("(lookup :x a) :inverted true", "options-on-expression"),
+        ("(lookup :x a) :inverted", "options-on-expression"),
+        ("(lookup :x a :as)", "missing-value"),
+        ("(lookup :x a :as \"T\")", "wrong-value-type"),
+        ("(lookup :x a :as string)", "invalid-type-name"),
+        ("(lookup :x a :is Gtk.Box)", "unknown-option"),
+        ("(lookup :x a :as Gsk.Path)", "missing-using"),
+        ("(lookup :x nobody)", "unknown-id"),
+        ("(lookup :x nobody.y)", "unknown-id"),
+        ("(lookup :x (lookup :y nobody))", "unknown-id"),
+    ] {
+        let source = format!("(Gtk.Box :id a :b (bind {binding}))");
+        assert_eq!(error(&source).kind.code(), code, "{source}");
+    }
+}
+
+#[test]
 fn signals() {
     let source = "(Gtk.Button :id other
            (on clicked any_name_at_all)
@@ -591,6 +628,9 @@ fn forms_in_the_wrong_place() {
         ("(bind a.b)", Form::Bind),
         ("(Gtk.Box (bind a.b))", Form::Bind),
         ("(Gtk.Box (tag x (bind a.b)))", Form::Bind),
+        ("(lookup :a b)", Form::Lookup),
+        ("(Gtk.Box (lookup :a b))", Form::Lookup),
+        ("(Gtk.Box :a (lookup :a b))", Form::Lookup),
         ("(Gtk.Box :a (template T))", Form::Template),
         ("(margins :all 1)", Form::Margins),
         ("(Gtk.Box :a (margins :all 1))", Form::Margins),
@@ -630,6 +670,12 @@ fn malformed_forms() {
         ("(Gtk.Box :b (bind))", Form::Bind),
         ("(Gtk.Box :b (bind :inverted true))", Form::Bind),
         ("(Gtk.Box :b (bind \"a.b\"))", Form::Bind),
+        ("(Gtk.Box :b (bind (lookup)))", Form::Lookup),
+        ("(Gtk.Box :b (bind (lookup :x)))", Form::Lookup),
+        ("(Gtk.Box :b (bind (lookup x a)))", Form::Lookup),
+        ("(Gtk.Box :b (bind (lookup :x \"a\")))", Form::Lookup),
+        ("(Gtk.Box :b (bind (lookup :x a.b.c)))", Form::Lookup),
+        ("(Gtk.Box :b (bind (lookup :x (_ \"a\"))))", Form::Lookup),
         ("(Gtk.Box :b (_ 1))", Form::Translate),
         ("(Gtk.Box :b (_))", Form::Translate),
         ("(Adw.Breakpoint (set))", Form::Set),
