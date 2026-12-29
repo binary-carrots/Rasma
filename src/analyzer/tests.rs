@@ -860,6 +860,11 @@ fn forms_in_the_wrong_place() {
         ("(strings \"a\")", Form::Strings),
         ("(Gtk.Box (strings \"a\"))", Form::Strings),
         ("(Gtk.Box :a (strings \"a\"))", Form::Strings),
+        ("(widgets a)", Form::Widgets),
+        ("(Gtk.Box (widgets a))", Form::Widgets),
+        ("(Gtk.SizeGroup :a (widgets a))", Form::Widgets),
+        ("(app/SizeGroup (widgets a))", Form::Widgets),
+        ("(Gtk.SizeGroup (strings \"a\"))", Form::Strings),
         ("(styles \"a\")", Form::Styles),
         ("(Gtk.Box (tag x (styles \"a\")))", Form::Styles),
         ("(set a :b 1)", Form::Set),
@@ -909,6 +914,7 @@ fn malformed_forms() {
         ("(Gtk.Box (margins))", Form::Margins),
         ("(Gtk.StringList (strings))", Form::Strings),
         ("(Gtk.StringList (strings (_ 1)))", Form::Translate),
+        ("(Gtk.SizeGroup (widgets))", Form::Widgets),
         ("(Gtk.Label (styles))", Form::Styles),
     ] {
         let expected = ErrorKind::MalformedForm(form);
@@ -1159,6 +1165,11 @@ fn unknown_ids() {
             "bax",
             Some("box"),
         ),
+        (
+            "(Gtk.Box :id box)\n(Gtk.SizeGroup (widgets box bax))",
+            "bax",
+            Some("box"),
+        ),
     ] {
         let expected = ErrorKind::UnknownId {
             name: name.to_string(),
@@ -1172,6 +1183,7 @@ fn unknown_ids() {
 fn an_id_may_be_used_before_it_is_defined() {
     model("(Gtk.Box (Gtk.Label :label (bind later :text)) (Gtk.Entry :id later))");
     model("(Adw.Breakpoint (set later :x 1))\n(Gtk.Box :id later)");
+    model("(Gtk.SizeGroup (widgets later))\n(Gtk.Box :id later)");
 }
 
 // --- Shorthand -------------------------------------------------------------
@@ -1235,6 +1247,20 @@ fn strings_become_an_items_tag() {
     let kinds: Vec<_> = errors.iter().map(|e| e.kind.clone()).collect();
     let place = Place::Strings;
     let expected = [Found::Symbol, Found::Integer, Found::Vector]
+        .map(|found| ErrorKind::UnexpectedForm { found, place });
+    assert_eq!(kinds, expected);
+}
+
+#[test]
+fn widgets_become_a_widgets_tag() {
+    let source = "(Gtk.SizeGroup (widgets a b))\n(Gtk.Box :id a)\n(Gtk.Box :id b)";
+    let group = &model(source).objects[0];
+    insta::assert_snapshot!(group.body.tags[0].to_edn().to_string());
+
+    let errors = errors("(Gtk.SizeGroup (widgets a \"b\" 1 [c]))\n(Gtk.Box :id a)");
+    let kinds: Vec<_> = errors.iter().map(|e| e.kind.clone()).collect();
+    let place = Place::Widgets;
+    let expected = [Found::String, Found::Integer, Found::Vector]
         .map(|found| ErrorKind::UnexpectedForm { found, place });
     assert_eq!(kinds, expected);
 }

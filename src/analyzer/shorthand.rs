@@ -71,6 +71,37 @@ impl Analyzer<'_> {
         }
     }
 
+    /// `(widgets button1 button2)` becomes a `<widgets>` element, which fills
+    /// a `Gtk.SizeGroup`.
+    pub(super) fn widgets(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
+        if args.is_empty() {
+            self.report(ErrorKind::MalformedForm(Form::Widgets), node.span);
+            return;
+        }
+
+        let mut content = Vec::new();
+        for widget in args {
+            match widget.as_symbol() {
+                Some(id) => {
+                    self.refer_to_id(id, widget.span);
+                    content.push(TagContent::Tag(Tag {
+                        name: "widget".to_string(),
+                        attributes: vec![attribute("name", Scalar::symbol(id, widget.span))],
+                        content: vec![],
+                        span: widget.span,
+                    }));
+                }
+                None => self.unexpected(widget, Place::Widgets, widget.span),
+            }
+        }
+        body.tags.push(Tag {
+            name: "widgets".to_string(),
+            attributes: vec![],
+            content,
+            span: node.span,
+        });
+    }
+
     /// `(strings "Violin" (_ "Harp"))` becomes an `<items>` element, which
     /// fills a `Gtk.StringList`.
     pub(super) fn strings(&mut self, body: &mut Body, node: &Node, args: &[Node]) {

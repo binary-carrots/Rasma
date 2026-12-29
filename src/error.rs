@@ -284,6 +284,7 @@ pub enum Place {
     Lookup,
     Try,
     Closure,
+    Widgets,
     Strings,
     Styles,
     Menu,

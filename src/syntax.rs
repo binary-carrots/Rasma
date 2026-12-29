@@ -103,6 +103,7 @@ pub enum Form {
     Menu,
     Margins,
     Set,
+    Widgets,
     Strings,
     Styles,
 }
@@ -122,6 +123,7 @@ impl Form {
             "menu" => Some(Form::Menu),
             "margins" => Some(Form::Margins),
             "set" => Some(Form::Set),
+            "widgets" => Some(Form::Widgets),
             "strings" => Some(Form::Strings),
             "styles" => Some(Form::Styles),
             _ => None,
@@ -142,6 +144,7 @@ impl Form {
             Form::Menu => "menu",
             Form::Margins => "margins",
             Form::Set => "set",
+            Form::Widgets => "widgets",
             Form::Strings => "strings",
             Form::Styles => "styles",
         }
@@ -162,6 +165,7 @@ impl Form {
             Form::Menu => "(menu :id primary-menu (item :label \"Open\" :action \"app.open\"))",
             Form::Margins => "(margins :all 12)",
             Form::Set => "(set box :orientation vertical :spacing 6)",
+            Form::Widgets => "(widgets button1 button2)",
             Form::Strings => "(strings \"Violin\" \"Guitar\" (_ \"Harp\"))",
             Form::Styles => "(styles \"suggested-action\" \"pill\")",
         }

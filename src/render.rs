@@ -614,6 +614,7 @@ fn allowed_place(form: Form) -> &'static str {
         Form::On | Form::Tag | Form::Margins | Form::Styles => {
             "directly inside an object or a template."
         }
+        Form::Widgets => "directly inside a `Gtk.SizeGroup`.",
         Form::Strings => "directly inside a `Gtk.StringList`.",
         Form::Set => "directly inside an `Adw.Breakpoint`.",
         Form::Translate | Form::Bind => "as the value of a property.",
@@ -701,6 +702,11 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
             "inside a `closure` form",
             "The arguments of a `closure` are expressions like `(lookup file :size)`, and \
              fixed values: a string, a number, `true`, `false` or `(_ \"text\")`.",
+        ),
+        Place::Widgets => (
+            "inside a `widgets` form",
+            "A `widgets` form takes a list of widget IDs, like \
+             `(widgets button1 button2)`.",
         ),
         Place::Strings => (
             "inside a `strings` form",

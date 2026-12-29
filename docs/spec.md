@@ -610,6 +610,20 @@ Writing a margin property such as `:margin-top` in the same object as a `margins
 
 `strings` can only be used directly inside a `Gtk.StringList`.
 
+### widgets
+
+```clojure
+(Gtk.SizeGroup
+  :mode horizontal
+  (widgets button1 button2))
+```
+
+`widgets` lists the widgets of a `Gtk.SizeGroup`, which gives them all the same size. It takes the ids of widgets in the same file, and expands to `(tag widgets (tag widget :name button1) (tag widget :name button2))`.
+
+`widgets` can only be used directly inside a `Gtk.SizeGroup`.
+
+The analyzer checks that each id exists, and suggests the closest one when it does not. It does not check that the id belongs to a widget.
+
 ### set
 
 ```clojure

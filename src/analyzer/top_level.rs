@@ -47,6 +47,7 @@ impl Analyzer<'_> {
                 | Form::Closure
                 | Form::Margins
                 | Form::Set
+                | Form::Widgets
                 | Form::Strings
                 | Form::Styles),
             ) => self.report(ErrorKind::MisplacedForm(form), node.span),

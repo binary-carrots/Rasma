@@ -1,0 +1,15 @@
+---
+source: src/analyzer/tests.rs
+expression: "group.body.tags[0].to_edn().to_string()"
+---
+{:kind :tag
+ :name "widgets"
+ :attributes []
+ :content [{:kind :tag
+            :name "widget"
+            :attributes [{:name "name", :value {:kind :symbol, :value a}}]
+            :content []}
+           {:kind :tag
+            :name "widget"
+            :attributes [{:name "name", :value {:kind :symbol, :value b}}]
+            :content []}]}

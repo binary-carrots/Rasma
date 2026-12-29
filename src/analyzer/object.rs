@@ -247,6 +247,9 @@ impl Analyzer<'_> {
             Head::Special(Form::Margins) => self.margins(body, node, args),
             // only a breakpoint has setters
             Head::Special(Form::Set) if owner.is("Adw", "Breakpoint") => self.set(body, node, args),
+            Head::Special(Form::Widgets) if owner.is("Gtk", "SizeGroup") => {
+                self.widgets(body, node, args)
+            }
             Head::Special(Form::Strings) if owner.is("Gtk", "StringList") => {
                 self.strings(body, node, args)
             }
@@ -261,6 +264,7 @@ impl Analyzer<'_> {
                 | Form::Try
                 | Form::Closure
                 | Form::Set
+                | Form::Widgets
                 | Form::Strings),
             ) => {
                 self.report(ErrorKind::MisplacedForm(form), node.span);
