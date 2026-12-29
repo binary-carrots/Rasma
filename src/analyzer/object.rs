@@ -245,6 +245,7 @@ impl Analyzer<'_> {
                 self.item_template(body, node, args);
             }
             Head::Special(Form::Margins) => self.margins(body, node, args),
+            Head::Special(Form::Layout) => self.layout(body, node, args),
             // only a breakpoint has setters
             Head::Special(Form::Set) if owner.is("Adw", "Breakpoint") => self.set(body, node, args),
             Head::Special(Form::Widgets) if owner.is("Gtk", "SizeGroup") => {

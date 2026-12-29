@@ -472,6 +472,16 @@ I could not make sense of this `margins` form:
 It should look like this: `(margins :all 12)`
 
 
+-- MALFORMED LAYOUT FORM -------------------------------------------- window.rsm
+
+I could not make sense of this `layout` form:
+
+1| (Gtk.Box (layout))
+            ^^^^^^^^
+
+It should look like this: `(layout :column 1 :row 0)`
+
+
 -- MALFORMED SET FORM ----------------------------------------------- window.rsm
 
 I could not make sense of this `set` form:
@@ -570,6 +580,16 @@ I found a `margins` form where it is not allowed:
    ^^^^^^^^^^^^^^^^
 
 A `margins` form can only be used directly inside an object or a template.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `layout` form where it is not allowed:
+
+1| (layout :column 1)
+   ^^^^^^^^^^^^^^^^^^
+
+A `layout` form can only be used directly inside an object or a template.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm

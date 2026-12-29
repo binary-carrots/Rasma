@@ -194,7 +194,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `analyzer/names.rs` | The rules for the names of types, templates and tags, and spotting `object.property`, which is an error. |
 | `analyzer/options.rs` | Reads `:keyword value` options from a form. |
 | `analyzer/items.rs` | A small helper for walking through the arguments of a form. |
-| `analyzer/shorthand.rs` | `margins`, `styles`, `strings`, `widgets` and `set`. |
+| `analyzer/shorthand.rs` | `margins`, `layout`, `styles`, `strings`, `widgets` and `set`. |
 | `analyzer/expression.rs` | Expressions: `(lookup ...)`, `(try ...)` and `(closure ...)`. |
 | `analyzer/list_item.rs` | The templates of list items, inside a factory. |
 | `analyzer/target.rs` | Action targets, on widgets and in menus. |

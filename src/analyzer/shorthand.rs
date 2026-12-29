@@ -71,6 +71,38 @@ impl Analyzer<'_> {
         }
     }
 
+    /// `(layout :column 1 :row 0)` becomes a `<layout>` element, which places
+    /// a widget in its parent. Any name is accepted, because the valid ones
+    /// depend on the parent.
+    pub(super) fn layout(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
+        if args.is_empty() {
+            self.report(ErrorKind::MalformedForm(Form::Layout), node.span);
+            return;
+        }
+
+        let content = self
+            .property_list(args, AttributeOwner::Layout)
+            .into_iter()
+            .map(|property| {
+                TagContent::Tag(Tag {
+                    name: "property".to_string(),
+                    attributes: vec![attribute(
+                        "name",
+                        Scalar::symbol(&property.name, property.name_span),
+                    )],
+                    content: vec![TagContent::Text(property.value)],
+                    span: property.span,
+                })
+            })
+            .collect();
+        body.tags.push(Tag {
+            name: "layout".to_string(),
+            attributes: vec![],
+            content,
+            span: node.span,
+        });
+    }
+
     /// `(widgets button1 button2)` becomes a `<widgets>` element, which fills
     /// a `Gtk.SizeGroup`.
     pub(super) fn widgets(&mut self, body: &mut Body, node: &Node, args: &[Node]) {

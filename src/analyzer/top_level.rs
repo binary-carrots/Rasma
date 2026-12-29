@@ -46,6 +46,7 @@ impl Analyzer<'_> {
                 | Form::Try
                 | Form::Closure
                 | Form::Margins
+                | Form::Layout
                 | Form::Set
                 | Form::Widgets
                 | Form::Strings

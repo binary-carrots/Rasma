@@ -611,7 +611,7 @@ fn allowed_place(form: Form) -> &'static str {
     match form {
         Form::Using => "at the top level of a file.",
         Form::Menu => "at the top level of a file, or as the value of a property.",
-        Form::On | Form::Tag | Form::Margins | Form::Styles => {
+        Form::On | Form::Tag | Form::Margins | Form::Layout | Form::Styles => {
             "directly inside an object or a template."
         }
         Form::Widgets => "directly inside a `Gtk.SizeGroup`.",

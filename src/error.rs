@@ -315,6 +315,7 @@ pub enum AttributeOwner {
     Section,
     Submenu,
     Set,
+    Layout,
 }
 
 impl AttributeOwner {
@@ -325,6 +326,7 @@ impl AttributeOwner {
             AttributeOwner::Section => "section",
             AttributeOwner::Submenu => "submenu",
             AttributeOwner::Set => "`set` form",
+            AttributeOwner::Layout => "`layout` form",
         }
     }
 }

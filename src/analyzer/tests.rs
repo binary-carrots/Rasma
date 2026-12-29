@@ -857,6 +857,10 @@ fn forms_in_the_wrong_place() {
         ("(margins :all 1)", Form::Margins),
         ("(Gtk.Box :a (margins :all 1))", Form::Margins),
         ("(Gtk.Box (:top (margins :all 1)))", Form::Margins),
+        ("(layout :a 1)", Form::Layout),
+        ("(Gtk.Box :a (layout :a 1))", Form::Layout),
+        ("(Gtk.Box (:top (layout :a 1)))", Form::Layout),
+        ("(Gtk.Box (tag x (layout :a 1)))", Form::Layout),
         ("(strings \"a\")", Form::Strings),
         ("(Gtk.Box (strings \"a\"))", Form::Strings),
         ("(Gtk.Box :a (strings \"a\"))", Form::Strings),
@@ -912,6 +916,7 @@ fn malformed_forms() {
         ("(template)", Form::Template),
         ("(template \"T\")", Form::Template),
         ("(Gtk.Box (margins))", Form::Margins),
+        ("(Gtk.Box (layout))", Form::Layout),
         ("(Gtk.StringList (strings))", Form::Strings),
         ("(Gtk.StringList (strings (_ 1)))", Form::Translate),
         ("(Gtk.SizeGroup (widgets))", Form::Widgets),
@@ -931,6 +936,7 @@ fn a_keyword_without_a_value() {
         ("(Gtk.Box :id)", "id"),
         ("(Gtk.Box :id :b 1)", "id"),
         ("(Gtk.Box (margins :all))", "all"),
+        ("(Gtk.Box (layout :column))", "column"),
         ("(menu :id)", "id"),
         ("(menu :id m (item :label))", "label"),
         ("(menu :id m (section :label))", "label"),
@@ -1122,6 +1128,7 @@ fn the_same_property_twice() {
 fn the_same_attribute_or_option_twice() {
     for (source, expected_owner) in [
         ("(Gtk.Box (tag x :a 1 :a 2))", AttributeOwner::Tag),
+        ("(Gtk.Box (layout :a 1 :a 2))", AttributeOwner::Layout),
         ("(menu :id m (item :a 1 :a 2))", AttributeOwner::MenuItem),
         ("(menu :id m (section :a 1 :a 2))", AttributeOwner::Section),
         ("(menu :id m (submenu :a 1 :a 2))", AttributeOwner::Submenu),
@@ -1236,6 +1243,30 @@ fn a_margin_points_at_the_option_that_set_it() {
     assert_eq!(location(top.span), [1, 27, 1, 34]);
     assert_eq!(location(bottom.span), [1, 19, 1, 26]);
     assert_eq!(top.from, Some(Form::Margins));
+}
+
+#[test]
+fn layout_becomes_a_layout_tag() {
+    let button = object("(Gtk.Button (layout :column 1 :measure true :transform \"none\"))");
+    assert!(button.body.properties.is_empty());
+    insta::assert_snapshot!(button.body.tags[0].to_edn().to_string());
+
+    // the root of a template is a widget with a parent too
+    model("(template T (layout :column 1))");
+}
+
+#[test]
+fn layout_errors() {
+    for (form, code, start, end) in [
+        ("(layout 1)", "unexpected-form", 21, 22),
+        ("(layout :a [x])", "wrong-value-type", 24, 27),
+        ("(layout :a (bind b :c))", "wrong-value-type", 24, 35),
+    ] {
+        let source = format!("(Gtk.Button {form})");
+        let error = error(&source);
+        assert_eq!(error.kind.code(), code, "{source}");
+        assert_eq!(location(error.span), [1, start, 1, end], "{source}");
+    }
 }
 
 #[test]

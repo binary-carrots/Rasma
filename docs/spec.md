@@ -591,6 +591,26 @@ Writing a margin property such as `:margin-top` in the same object as a `margins
 
 `:start` and `:end` follow the text direction, so they suit right-to-left languages. `:inline` and `:block` are named after the CSS logical properties.
 
+### layout
+
+```clojure
+(Gtk.Grid
+  (Gtk.Button (layout :column 0 :row 0))
+  (Gtk.Button (layout :column 0 :row 1 :row-span 2)))
+```
+
+`layout` says how a widget is placed in its parent. It is written inside the widget and not the parent, and takes keyword/value pairs. Each value is a string, a number, a boolean, a symbol or a translatable string. `(layout :column 0 :row 1)` expands to `(tag layout (tag property :name column 0) (tag property :name row 1))`.
+
+The names that can be used depend on the parent:
+
+| Parent | Names |
+|---|---|
+| `Gtk.Grid` | `:column`, `:row`, `:column-span` and `:row-span` |
+| `Gtk.Overlay` | `:measure` and `:clip-overlay` |
+| `Gtk.Fixed` | `:transform` |
+
+Naming the same one twice is an error. The analyzer does not check that the parent knows a name. GTK warns about an unknown one when the interface is loaded, and ignores it.
+
 ### styles
 
 ```clojure
