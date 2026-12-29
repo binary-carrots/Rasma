@@ -669,11 +669,43 @@ Every other value is a string, a number, a boolean, a symbol or a translatable s
 
 The analyzer checks that each id exists, and suggests the closest one when it does not. It does not check that the id belongs to a widget.
 
+### condition
+
+```clojure
+(Adw.Breakpoint
+  (condition :max-width 500sp)
+  (set sidebar :visible false))
+```
+
+`condition` says when an `Adw.Breakpoint` applies. It holds one test, and expands to `(tag condition "max-width: 500sp")`.
+
+| Test | Value |
+|---|---|
+| `:min-width`, `:max-width`, `:min-height`, `:max-height` | A number with the unit `sp`, `px` or `pt`. Without a unit it is in pixels. |
+| `:min-aspect-ratio`, `:max-aspect-ratio` | The width and the height as whole numbers, like `4/3`, or one whole number. |
+
+`sp` grows with the text size the user chose, so it is usually the best unit.
+
+`and` and `or` combine two or more tests. With `and` all of them must hold, and with `or` one is enough:
+
+```clojure
+(condition (and :min-width 400sp :max-width 800sp))
+
+(condition (or :max-width 400sp :max-height 300sp))
+
+(condition (or :max-width 400sp
+               (and :max-height 300sp :min-width 600sp)))
+```
+
+Tests side by side without `and` or `or` are an error, and so is the same test twice in one group.
+
+`condition` can only be used directly inside an `Adw.Breakpoint`, and only once. `and` and `or` can only be used inside a `condition`. The class has a property called `condition`, but GTK cannot read it from a file, so `:condition` on an `Adw.Breakpoint` is an error.
+
 ### set
 
 ```clojure
 (Adw.Breakpoint
-  (tag condition "max-width: 500sp")
+  (condition :max-width 500sp)
   (set box :orientation vertical :spacing 6)
   (set sidebar :visible false))
 ```

@@ -326,6 +326,38 @@ fn describe(error: &Error) -> Message {
                 ))
                 .did_you_mean(suggestion.map(|name| format!(":{name}")))
         }
+        ErrorKind::InvalidTestValue { name, is_ratio } => Message::new("WRONG KIND OF VALUE")
+            .text(format!(
+                "I cannot use this as the value of `:{name}` in a condition:"
+            ))
+            .excerpt(span)
+            .text(if *is_ratio {
+                "It needs the width and the height as whole numbers, like `4/3`, or one whole \
+                 number."
+            } else {
+                "It needs a number with the unit `sp`, `px` or `pt`, like `500sp`. A number \
+                 without a unit is in pixels."
+            }),
+        ErrorKind::UngroupedTests => Message::new("TESTS WITHOUT `and` OR `or`")
+            .text("I found a second test in the same `condition` form:")
+            .excerpt(span)
+            .text(
+                "Put them inside `(and ...)` if all of them must hold, or inside `(or ...)` if \
+                 one is enough, like `(condition (and :min-width 400sp :max-width 800sp))`.",
+            ),
+        ErrorKind::ConditionAsProperty => Message::new("CONDITION AS A PROPERTY")
+            .text("GTK cannot read the condition of a breakpoint as a property:")
+            .excerpt(span)
+            .text("Write it as a form instead, like `(condition :max-width 500sp)`."),
+        ErrorKind::MultipleConditions { first } => Message::new("MORE THAN ONE CONDITION")
+            .text("I found a second condition in this breakpoint. The first one is here:")
+            .excerpt(*first)
+            .text("and the second one is here:")
+            .excerpt(span)
+            .text(
+                "A breakpoint has one condition. Put several tests inside `(and ...)` or \
+                 `(or ...)`.",
+            ),
         ErrorKind::MapNotSupported => Message::new("MAPS ARE NOT USED YET")
             .text("I found a map, but nothing in Rasma uses maps yet:")
             .excerpt(span),
@@ -649,7 +681,10 @@ fn allowed_place(form: Form) -> &'static str {
         | Form::Styles => "directly inside an object or a template.",
         Form::Widgets => "directly inside a `Gtk.SizeGroup`.",
         Form::Strings => "directly inside a `Gtk.StringList`.",
-        Form::Set => "directly inside an `Adw.Breakpoint`.",
+        Form::Set | Form::Condition => "directly inside an `Adw.Breakpoint`.",
+        Form::And | Form::Or => {
+            "inside a `condition` form, like `(condition (and :min-width 400sp :max-width 800sp))`."
+        }
         Form::Translate | Form::Bind => "as the value of a property.",
         Form::Lookup => {
             "inside a `bind` form, like `(bind (lookup ...))`, or as the value of an \
@@ -750,6 +785,11 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
             "inside a `styles` form",
             "A `styles` form takes the names of CSS classes as strings, like \
              `(styles \"suggested-action\" \"pill\")`.",
+        ),
+        Place::Condition => (
+            "inside a condition",
+            "A condition is a test like `:max-width 500sp`, or several of them inside \
+             `(and ...)` or `(or ...)`.",
         ),
         Place::Menu => (
             "inside a `menu` form",

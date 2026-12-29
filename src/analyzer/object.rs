@@ -7,6 +7,7 @@ use crate::model::{
 };
 use crate::syntax::{Form, TEMPLATE_ID, THIS_ID};
 
+use super::condition::CONDITION;
 use super::items::Items;
 use super::names::{invalid_name, template_name};
 use super::target::TARGET_PROPERTY;
@@ -184,6 +185,10 @@ impl Analyzer<'_> {
         items: &mut Items,
     ) -> Option<Property> {
         let value_node = self.value_of(key, name, items)?;
+        if name == CONDITION && owner.is("Adw", "Breakpoint") {
+            self.report(ErrorKind::ConditionAsProperty, key.span);
+            return None;
+        }
         let value = if owner.can_hold_expression(name)
             && let Some(expression) = self.expression(value_node)
         {
@@ -247,7 +252,10 @@ impl Analyzer<'_> {
             Head::Special(Form::Margins) => self.margins(body, node, args),
             Head::Special(Form::Layout) => self.layout(body, node, args),
             Head::Special(Form::Accessibility) => self.accessibility(body, node, args),
-            // only a breakpoint has setters
+            // only a breakpoint has a condition and setters
+            Head::Special(Form::Condition) if owner.is("Adw", "Breakpoint") => {
+                self.condition(body, node, args)
+            }
             Head::Special(Form::Set) if owner.is("Adw", "Breakpoint") => self.set(body, node, args),
             Head::Special(Form::Widgets) if owner.is("Gtk", "SizeGroup") => {
                 self.widgets(body, node, args)
@@ -266,6 +274,9 @@ impl Analyzer<'_> {
                 | Form::Try
                 | Form::Closure
                 | Form::Set
+                | Form::Condition
+                | Form::And
+                | Form::Or
                 | Form::Widgets
                 | Form::Strings),
             ) => {

@@ -98,6 +98,19 @@ pub enum ErrorKind {
     ListInRelation {
         name: String,
     },
+    /// The value of a test in a `condition`, which is a length or a ratio.
+    InvalidTestValue {
+        name: String,
+        is_ratio: bool,
+    },
+    /// Tests side by side in a `condition`, without `and` or `or`.
+    UngroupedTests,
+    /// `:condition` on a breakpoint, which GTK cannot read from a file.
+    ConditionAsProperty,
+    /// A second condition in one breakpoint.
+    MultipleConditions {
+        first: Span,
+    },
     MapNotSupported,
     DuplicateUsing {
         library: String,
@@ -205,6 +218,10 @@ impl ErrorKind {
             ErrorKind::UnknownOption { .. } => "unknown-option",
             ErrorKind::UnknownAccessibilityName { .. } => "unknown-accessibility-name",
             ErrorKind::ListInRelation { .. } => "list-in-relation",
+            ErrorKind::InvalidTestValue { .. } => "invalid-test-value",
+            ErrorKind::UngroupedTests => "ungrouped-tests",
+            ErrorKind::ConditionAsProperty => "condition-as-property",
+            ErrorKind::MultipleConditions { .. } => "multiple-conditions",
             ErrorKind::MapNotSupported => "map-not-supported",
             ErrorKind::DuplicateUsing { .. } => "duplicate-using",
             ErrorKind::DuplicateId { .. } => "duplicate-id",
@@ -298,6 +315,7 @@ pub enum Place {
     Widgets,
     Strings,
     Styles,
+    Condition,
     Menu,
     MenuItem,
     Tag,

@@ -867,6 +867,14 @@ fn forms_in_the_wrong_place() {
             "(Gtk.Box (tag x (accessibility :label 1)))",
             Form::Accessibility,
         ),
+        ("(condition :max-width 1)", Form::Condition),
+        ("(Gtk.Box (condition :max-width 1))", Form::Condition),
+        ("(Adw.Breakpoint (and :max-width 1))", Form::And),
+        ("(Gtk.Box :a (or :max-width 1))", Form::Or),
+        (
+            "(Adw.Breakpoint (condition (condition :max-width 1)))",
+            Form::Condition,
+        ),
         ("(strings \"a\")", Form::Strings),
         ("(Gtk.Box (strings \"a\"))", Form::Strings),
         ("(Gtk.Box :a (strings \"a\"))", Form::Strings),
@@ -924,6 +932,9 @@ fn malformed_forms() {
         ("(Gtk.Box (margins))", Form::Margins),
         ("(Gtk.Box (layout))", Form::Layout),
         ("(Gtk.Box (accessibility))", Form::Accessibility),
+        ("(Adw.Breakpoint (condition))", Form::Condition),
+        ("(Adw.Breakpoint (condition (and)))", Form::And),
+        ("(Adw.Breakpoint (condition (or :max-width 1)))", Form::Or),
         ("(Gtk.StringList (strings))", Form::Strings),
         ("(Gtk.StringList (strings (_ 1)))", Form::Translate),
         ("(Gtk.SizeGroup (widgets))", Form::Widgets),
@@ -1351,6 +1362,118 @@ fn styles_become_a_style_tag() {
     let expected =
         [Found::Symbol, Found::Vector].map(|found| ErrorKind::UnexpectedForm { found, place });
     assert_eq!(kinds, expected);
+}
+
+#[test]
+fn a_condition_becomes_one_string() {
+    for (condition, expected) in [
+        (":max-width 500sp", "max-width: 500sp"),
+        (":max-width 500", "max-width: 500px"),
+        (":min-height 1.5pt", "min-height: 1.5pt"),
+        (":max-height 0.5", "max-height: 0.5px"),
+        (":min-aspect-ratio 4/3", "min-aspect-ratio: 4/3"),
+        (":max-aspect-ratio 2", "max-aspect-ratio: 2/1"),
+        (
+            "(and :min-width 4px :max-width 8px)",
+            "min-width: 4px and max-width: 8px",
+        ),
+        (
+            "(or :max-width 4sp (and :max-height 3sp :min-width 6sp) :min-width 9sp)",
+            "max-width: 4sp or (max-height: 3sp and min-width: 6sp) or min-width: 9sp",
+        ),
+        (
+            "(and (or :max-width 1 :max-height 2) (or :min-width 3 :min-height 4))",
+            "(max-width: 1px or max-height: 2px) and (min-width: 3px or min-height: 4px)",
+        ),
+    ] {
+        let short = object(&format!("(Adw.Breakpoint (condition {condition}))"));
+        let long = object(&format!("(Adw.Breakpoint (tag condition \"{expected}\"))"));
+        let [short, long] = [short, long].map(|o| o.body.tags[0].to_edn().to_string());
+        assert_eq!(short, long, "{condition}");
+    }
+    // `condition` is an ordinary name for a property elsewhere
+    object("(app/Rule :condition \"x\")");
+}
+
+#[test]
+fn condition_errors() {
+    for (form, code, start, end) in [
+        ("(condition \"max-width: 1sp\")", "unexpected-form", 28, 44),
+        ("(condition 500sp)", "unexpected-form", 28, 33),
+        ("(condition (Gtk.Box))", "unexpected-form", 28, 37),
+        ("(condition :max-widht 1)", "unknown-option", 28, 38),
+        ("(condition :max-width)", "missing-value", 28, 38),
+        ("(condition :max-width 1em)", "invalid-test-value", 39, 42),
+        ("(condition :max-width 1SP)", "invalid-test-value", 39, 42),
+        ("(condition :max-width sp)", "invalid-test-value", 39, 41),
+        ("(condition :max-width -1)", "invalid-test-value", 39, 41),
+        ("(condition :max-width -1sp)", "invalid-test-value", 39, 43),
+        (
+            "(condition :max-width \"1sp\")",
+            "invalid-test-value",
+            39,
+            44,
+        ),
+        ("(condition :max-width 4/3)", "invalid-test-value", 39, 42),
+        (
+            "(condition :max-aspect-ratio 1.5)",
+            "invalid-test-value",
+            46,
+            49,
+        ),
+        (
+            "(condition :max-aspect-ratio 4/0)",
+            "invalid-test-value",
+            46,
+            49,
+        ),
+        (
+            "(condition :max-aspect-ratio 4sp)",
+            "invalid-test-value",
+            46,
+            49,
+        ),
+        (
+            "(condition :max-width 1 :min-width 2)",
+            "ungrouped-tests",
+            41,
+            53,
+        ),
+        // one mistake, not two
+        (
+            "(condition :max-width 1 :max-width 2)",
+            "duplicate-option",
+            41,
+            51,
+        ),
+        (
+            "(condition (or :max-width 1 :max-width 2))",
+            "duplicate-option",
+            45,
+            55,
+        ),
+        (
+            "(condition (or :max-width 1 :min-width x))",
+            "invalid-test-value",
+            56,
+            57,
+        ),
+        (
+            ":condition \"max-width: 1sp\"",
+            "condition-as-property",
+            17,
+            27,
+        ),
+    ] {
+        let source = format!("(Adw.Breakpoint {form})");
+        let error = error(&source);
+        assert_eq!(error.kind.code(), code, "{source}");
+        assert_eq!(location(error.span), [1, start, 1, end], "{source}");
+    }
+    for first in ["(condition :max-width 1)", "(tag condition \"x\")"] {
+        let source = format!("(Adw.Breakpoint {first} (condition :max-width 2))");
+        assert_eq!(error(&source).kind.code(), "multiple-conditions");
+    }
 }
 
 #[test]

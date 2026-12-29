@@ -9,6 +9,7 @@
 //! file is clean, so that one mistake does not cause a cascade of others.
 
 mod accessibility;
+mod condition;
 mod expression;
 mod items;
 mod list_item;

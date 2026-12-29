@@ -49,6 +49,9 @@ impl Analyzer<'_> {
                 | Form::Layout
                 | Form::Accessibility
                 | Form::Set
+                | Form::Condition
+                | Form::And
+                | Form::Or
                 | Form::Widgets
                 | Form::Strings
                 | Form::Styles),
