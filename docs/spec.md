@@ -563,6 +563,8 @@ Rasma does not know which tags a class supports. It checks the shape of a tag an
 
 A shorthand form is written inside an object or a template and expands into the properties and tags described in the sections above. Shorthand makes common patterns shorter. It adds no capability, because everything it does can also be written in full.
 
+Some of them belong to one class, like `strings` to `Gtk.StringList`. Those can be used in an object of that class, and in a template that extends it.
+
 A shorthand form is not valid anywhere else. An error in one points at the form as it was written, and a property that a shorthand form produced is reported with the name of the form it came from.
 
 ### margins

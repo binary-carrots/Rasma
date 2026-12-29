@@ -9,7 +9,7 @@ use crate::syntax::{Form, TEMPLATE_ID, THIS_ID};
 
 use super::condition::CONDITION;
 use super::items::Items;
-use super::names::{invalid_name, template_name};
+use super::names::{invalid_name, template_name, type_name};
 use super::target::TARGET_PROPERTY;
 use super::{Analyzer, Head, head};
 
@@ -24,16 +24,18 @@ struct Contents {
 #[derive(Clone, Copy)]
 enum Owner<'a> {
     Object(&'a TypeName),
-    Template,
+    /// A template, with the type it extends.
+    Template(Option<&'a TypeName>),
 }
 
 impl Owner<'_> {
-    /// Whether this is an object of the type `library.name`.
+    /// Whether this is an object of the type `library.name`, or a template that
+    /// extends it.
     fn is(self, library: &str, name: &str) -> bool {
-        match self {
-            Owner::Object(owner) => owner.library.as_deref() == Some(library) && owner.name == name,
-            Owner::Template => false,
-        }
+        let (Owner::Object(owner) | Owner::Template(Some(owner))) = self else {
+            return false;
+        };
+        owner.library.as_deref() == Some(library) && owner.name == name
     }
 
     /// Whether `property` can hold an expression. In GTK and libadwaita every
@@ -43,9 +45,20 @@ impl Owner<'_> {
         property == "expression"
             || match self {
                 Owner::Object(owner) => owner.library.is_none(),
-                Owner::Template => true,
+                Owner::Template(_) => true,
             }
     }
+}
+
+/// The type a template extends. This looks ahead, because what the template may
+/// hold depends on it, wherever `:extends` is written. A name that is not valid
+/// is reported when it is read.
+fn extended_type(args: &[Node]) -> Option<TypeName> {
+    let position = args
+        .iter()
+        .position(|arg| arg.as_keyword() == Some("extends"))?;
+    let value = args.get(position + 1)?;
+    type_name(value.as_symbol()?, value.span)
 }
 
 impl Analyzer<'_> {
@@ -86,7 +99,8 @@ impl Analyzer<'_> {
             invalid_name(name, name_node.span)
         });
         self.need_library_of(&name);
-        let contents = self.contents(rest, Owner::Template);
+        let extends = extended_type(rest);
+        let contents = self.contents(rest, Owner::Template(extends.as_ref()));
         Some(Template {
             name,
             extends: contents.extends,
@@ -106,7 +120,7 @@ impl Analyzer<'_> {
                     }
                 }
                 NodeKind::Keyword(name)
-                    if matches!(owner, Owner::Template) && name == "extends" =>
+                    if matches!(owner, Owner::Template(_)) && name == "extends" =>
                 {
                     if let Some((parent, span)) = self.symbol_value(item, name, &mut items) {
                         self.set_extends(&mut contents, parent, span, item);

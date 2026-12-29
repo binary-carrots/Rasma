@@ -1351,6 +1351,24 @@ fn widgets_become_a_widgets_tag() {
 }
 
 #[test]
+fn a_template_can_hold_the_forms_of_the_type_it_extends() {
+    for source in [
+        "(template T :extends Gtk.SizeGroup (widgets a))\n(Gtk.Box :id a)",
+        "(template T (widgets a) :extends Gtk.SizeGroup)\n(Gtk.Box :id a)",
+    ] {
+        let template = model(source).template.expect("a template");
+        assert_eq!(template.body.tags[0].name, "widgets", "{source}");
+    }
+    for source in [
+        "(template T :extends Gtk.Box (widgets a))",
+        "(template T :extends app/SizeGroup (widgets a))",
+    ] {
+        let expected = ErrorKind::MisplacedForm(Form::Widgets);
+        assert_eq!(error(source).kind, expected, "{source}");
+    }
+}
+
+#[test]
 fn styles_become_a_style_tag() {
     let label = object("(Gtk.Label :css-classes [\"a\"] (styles \"pill\" \"b\"))");
     assert_eq!(property_names(&label.body), ["css-classes"]);
