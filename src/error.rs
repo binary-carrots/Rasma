@@ -89,6 +89,15 @@ pub enum ErrorKind {
         allowed: Vec<&'static str>,
         suggestion: Option<&'static str>,
     },
+    /// A name in an `accessibility` form that GTK does not have.
+    UnknownAccessibilityName {
+        name: String,
+        suggestion: Option<String>,
+    },
+    /// Several ids for one relation, of which GTK would only keep the last.
+    ListInRelation {
+        name: String,
+    },
     MapNotSupported,
     DuplicateUsing {
         library: String,
@@ -194,6 +203,8 @@ impl ErrorKind {
             ErrorKind::TypeWithoutProperty => "type-without-property",
             ErrorKind::UntypedThis => "untyped-this",
             ErrorKind::UnknownOption { .. } => "unknown-option",
+            ErrorKind::UnknownAccessibilityName { .. } => "unknown-accessibility-name",
+            ErrorKind::ListInRelation { .. } => "list-in-relation",
             ErrorKind::MapNotSupported => "map-not-supported",
             ErrorKind::DuplicateUsing { .. } => "duplicate-using",
             ErrorKind::DuplicateId { .. } => "duplicate-id",
@@ -316,6 +327,7 @@ pub enum AttributeOwner {
     Submenu,
     Set,
     Layout,
+    Accessibility,
 }
 
 impl AttributeOwner {
@@ -327,6 +339,7 @@ impl AttributeOwner {
             AttributeOwner::Submenu => "submenu",
             AttributeOwner::Set => "`set` form",
             AttributeOwner::Layout => "`layout` form",
+            AttributeOwner::Accessibility => "`accessibility` form",
         }
     }
 }

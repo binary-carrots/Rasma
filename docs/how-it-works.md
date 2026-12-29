@@ -197,6 +197,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `analyzer/shorthand.rs` | `margins`, `layout`, `styles`, `strings`, `widgets` and `set`. |
 | `analyzer/expression.rs` | Expressions: `(lookup ...)`, `(try ...)` and `(closure ...)`. |
 | `analyzer/list_item.rs` | The templates of list items, inside a factory. |
+| `analyzer/accessibility.rs` | `(accessibility ...)`, and the names GTK has for it. |
 | `analyzer/target.rs` | Action targets, on widgets and in menus. |
 | `analyzer/tag.rs`, `analyzer/menu.rs` | `(tag ...)` and `(menu ...)`. |
 | `render.rs` | Errors to readable sentences, with the source line and caret. |

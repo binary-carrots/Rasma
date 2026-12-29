@@ -482,6 +482,16 @@ I could not make sense of this `layout` form:
 It should look like this: `(layout :column 1 :row 0)`
 
 
+-- MALFORMED ACCESSIBILITY FORM ------------------------------------- window.rsm
+
+I could not make sense of this `accessibility` form:
+
+1| (Gtk.Box (accessibility))
+            ^^^^^^^^^^^^^^^
+
+It should look like this: `(accessibility :label "Close" :described-by hint)`
+
+
 -- MALFORMED SET FORM ----------------------------------------------- window.rsm
 
 I could not make sense of this `set` form:
@@ -590,6 +600,16 @@ I found a `layout` form where it is not allowed:
    ^^^^^^^^^^^^^^^^^^
 
 A `layout` form can only be used directly inside an object or a template.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `accessibility` form where it is not allowed:
+
+1| (accessibility :label 1)
+   ^^^^^^^^^^^^^^^^^^^^^^^^
+
+A `accessibility` form can only be used directly inside an object or a template.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -900,6 +920,51 @@ This number does not fit in the target of an action:
                              ^^^^^^^^^^
 
 A whole number is sent as a 32-bit integer, from -2147483648 to 2147483647.
+
+
+-- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
+
+I found the attribute `:level` twice in the same `accessibility` form. The first one is here:
+
+1| (Gtk.Box (accessibility :level 1 :level 2))
+                           ^^^^^^
+
+and the second one is here:
+
+1| (Gtk.Box (accessibility :level 1 :level 2))
+                                    ^^^^^^
+
+
+-- UNKNOWN ACCESSIBILITY NAME --------------------------------------- window.rsm
+
+GTK has no accessibility information called `:labeled-by`:
+
+1| (Gtk.Box (accessibility :labeled-by title))
+                           ^^^^^^^^^^^
+
+The names are those of `Gtk.AccessibleProperty`, `Gtk.AccessibleRelation` and `Gtk.AccessibleState`, like `:label`, `:labelled-by` and `:expanded`.
+
+Did you mean `:labelled-by`?
+
+
+-- UNKNOWN ACCESSIBILITY NAME --------------------------------------- window.rsm
+
+GTK has no accessibility information called `:tooltip`:
+
+1| (Gtk.Box (accessibility :tooltip "Close"))
+                           ^^^^^^^^
+
+The names are those of `Gtk.AccessibleProperty`, `Gtk.AccessibleRelation` and `Gtk.AccessibleState`, like `:label`, `:labelled-by` and `:expanded`.
+
+
+-- LIST IN A RELATION ----------------------------------------------- window.rsm
+
+I found a list of ids for `:labelled-by`:
+
+1| (Gtk.Box (accessibility :labelled-by [title subtitle]))
+                                        ^^^^^^^^^^^^^^^^
+
+GTK can only read one id for a relation from a file, like `:labelled-by title`. To use more than one, set the relation in the code of your application.
 
 
 -- MAPS ARE NOT USED YET -------------------------------------------- window.rsm

@@ -428,6 +428,25 @@ fn describe(error: &Error) -> Message {
                 .text(format!("and the second one{} is here:", origin(from)))
                 .excerpt(span)
         }
+        ErrorKind::UnknownAccessibilityName { name, suggestion } => {
+            Message::new("UNKNOWN ACCESSIBILITY NAME")
+                .text(format!(
+                    "GTK has no accessibility information called `:{name}`:"
+                ))
+                .excerpt(span)
+                .text(
+                    "The names are those of `Gtk.AccessibleProperty`, `Gtk.AccessibleRelation` \
+                     and `Gtk.AccessibleState`, like `:label`, `:labelled-by` and `:expanded`.",
+                )
+                .did_you_mean(suggestion.as_ref().map(|name| format!(":{name}")))
+        }
+        ErrorKind::ListInRelation { name } => Message::new("LIST IN A RELATION")
+            .text(format!("I found a list of ids for `:{name}`:"))
+            .excerpt(span)
+            .text(format!(
+                "GTK can only read one id for a relation from a file, like `:{name} title`. \
+                 To use more than one, set the relation in the code of your application."
+            )),
         ErrorKind::DuplicateExtends { first } => Message::new("DUPLICATE EXTENDS")
             .text(format!(
                 "This template already extends `{first}`, but I found another `:extends`:"
@@ -611,9 +630,12 @@ fn allowed_place(form: Form) -> &'static str {
     match form {
         Form::Using => "at the top level of a file.",
         Form::Menu => "at the top level of a file, or as the value of a property.",
-        Form::On | Form::Tag | Form::Margins | Form::Layout | Form::Styles => {
-            "directly inside an object or a template."
-        }
+        Form::On
+        | Form::Tag
+        | Form::Margins
+        | Form::Layout
+        | Form::Accessibility
+        | Form::Styles => "directly inside an object or a template.",
         Form::Widgets => "directly inside a `Gtk.SizeGroup`.",
         Form::Strings => "directly inside a `Gtk.StringList`.",
         Form::Set => "directly inside an `Adw.Breakpoint`.",

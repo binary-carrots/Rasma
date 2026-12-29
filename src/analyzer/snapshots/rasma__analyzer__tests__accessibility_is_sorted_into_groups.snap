@@ -1,0 +1,28 @@
+---
+source: src/analyzer/tests.rs
+expression: "object(source).body.tags[0].to_edn().to_string()"
+---
+{:kind :tag
+ :name "accessibility"
+ :attributes []
+ :content [{:kind :tag
+            :name "property"
+            :attributes [{:name "name", :value {:kind :symbol, :value label}}]
+            :content [{:kind :translatable
+                       :text "Download"
+                       :context nil
+                       :comments nil}]}
+           {:kind :tag
+            :name "relation"
+            :attributes [{:name "name"
+                          :value {:kind :symbol, :value labelled-by}}]
+            :content [{:kind :symbol, :value me}]}
+           {:kind :tag
+            :name "relation"
+            :attributes [{:name "name"
+                          :value {:kind :symbol, :value row-index}}]
+            :content [{:kind :integer, :value 2}]}
+           {:kind :tag
+            :name "state"
+            :attributes [{:name "name", :value {:kind :symbol, :value checked}}]
+            :content [{:kind :symbol, :value mixed}]}]}

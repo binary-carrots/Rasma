@@ -611,6 +611,31 @@ The names that can be used depend on the parent:
 
 Naming the same one twice is an error. The analyzer does not check that the parent knows a name. GTK warns about an unknown one when the interface is loaded, and ignores it.
 
+### accessibility
+
+```clojure
+(Gtk.Button
+  :icon-name "folder-download-symbolic"
+  (accessibility :label (_ "Download") :described-by size-label))
+```
+
+`accessibility` describes a widget to screen readers and other assistive tools. It takes keyword/value pairs, and naming the same one twice is an error. The names are GTK's own, and are called properties, relations and states there:
+
+| Group | Names |
+|---|---|
+| [Properties](https://docs.gtk.org/gtk4/enum.AccessibleProperty.html) | `:autocomplete`, `:description`, `:has-popup`, `:help-text`, `:key-shortcuts`, `:label`, `:level`, `:modal`, `:multi-line`, `:multi-selectable`, `:orientation`, `:placeholder`, `:read-only`, `:required`, `:role-description`, `:sort`, `:value-max`, `:value-min`, `:value-now`, `:value-text` |
+| [Relations](https://docs.gtk.org/gtk4/enum.AccessibleRelation.html) to a widget | `:active-descendant`, `:controlled-by`, `:controls`, `:described-by`, `:description-for`, `:details`, `:details-for`, `:error-message`, `:error-message-for`, `:flow-from`, `:flow-to`, `:label-for`, `:labelled-by`, `:owns` |
+| Relations that hold a number or a text | `:col-count`, `:col-index`, `:col-index-text`, `:col-span`, `:pos-in-set`, `:row-count`, `:row-index`, `:row-index-text`, `:row-span`, `:set-size` |
+| [States](https://docs.gtk.org/gtk4/enum.AccessibleState.html) | `:busy`, `:checked`, `:disabled`, `:expanded`, `:hidden`, `:invalid`, `:pressed`, `:selected`, `:visited` |
+
+The source does not say which group a name is in, because no name is in two. The example expands to `(tag accessibility (tag property :name label (_ "Download")) (tag relation :name described-by size-label))`. An unknown name is an error, and the closest one is suggested.
+
+`:help-text` needs GTK 4.16. `:label-for`, `:description-for`, `:controlled-by`, `:details-for`, `:error-message-for` and `:flow-from` need GTK 4.18.
+
+A relation to a widget takes one id, which must exist in the file. GTK allows more than one for some relations, but only in code: from a file it keeps the last one and drops the rest. So a list such as `:labelled-by [title subtitle]` is an error.
+
+Every other value is a string, a number, a boolean, a symbol or a translatable string. The analyzer does not check which of these a name needs. GTK warns about a wrong one when the interface is loaded.
+
 ### styles
 
 ```clojure

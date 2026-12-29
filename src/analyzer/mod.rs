@@ -8,6 +8,7 @@
 //! Errors about references (ids) are only reported once the structure of the
 //! file is clean, so that one mistake does not cause a cascade of others.
 
+mod accessibility;
 mod expression;
 mod items;
 mod list_item;

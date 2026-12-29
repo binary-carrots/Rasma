@@ -861,6 +861,12 @@ fn forms_in_the_wrong_place() {
         ("(Gtk.Box :a (layout :a 1))", Form::Layout),
         ("(Gtk.Box (:top (layout :a 1)))", Form::Layout),
         ("(Gtk.Box (tag x (layout :a 1)))", Form::Layout),
+        ("(accessibility :label 1)", Form::Accessibility),
+        ("(Gtk.Box :a (accessibility :label 1))", Form::Accessibility),
+        (
+            "(Gtk.Box (tag x (accessibility :label 1)))",
+            Form::Accessibility,
+        ),
         ("(strings \"a\")", Form::Strings),
         ("(Gtk.Box (strings \"a\"))", Form::Strings),
         ("(Gtk.Box :a (strings \"a\"))", Form::Strings),
@@ -917,6 +923,7 @@ fn malformed_forms() {
         ("(template \"T\")", Form::Template),
         ("(Gtk.Box (margins))", Form::Margins),
         ("(Gtk.Box (layout))", Form::Layout),
+        ("(Gtk.Box (accessibility))", Form::Accessibility),
         ("(Gtk.StringList (strings))", Form::Strings),
         ("(Gtk.StringList (strings (_ 1)))", Form::Translate),
         ("(Gtk.SizeGroup (widgets))", Form::Widgets),
@@ -937,6 +944,8 @@ fn a_keyword_without_a_value() {
         ("(Gtk.Box :id :b 1)", "id"),
         ("(Gtk.Box (margins :all))", "all"),
         ("(Gtk.Box (layout :column))", "column"),
+        ("(Gtk.Box (accessibility :label))", "label"),
+        ("(Gtk.Box (accessibility :labelled-by))", "labelled-by"),
         ("(menu :id)", "id"),
         ("(menu :id m (item :label))", "label"),
         ("(menu :id m (section :label))", "label"),
@@ -1267,6 +1276,40 @@ fn layout_errors() {
         assert_eq!(error.kind.code(), code, "{source}");
         assert_eq!(location(error.span), [1, start, 1, end], "{source}");
     }
+}
+
+#[test]
+fn accessibility_is_sorted_into_groups() {
+    let source = "(Gtk.Button :id me
+        (accessibility :label (_ \"Download\") :labelled-by me :row-index 2 :checked mixed))";
+    insta::assert_snapshot!(object(source).body.tags[0].to_edn().to_string());
+    model("(template T (accessibility :labelled-by title) (Gtk.Label :id title))");
+}
+
+#[test]
+fn accessibility_errors() {
+    for (options, code, start, end) in [
+        ("1", "unexpected-form", 28, 29),
+        (":lable \"x\"", "unknown-accessibility-name", 28, 34),
+        // one mistake, not two
+        (":nothing", "unknown-accessibility-name", 28, 36),
+        (":label [x]", "wrong-value-type", 35, 38),
+        (":owns \"a\"", "wrong-value-type", 34, 37),
+        (":owns [a a]", "list-in-relation", 34, 39),
+        (":owns nobody", "unknown-id", 34, 40),
+        (":level 1 :level 2", "duplicate-attribute", 37, 43),
+    ] {
+        let source = format!("(Gtk.Button (accessibility {options}))\n(Gtk.Box :id a)");
+        let error = error(&source);
+        assert_eq!(error.kind.code(), code, "{source}");
+        assert_eq!(location(error.span), [1, start, 1, end], "{source}");
+    }
+    let expected = ErrorKind::UnknownAccessibilityName {
+        name: "labeled-by".to_string(),
+        suggestion: Some("labelled-by".to_string()),
+    };
+    let source = "(Gtk.Box (accessibility :labeled-by a))";
+    assert_eq!(error(source).kind, expected);
 }
 
 #[test]
