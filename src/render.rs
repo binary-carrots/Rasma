@@ -514,6 +514,7 @@ fn allowed_place(form: Form) -> &'static str {
         Form::On | Form::Tag | Form::Margins | Form::Styles => {
             "directly inside an object or a template."
         }
+        Form::Strings => "directly inside a `Gtk.StringList`.",
         Form::Set => "directly inside an `Adw.Breakpoint`.",
         Form::Translate | Form::Bind => "as the value of a property.",
         Form::Template => "at the top level of a file, or directly inside an object.",
@@ -569,6 +570,11 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
             "A value can be a string, a number, `true`, `false`, `nil`, a symbol, a vector, \
              an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ \"text\")` or \
              `(bind template.property)`.",
+        ),
+        Place::Strings => (
+            "inside a `strings` form",
+            "A `strings` form takes a list of string items which can be marked translatable, like \
+             `(strings \"Violin\" \"Guitar\" (_ \"Harp\"))`.",
         ),
         Place::Styles => (
             "inside a `styles` form",

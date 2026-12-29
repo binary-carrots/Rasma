@@ -1,0 +1,18 @@
+---
+source: src/analyzer/tests.rs
+expression: "list.body.tags[0].to_edn().to_string()"
+---
+{:kind :tag
+ :name "items"
+ :attributes []
+ :content [{:kind :tag
+            :name "item"
+            :attributes []
+            :content [{:kind :string, :value "Violin"}]}
+           {:kind :tag
+            :name "item"
+            :attributes []
+            :content [{:kind :translatable
+                       :text "Harp"
+                       :context "music"
+                       :comments nil}]}]}

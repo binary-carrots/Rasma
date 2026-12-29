@@ -44,6 +44,7 @@ impl Analyzer<'_> {
                 | Form::Bind
                 | Form::Margins
                 | Form::Set
+                | Form::Strings
                 | Form::Styles),
             ) => self.report(ErrorKind::MisplacedForm(form), node.span),
             Head::Name(name_node, name) => {

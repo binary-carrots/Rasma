@@ -462,6 +462,17 @@ Writing a margin property such as `:margin-top` in the same object as a `margins
 
 `styles` adds CSS classes to a widget. It takes the names of the classes as strings and expands to `(tag style (tag class :name "suggested-action") (tag class :name "pill"))`. The `<style>` element adds the classes and keeps the ones the widget sets for itself. The `:css-classes` property sets the whole list and replaces them. Use `:css-classes` for exactly these classes, and `styles` for also these.
 
+### strings
+
+```clojure
+(Gtk.StringList
+  (strings "Violin" "Guitar" (_ "Harp")))
+```
+
+`strings` fills a `Gtk.StringList`. It takes strings and translatable strings, and expands to `(tag items (tag item "Violin") (tag item "Guitar") (tag item (_ "Harp")))`.
+
+`strings` can only be used directly inside a `Gtk.StringList`.
+
 ### set
 
 ```clojure

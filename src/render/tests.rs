@@ -157,6 +157,7 @@ fn every_message() {
         "(Gtk.Box :b [:c])",
         "(Gtk.Box :b (:c))",
         "(Gtk.Box (tag x [a]))",
+        "(Gtk.StringList (strings a))",
         "(Gtk.Box (styles [\"a\"]))",
         "(Gtk.Box (margins 12))",
         "(menu :id m \"x\")",
@@ -173,6 +174,7 @@ fn every_message() {
         "(menu :id m (section (item)))",
         "(Gtk.Box (margins))",
         "(Adw.Breakpoint (set box))\n(using Adw 1)",
+        "(Gtk.StringList (strings))",
         "(Gtk.Box (styles))",
         // misplaced forms
         "(Gtk.Box (using Adw 1))",
@@ -182,6 +184,7 @@ fn every_message() {
         "(tag x)",
         "(margins :all 1)",
         "(Gtk.Box (set a :b 1))",
+        "(Gtk.Box (strings \"a\"))",
         "(styles \"a\")",
         "(_ \"x\")",
         "(bind a.b)",

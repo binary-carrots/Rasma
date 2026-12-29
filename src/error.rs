@@ -234,6 +234,7 @@ pub enum Place {
     Object,
     Relation,
     Value,
+    Strings,
     Styles,
     Menu,
     MenuItem,

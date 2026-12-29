@@ -26,11 +26,10 @@ enum Owner<'a> {
 }
 
 impl Owner<'_> {
-    fn is_breakpoint(self) -> bool {
+    /// Whether this is an object of the type `library.name`.
+    fn is(self, library: &str, name: &str) -> bool {
         match self {
-            Owner::Object(name) => {
-                name.library.as_deref() == Some("Adw") && name.name == "Breakpoint"
-            }
+            Owner::Object(owner) => owner.library.as_deref() == Some(library) && owner.name == name,
             Owner::Template => false,
         }
     }
@@ -251,10 +250,18 @@ impl Analyzer<'_> {
             }
             Head::Special(Form::Margins) => self.margins(body, node, args),
             // only a breakpoint has setters
-            Head::Special(Form::Set) if owner.is_breakpoint() => self.set(body, node, args),
+            Head::Special(Form::Set) if owner.is("Adw", "Breakpoint") => self.set(body, node, args),
+            Head::Special(Form::Strings) if owner.is("Gtk", "StringList") => {
+                self.strings(body, node, args)
+            }
             Head::Special(Form::Styles) => self.styles(body, node, args),
             Head::Special(
-                form @ (Form::Using | Form::Menu | Form::Translate | Form::Bind | Form::Set),
+                form @ (Form::Using
+                | Form::Menu
+                | Form::Translate
+                | Form::Bind
+                | Form::Set
+                | Form::Strings),
             ) => {
                 self.report(ErrorKind::MisplacedForm(form), node.span);
             }

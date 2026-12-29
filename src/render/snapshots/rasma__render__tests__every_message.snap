@@ -284,6 +284,16 @@ A `tag` holds attributes like `:object breakpoint_bin`, and content such as a st
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
 
+I did not expect a symbol inside a `strings` form:
+
+1| (Gtk.StringList (strings a))
+                            ^
+
+A `strings` form takes a list of string items which can be marked translatable, like `(strings "Violin" "Guitar" (_ "Harp"))`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
 I did not expect a vector inside a `styles` form:
 
 1| (Gtk.Box (styles ["a"]))
@@ -432,6 +442,16 @@ I could not make sense of this `set` form:
 It should look like this: `(set box :orientation vertical :spacing 6)`
 
 
+-- MALFORMED STRINGS FORM ------------------------------------------- window.rsm
+
+I could not make sense of this `strings` form:
+
+1| (Gtk.StringList (strings))
+                   ^^^^^^^^^
+
+It should look like this: `(strings "Violin" "Guitar" (_ "Harp"))`
+
+
 -- MALFORMED STYLES FORM -------------------------------------------- window.rsm
 
 I could not make sense of this `styles` form:
@@ -510,6 +530,16 @@ I found a `set` form where it is not allowed:
             ^^^^^^^^^^^^
 
 A `set` form can only be used directly inside an `Adw.Breakpoint`.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `strings` form where it is not allowed:
+
+1| (Gtk.Box (strings "a"))
+            ^^^^^^^^^^^^^
+
+A `strings` form can only be used directly inside a `Gtk.StringList`.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm

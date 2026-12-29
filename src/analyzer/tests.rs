@@ -595,6 +595,9 @@ fn forms_in_the_wrong_place() {
         ("(margins :all 1)", Form::Margins),
         ("(Gtk.Box :a (margins :all 1))", Form::Margins),
         ("(Gtk.Box (:top (margins :all 1)))", Form::Margins),
+        ("(strings \"a\")", Form::Strings),
+        ("(Gtk.Box (strings \"a\"))", Form::Strings),
+        ("(Gtk.Box :a (strings \"a\"))", Form::Strings),
         ("(styles \"a\")", Form::Styles),
         ("(Gtk.Box (tag x (styles \"a\")))", Form::Styles),
         ("(set a :b 1)", Form::Set),
@@ -636,6 +639,8 @@ fn malformed_forms() {
         ("(template)", Form::Template),
         ("(template \"T\")", Form::Template),
         ("(Gtk.Box (margins))", Form::Margins),
+        ("(Gtk.StringList (strings))", Form::Strings),
+        ("(Gtk.StringList (strings (_ 1)))", Form::Translate),
         ("(Gtk.Label (styles))", Form::Styles),
     ] {
         let expected = ErrorKind::MalformedForm(form);
@@ -946,6 +951,19 @@ fn a_margin_points_at_the_option_that_set_it() {
     assert_eq!(location(top.span), [1, 27, 1, 34]);
     assert_eq!(location(bottom.span), [1, 19, 1, 26]);
     assert_eq!(top.from, Some(Form::Margins));
+}
+
+#[test]
+fn strings_become_an_items_tag() {
+    let list = object("(Gtk.StringList (strings \"Violin\" (_ \"Harp\" :context \"music\")))");
+    insta::assert_snapshot!(list.body.tags[0].to_edn().to_string());
+
+    let errors = errors("(Gtk.StringList (strings \"a\" b 1 [\"c\"]))");
+    let kinds: Vec<_> = errors.iter().map(|e| e.kind.clone()).collect();
+    let place = Place::Strings;
+    let expected = [Found::Symbol, Found::Integer, Found::Vector]
+        .map(|found| ErrorKind::UnexpectedForm { found, place });
+    assert_eq!(kinds, expected);
 }
 
 #[test]

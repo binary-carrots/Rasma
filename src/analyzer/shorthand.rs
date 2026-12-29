@@ -70,6 +70,38 @@ impl Analyzer<'_> {
         }
     }
 
+    /// `(strings "Violin" (_ "Harp"))` becomes an `<items>` element, which
+    /// fills a `Gtk.StringList`.
+    pub(super) fn strings(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
+        if args.is_empty() {
+            self.report(ErrorKind::MalformedForm(Form::Strings), node.span);
+            return;
+        }
+
+        let mut content = Vec::new();
+        for item in args {
+            let is_translatable = item.head_symbol() == Some(Form::Translate.name());
+            if item.as_string().is_none() && !is_translatable {
+                self.unexpected(item, Place::Strings, item.span);
+                continue;
+            }
+            if let Some(text) = self.text(item).flatten() {
+                content.push(TagContent::Tag(Tag {
+                    name: "item".to_string(),
+                    attributes: vec![],
+                    content: vec![TagContent::Text(text)],
+                    span: item.span,
+                }));
+            }
+        }
+        body.tags.push(Tag {
+            name: "items".to_string(),
+            attributes: vec![],
+            content,
+            span: node.span,
+        });
+    }
+
     /// `(styles "suggested-action" "pill")` becomes a `<style>` element,
     /// which, unlike the `:css-classes` property, keeps the classes the
     /// widget adds itself.
