@@ -589,7 +589,7 @@ I found a `lookup` form where it is not allowed:
 1| (Gtk.Label :label (lookup :title song))
                      ^^^^^^^^^^^^^^^^^^^^
 
-A `lookup` form can only be used inside a `bind` form, like `(bind (lookup ...))`.
+A `lookup` form can only be used inside a `bind` form, like `(bind (lookup ...))`, or as the value of an `:expression` property.
 
 
 -- INVALID LIST ----------------------------------------------------- window.rsm
@@ -700,6 +700,16 @@ A `bind` form that holds an expression takes no options:
                                                 ^^^^^^^^^^^^^^
 
 Options like `:bidirectional` only work when you bind directly to a property, like `(bind template.dark-mode :bidirectional true)`.
+
+
+-- MISSING TYPE ----------------------------------------------------- window.rsm
+
+This lookup reads from `this`, but does not say what type it is:
+
+1| (Gtk.DropDown :expression (lookup :name this))
+                                           ^^^^
+
+GTK cannot know the type of `this`. Name it with `:as`, like `(lookup :name this :as app/Language)`.
 
 
 -- MAPS ARE NOT USED YET -------------------------------------------- window.rsm
@@ -915,6 +925,16 @@ GTK loads a template by its type, so a file should hold only one. Put each templ
 In a binding, `template` means the template being defined, so no object can be called that. Please pick another id.
 
 
+-- RESERVED ID ------------------------------------------------------ window.rsm
+
+`this` cannot be used as an id:
+
+1| (Gtk.Label :id this)
+                  ^^^^
+
+In a lookup, `this` means the object the expression is evaluated for, so no object can be called that. Please pick another id.
+
+
 -- INVALID TAG NAME ------------------------------------------------- window.rsm
 
 I do not recognize `a/b` as a tag name:
@@ -985,6 +1005,16 @@ I found `template`, but this file has no template:
                            ^^^^^^^^^^
 
 `template` refers to the template being defined, so it can only be used inside a `(template ...)`.
+
+
+-- MISPLACED `this` ------------------------------------------------- window.rsm
+
+I found `this` where an id is needed:
+
+1| (Gtk.Label :label (bind this.x))
+                           ^^^^^^
+
+`this` can only be the source of a lookup, like `(lookup :name this :as app/Language)`.
 
 
 -- MISSING USING FORM ----------------------------------------------- window.rsm

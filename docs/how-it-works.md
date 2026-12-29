@@ -486,7 +486,7 @@ fn set_id(&mut self, slot: &mut Option<Id>, id: &str, span: Span) {
 }
 ```
 
-"Already has an id: report a duplicate. The id is `template`: report that it is reserved. Otherwise: remember it and store it." The `slot` is the `id` of an object, a template or a menu, so all three follow the same rule.
+"Already has an id: report a duplicate. The id is `template` or `this`: report that it is reserved. Otherwise: remember it and store it." The `slot` is the `id` of an object, a template or a menu, so all three follow the same rule.
 
 ### `analyzer/shorthand.rs`: a small, complete pattern
 

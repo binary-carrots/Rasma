@@ -4,7 +4,7 @@ use crate::ast::Span;
 use crate::error::{
     Error, ErrorKind, Expected, FloatProblem, Found, KeywordProblem, Place, Suspect,
 };
-use crate::syntax::{Collection, Form, TEMPLATE_ID, Unsupported};
+use crate::syntax::{Collection, Form, TEMPLATE_ID, THIS_ID, Unsupported};
 
 const WIDTH: usize = 80;
 
@@ -341,13 +341,26 @@ fn describe(error: &Error) -> Message {
                 "Options like `:bidirectional` only work when you bind directly to a \
                  property, like `(bind template.dark-mode :bidirectional true)`.",
             ),
-        ErrorKind::ReservedId => Message::new("RESERVED ID")
-            .text("`template` cannot be used as an id:")
+        ErrorKind::UntypedThis => Message::new("MISSING TYPE")
+            .text("This lookup reads from `this`, but does not say what type it is:")
             .excerpt(span)
             .text(
-                "In a binding, `template` means the template being defined, \
-                 so no object can be called that. Please pick another id.",
+                "GTK cannot know the type of `this`. Name it with `:as`, like \
+                 `(lookup :name this :as app/Language)`.",
             ),
+        ErrorKind::ReservedId { name } => {
+            let meaning = if name == THIS_ID {
+                "In a lookup, `this` means the object the expression is evaluated for"
+            } else {
+                "In a binding, `template` means the template being defined"
+            };
+            Message::new("RESERVED ID")
+                .text(format!("`{name}` cannot be used as an id:"))
+                .excerpt(span)
+                .text(format!(
+                    "{meaning}, so no object can be called that. Please pick another id."
+                ))
+        }
         ErrorKind::DuplicateProperty {
             name,
             first,
@@ -452,6 +465,13 @@ fn describe(error: &Error) -> Message {
                      used inside a `(template ...)`.",
                 )
         }
+        ErrorKind::UnknownId { name, .. } if name == THIS_ID => Message::new("MISPLACED `this`")
+            .text("I found `this` where an id is needed:")
+            .excerpt(span)
+            .text(
+                "`this` can only be the source of a lookup, like \
+                 `(lookup :name this :as app/Language)`.",
+            ),
         ErrorKind::UnknownId { name, suggestion } => Message::new("UNKNOWN ID")
             .text(format!(
                 "I cannot find an object or a menu with the id `{name}`:"
@@ -524,7 +544,10 @@ fn allowed_place(form: Form) -> &'static str {
         Form::Strings => "directly inside a `Gtk.StringList`.",
         Form::Set => "directly inside an `Adw.Breakpoint`.",
         Form::Translate | Form::Bind => "as the value of a property.",
-        Form::Lookup => "inside a `bind` form, like `(bind (lookup ...))`.",
+        Form::Lookup => {
+            "inside a `bind` form, like `(bind (lookup ...))`, or as the value of an \
+             `:expression` property."
+        }
         Form::Template => "at the top level of a file, or directly inside an object.",
     }
 }

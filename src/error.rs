@@ -65,6 +65,8 @@ pub enum ErrorKind {
     },
     /// Options on a `bind` that holds an expression, which GTK has none for.
     OptionsOnExpression,
+    /// A lookup reads from `this` without `:as`, which aborts GTK.
+    UntypedThis,
     UnknownOption {
         form: Form,
         option: String,
@@ -80,8 +82,10 @@ pub enum ErrorKind {
         id: String,
         first: Span,
     },
-    /// `template` was used as an id.
-    ReservedId,
+    /// `template` or `this` was used as an id.
+    ReservedId {
+        name: String,
+    },
     /// `from` and `first_from` are the shorthand forms the properties came
     /// from, if they were not written out.
     DuplicateProperty {
@@ -152,11 +156,12 @@ impl ErrorKind {
             ErrorKind::MissingValue { .. } => "missing-value",
             ErrorKind::WrongValueType { .. } => "wrong-value-type",
             ErrorKind::OptionsOnExpression => "options-on-expression",
+            ErrorKind::UntypedThis => "untyped-this",
             ErrorKind::UnknownOption { .. } => "unknown-option",
             ErrorKind::MapNotSupported => "map-not-supported",
             ErrorKind::DuplicateUsing { .. } => "duplicate-using",
             ErrorKind::DuplicateId { .. } => "duplicate-id",
-            ErrorKind::ReservedId => "reserved-id",
+            ErrorKind::ReservedId { .. } => "reserved-id",
             ErrorKind::DuplicateProperty { .. } => "duplicate-property",
             ErrorKind::DuplicateExtends { .. } => "duplicate-extends",
             ErrorKind::DuplicateOption { .. } => "duplicate-option",

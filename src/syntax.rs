@@ -4,6 +4,10 @@
 /// this id.
 pub const TEMPLATE_ID: &str = "template";
 
+/// How an expression refers to the object it is evaluated for. No object can
+/// have this id either.
+pub const THIS_ID: &str = "this";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Collection {
     List,

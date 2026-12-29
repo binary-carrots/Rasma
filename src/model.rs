@@ -166,6 +166,8 @@ pub enum Value {
     Binding(Binding),
     /// A binding to an expression, like `(bind (lookup ...))`.
     ExpressionBinding(Expression),
+    /// The expression itself, for a property that holds one.
+    Expression(Expression),
     Object(Box<Object>),
     Menu(Menu),
 }
@@ -245,6 +247,8 @@ pub struct Binding {
 pub enum Expression {
     /// The id of an object, or `template`.
     Object(String),
+    /// The object the expression is evaluated for.
+    This,
     Lookup(Lookup),
 }
 

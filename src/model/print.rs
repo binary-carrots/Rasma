@@ -223,6 +223,7 @@ impl Value {
                 ("kind", Edn::Keyword("expression-binding")),
                 ("expression", expression.to_edn()),
             ]),
+            Value::Expression(expression) => expression.to_edn(),
             Value::Object(object) => object.to_edn(),
             Value::Menu(menu) => menu.to_edn(),
         }
@@ -236,6 +237,7 @@ impl Expression {
                 ("kind", Edn::Keyword("object-id")),
                 ("id", string(id)),
             ]),
+            Expression::This => Edn::Map(vec![("kind", Edn::Keyword("this"))]),
             Expression::Lookup(lookup) => {
                 let source_type = lookup.source_type.as_ref();
                 Edn::Map(vec![

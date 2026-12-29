@@ -203,6 +203,7 @@ fn every_message() {
         "(Gtk.Button\n  (on clicked f :afte true))",
         "(Gtk.Button (on clicked f :zzzzzz true))",
         "(Gtk.Label :label (bind (lookup :title song) :inverted true))",
+        "(Gtk.DropDown :expression (lookup :name this))",
         "(Gtk.Box :b {:c 1})",
         "(using Gtk 3.0)",
         // duplicates
@@ -222,6 +223,7 @@ fn every_message() {
         "(template A :extends Gtk.Box)\n(template B :extends Gtk.Box)",
         // names
         "(Gtk.Label :id template)",
+        "(Gtk.Label :id this)",
         "(Gtk.Box (tag a/b))",
         "(Gtk.Box\n  (Label :label \"Hi\"))",
         "(template T :extends Window)",
@@ -229,6 +231,7 @@ fn every_message() {
         "(Gtk.Label :label (bind nobody.x))",
         "(Gtk.Box :id box)\n(Adw.Breakpoint\n  (set bax :orientation vertical))\n(using Adw 1)",
         "(Gtk.Label :label (bind template.x))",
+        "(Gtk.Label :label (bind this.x))",
     ];
 
     let mut messages: Vec<String> = reader_sources.iter().map(|s| render(s)).collect();

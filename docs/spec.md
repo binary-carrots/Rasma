@@ -402,6 +402,7 @@ The analyzer can only check that `:inverted` is used on booleans when it has met
 A lookup is written `(lookup :property source :as Type)`. It reads `:property` of the source, which is one of:
 
 - an object id, or `template` inside a template: `(lookup :text search-entry)`
+- `this`, the object the expression is evaluated for, described below
 - one property of an object, `id.property`, which is a shortcut described below
 - another lookup, for longer chains:
 
@@ -434,7 +435,32 @@ GtkBuilder writes such a binding as a `<binding>` element, which has no flags, s
 </binding>
 ```
 
-A `lookup` can only be used inside a `bind` form or another `lookup`.
+### `this`
+
+`this` is the object an expression is evaluated for. Inside a `bind` that is the object the property belongs to, so a label can show the title of its own window without any ids:
+
+```clojure
+(Gtk.Label
+  :label (bind (lookup :title
+                 (lookup :root this :as Gtk.Label)
+                 :as Gtk.Window)))
+```
+
+A lookup that reads from `this` must have `:as`, because GTK cannot know its type and stops the application when it is missing. That is also why the shortcut `id.property` does not work with `this`. No object can use `this` as its `:id`.
+
+### Expressions as values
+
+Some properties hold an expression itself instead of its value. GTK evaluates it when it needs to, for example for every item of a list. Such a property takes a `lookup` without a `bind`, and `this` is the item:
+
+```clojure
+(Gtk.DropDown
+  :enable-search true
+  :expression (lookup :name this :as app/Language))
+```
+
+This is emitted as a `<property>` that contains the `<lookup>`. In GTK and libadwaita, every property that holds an expression is called `expression`, as in `Gtk.DropDown`, `Gtk.StringFilter` and `Adw.ComboRow`. The analyzer reports a `lookup` without a `bind` in any other property of their types, because the `bind` was probably forgotten. It allows one in any property of an application type or a template, whose properties it does not know.
+
+A `lookup` can only be used inside a `bind` form or another `lookup`, or as the value of such a property.
 
 ## 10. Custom tags
 
@@ -745,7 +771,7 @@ How Rasma writes such a template, and how it is emitted, is undecided. The analy
 
 ### Expressions
 
-A `bind` can hold a `lookup` (see section 9), but not yet the other expressions that GtkBuilder supports: closures, which call a function of the application, and fallbacks for when a lookup has no value. Some properties, such as `expression` of a `Gtk.DropDown`, take an expression itself instead of its value, and Rasma has no way to write that yet.
+A `bind` can hold a `lookup` (see section 9), but not yet the other expressions that GtkBuilder supports: closures, which call a function of the application, and fallbacks for when a lookup has no value.
 
 ### The translation domain
 

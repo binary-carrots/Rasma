@@ -5,7 +5,7 @@ use crate::error::{ErrorKind, Expected, Found, Place};
 use crate::model::{
     Body, Id, Object, Property, Relation, ScalarKind, Signal, Template, Text, TypeName, Value,
 };
-use crate::syntax::{Form, TEMPLATE_ID};
+use crate::syntax::{Form, TEMPLATE_ID, THIS_ID};
 
 use super::items::Items;
 use super::names::{invalid_name, template_name, type_name};
@@ -32,6 +32,17 @@ impl Owner<'_> {
             Owner::Object(owner) => owner.library.as_deref() == Some(library) && owner.name == name,
             Owner::Template => false,
         }
+    }
+
+    /// Whether `property` can hold an expression. In GTK and libadwaita every
+    /// property that does is called `expression`. The properties of an
+    /// application type are not known.
+    fn can_hold_expression(self, property: &str) -> bool {
+        property == "expression"
+            || match self {
+                Owner::Object(owner) => owner.library.is_none(),
+                Owner::Template => true,
+            }
     }
 }
 
@@ -120,7 +131,7 @@ impl Analyzer<'_> {
                     }
                 }
                 NodeKind::Keyword(name) => {
-                    if let Some(property) = self.property(item, name, &mut items) {
+                    if let Some(property) = self.property(owner, item, name, &mut items) {
                         self.add_property(&mut contents.body, property);
                     }
                 }
@@ -159,8 +170,9 @@ impl Analyzer<'_> {
                 },
                 span,
             );
-        } else if id == TEMPLATE_ID {
-            self.report(ErrorKind::ReservedId, span);
+        } else if id == TEMPLATE_ID || id == THIS_ID {
+            let name = id.to_string();
+            self.report(ErrorKind::ReservedId { name }, span);
         } else {
             self.define_id(id, span);
             *slot = Some(Id {
@@ -194,9 +206,21 @@ impl Analyzer<'_> {
         }
     }
 
-    fn property(&mut self, key: &Node, name: &str, items: &mut Items) -> Option<Property> {
+    fn property(
+        &mut self,
+        owner: Owner,
+        key: &Node,
+        name: &str,
+        items: &mut Items,
+    ) -> Option<Property> {
         let value_node = self.value_of(key, name, items)?;
-        let value = self.value(value_node)?;
+        let value = if owner.can_hold_expression(name)
+            && let Some(expression) = self.expression(value_node)
+        {
+            Value::Expression(expression?)
+        } else {
+            self.value(value_node)?
+        };
         if let Value::Text(text) = &value {
             self.refer_to_menu(name, text);
         }

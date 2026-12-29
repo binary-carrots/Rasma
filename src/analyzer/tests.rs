@@ -312,10 +312,37 @@ fn a_property_as_the_source_is_a_shortcut_for_a_lookup() {
 }
 
 #[test]
+fn a_lookup_as_the_value_of_a_property() {
+    let expected = "{:kind :lookup\n :property \"name\"\n :library nil\n :type \"Language\"\n \
+                    :source {:kind :this}}";
+    let lookup = "(lookup :name this :as app/Language)";
+    for source in [
+        format!("(Gtk.DropDown :expression {lookup})"),
+        format!("(app/Chooser :any-name {lookup})"),
+    ] {
+        let value = &object(&source).body.properties[0].value;
+        assert_eq!(value.to_edn().to_string(), expected, "{source}");
+    }
+    model(&format!("(template T :any-name {lookup})"));
+    model(&format!("(Gtk.Label :label (bind {lookup}))"));
+
+    // broken ones are reported once, and only a value can be an expression
+    let broken = error("(Gtk.DropDown :expression (lookup))");
+    assert_eq!(broken.kind, ErrorKind::MalformedForm(Form::Lookup));
+    let nested = error(&format!("(Gtk.DropDown :expression [{lookup}])"));
+    assert_eq!(nested.kind, ErrorKind::MisplacedForm(Form::Lookup));
+}
+
+#[test]
 fn wrong_lookups() {
     for (binding, code) in [
         ("(lookup :x a) :inverted true", "options-on-expression"),
         ("(lookup :x a) :inverted", "options-on-expression"),
+        ("(lookup :x this)", "untyped-this"),
+        ("(lookup :x this.y :as Gtk.Box)", "untyped-this"),
+        ("(lookup :x (lookup :y this) :as Gtk.Box)", "untyped-this"),
+        ("(lookup :x this :as string)", "invalid-type-name"),
+        ("this.x", "unknown-id"),
         ("(lookup :x a :as)", "missing-value"),
         ("(lookup :x a :as \"T\")", "wrong-value-type"),
         ("(lookup :x a :as string)", "invalid-type-name"),
@@ -837,12 +864,17 @@ fn the_same_id_twice() {
 }
 
 #[test]
-fn template_cannot_be_an_id() {
-    let error = error("(Gtk.Box (Gtk.Label :id template))");
-    assert_eq!(error.kind, ErrorKind::ReservedId);
-    assert_eq!(location(error.span), [1, 25, 1, 33]);
-    assert_eq!(codes("(menu :id template)"), ["reserved-id"]);
-    model("(Gtk.Label :id my-template)");
+fn template_and_this_cannot_be_ids() {
+    for name in ["template", "this"] {
+        let error = error(&format!("(Gtk.Box (Gtk.Label :id {name}))"));
+        let expected = ErrorKind::ReservedId {
+            name: name.to_string(),
+        };
+        assert_eq!(error.kind, expected);
+        assert_eq!(error.span.start.column, 25);
+        assert_eq!(codes(&format!("(menu :id {name})")), ["reserved-id"]);
+        model(&format!("(Gtk.Label :id my-{name})"));
+    }
 }
 
 #[test]
