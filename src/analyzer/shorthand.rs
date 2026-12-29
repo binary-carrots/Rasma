@@ -175,23 +175,7 @@ impl Analyzer<'_> {
             return;
         };
         self.refer_to_id(id, id_node.span);
-        let mut attributes = Vec::new();
-        let mut items = Items::new(rest);
-        while let Some(item) = items.next() {
-            match item.as_keyword() {
-                Some(name) => {
-                    let attribute = if name == TARGET_PROPERTY {
-                        self.target_attribute(item, name, &mut items)
-                    } else {
-                        self.text_attribute(item, name, &mut items)
-                    };
-                    if let Some(attribute) = attribute {
-                        self.add_attribute(&mut attributes, attribute, AttributeOwner::Set);
-                    }
-                }
-                None => self.unexpected(item, Place::Options, item.span),
-            }
-        }
+        let attributes = self.property_list(rest, AttributeOwner::Set);
         for property in &attributes {
             self.refer_to_menu(&property.name, &property.value);
         }
@@ -207,5 +191,27 @@ impl Analyzer<'_> {
             content: vec![TagContent::Text(property.value)],
             span: property.span,
         }));
+    }
+
+    /// Reads the `:property value` pairs of a form that sets properties.
+    fn property_list(&mut self, args: &[Node], owner: AttributeOwner) -> Vec<Attribute<Text>> {
+        let mut attributes = Vec::new();
+        let mut items = Items::new(args);
+        while let Some(item) = items.next() {
+            match item.as_keyword() {
+                Some(name) => {
+                    let attribute = if name == TARGET_PROPERTY {
+                        self.target_attribute(item, name, &mut items)
+                    } else {
+                        self.text_attribute(item, name, &mut items)
+                    };
+                    if let Some(attribute) = attribute {
+                        self.add_attribute(&mut attributes, attribute, owner);
+                    }
+                }
+                None => self.unexpected(item, Place::Options, item.span),
+            }
+        }
+        attributes
     }
 }
