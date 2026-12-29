@@ -99,6 +99,7 @@ Run `cargo run -- --model example.rsm`:
 
 ```
 {:usings [{:library "Gtk", :version "4.0"}]
+ :translation-domain nil
  :objects [{:kind :object
             :library "Gtk"
             :type "Box"
@@ -188,7 +189,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `model.rs` | The shape of the model. |
 | `model/print.rs` | Prints the model for `--model`. |
 | `analyzer/mod.rs` | The entry point, ids, and what the other analyzer files share. |
-| `analyzer/top_level.rs` | The top level of a file, and `using`. |
+| `analyzer/top_level.rs` | The top level of a file, `using` and `translation-domain`. |
 | `analyzer/object.rs` | **The heart:** objects, templates, properties, relations and signals. |
 | `analyzer/value.rs` | Property values, `(_ ...)` and `(bind ...)`. |
 | `analyzer/names.rs` | The rules for the names of types, templates and tags, and spotting `object.property`, which is an error. |

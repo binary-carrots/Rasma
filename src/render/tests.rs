@@ -181,6 +181,7 @@ fn every_message() {
         "(Gtk.Box (accessibility))",
         "(Adw.Breakpoint (set box))\n(using Adw 1)",
         "(Gtk.StringList (strings))",
+        "(translation-domain \"\")",
         "(Adw.AlertDialog (response :cancel \"Cancel\"))\n(using Adw 1)",
         "(Adw.Breakpoint (condition))\n(using Adw 1)",
         "(Adw.Breakpoint (condition (and :max-width 1)))\n(using Adw 1)",
@@ -198,6 +199,7 @@ fn every_message() {
         "(Gtk.Box (set a :b 1))",
         "(Gtk.Box (strings \"a\"))",
         "(Gtk.Box (widgets a))",
+        "(Gtk.Box (translation-domain \"org.example.App\"))",
         "(Gtk.Box (response cancel \"Cancel\"))",
         "(Gtk.Box (condition :max-width 500sp))",
         "(or :max-width 500sp)",
@@ -260,6 +262,7 @@ fn every_message() {
         "(menu :id m\n  (section\n    (item :label \"About\"\n          :label \"Info\")))",
         "(menu :id m (section :a 1 :a 2))",
         "(menu :id m (submenu :a 1 :a 2))",
+        "(translation-domain \"a\")\n(translation-domain \"b\")",
         "(template A :extends Gtk.Box)\n(template B :extends Gtk.Box)",
         "(Gtk.BuilderListItemFactory\n  (template Gtk.ListItem)\n  (template Gtk.ListItem))",
         // list items

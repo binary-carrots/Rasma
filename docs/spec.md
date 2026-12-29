@@ -840,6 +840,19 @@ Options follow the string as keyword/value pairs. They correspond to the `contex
 | `:context` | string | `context` |
 | `:comments` | string | `comments` |
 
+### The translation domain
+
+```clojure
+(using Gtk 4.0)
+(translation-domain "org.example.App")
+```
+
+`translation-domain` names the gettext domain that holds the translations of the file. It corresponds to the `domain` attribute of the `<interface>` element, and also applies to the templates of list items in the file.
+
+It is optional. Without it GTK uses the default domain, which an application sets in code with `textdomain`. A library or a plugin needs it, because its translations are not in the domain of the application.
+
+It takes one string, and can only be used at the top level of a file, once. Its place among the other forms does not matter, but it is conventionally written after the `using` forms.
+
 ## 14. Comments
 
 Semicolons introduce comments.
@@ -969,10 +982,6 @@ A future version may let a template describe the public properties of the widget
 ```
 
 This would allow the analyzer to check the properties an application adds to its own class, including the sources of bindings such as `(bind template :file_path)`. A later step could let one Rasma file import the types that another file defines, so that they can be checked in other files too. The syntax of both is undecided. Declarations would be optional, and a declared list would describe the application's code, never generate it.
-
-### The translation domain
-
-GtkBuilder lets a file name its gettext domain with an attribute of the `<interface>` element. Rasma has no way to write it yet.
 
 ### Rare types of action targets
 

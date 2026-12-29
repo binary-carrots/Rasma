@@ -523,6 +523,14 @@ fn describe(error: &Error) -> Message {
                 "A tag name is the name of the XML element, made of letters, digits, \
                  `-` and `_`, like `(tag condition ...)`.",
             ),
+        ErrorKind::MultipleTranslationDomains { first } => {
+            Message::new("MORE THAN ONE TRANSLATION DOMAIN")
+                .text("I found a second translation domain in this file. The first one is here:")
+                .excerpt(*first)
+                .text("and the second one is here:")
+                .excerpt(span)
+                .text("All the translations of a file come from one domain.")
+        }
         ErrorKind::MultipleTemplates { first } => Message::new("MORE THAN ONE TEMPLATE")
             .text("I found a second template in this file:")
             .excerpt(span)
@@ -684,7 +692,7 @@ fn article(name: &str) -> &'static str {
 
 fn allowed_place(form: Form) -> &'static str {
     match form {
-        Form::Using => "at the top level of a file.",
+        Form::Using | Form::TranslationDomain => "at the top level of a file.",
         Form::Menu => "at the top level of a file, or as the value of a property.",
         Form::On
         | Form::Tag

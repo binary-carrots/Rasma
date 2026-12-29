@@ -1,8 +1,8 @@
-//! The top level of a file: `using`, the template, menus and objects.
+//! The top level of a file: `using`, `translation-domain`, the template, menus and objects.
 
 use crate::ast::{Node, NodeKind};
 use crate::error::{ErrorKind, Found, Place};
-use crate::model::{Model, Using};
+use crate::model::{Model, TranslationDomain, Using};
 use crate::syntax::Form;
 
 use super::{Analyzer, Head, head};
@@ -28,6 +28,9 @@ impl Analyzer<'_> {
                 Some(using) => self.add_using(model, using),
                 None => self.using_failed = true,
             },
+            Head::Special(Form::TranslationDomain) => {
+                self.translation_domain(model, node, &items[1..]);
+            }
             Head::Special(Form::Template) => {
                 self.need_library("Gtk", node.span);
                 self.file_template(model, node, &items[1..]);
@@ -103,6 +106,27 @@ impl Analyzer<'_> {
                 model.usings.push(using)
             }
         }
+    }
+
+    /// `(translation-domain "org.example.App")`
+    fn translation_domain(&mut self, model: &mut Model, node: &Node, args: &[Node]) {
+        let name = match args {
+            [name] => name.as_string().filter(|name| !name.is_empty()),
+            _ => None,
+        };
+        let Some(name) = name else {
+            self.report(ErrorKind::MalformedForm(Form::TranslationDomain), node.span);
+            return;
+        };
+        if let Some(existing) = &model.translation_domain {
+            let first = existing.span;
+            self.report(ErrorKind::MultipleTranslationDomains { first }, node.span);
+            return;
+        }
+        model.translation_domain = Some(TranslationDomain {
+            name: name.to_string(),
+            span: node.span,
+        });
     }
 
     fn file_template(&mut self, model: &mut Model, node: &Node, args: &[Node]) {

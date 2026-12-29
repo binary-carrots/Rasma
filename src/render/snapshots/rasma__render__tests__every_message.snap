@@ -512,6 +512,16 @@ I could not make sense of this `strings` form:
 It should look like this: `(strings "Violin" "Guitar" (_ "Harp"))`
 
 
+-- MALFORMED TRANSLATION-DOMAIN FORM -------------------------------- window.rsm
+
+I could not make sense of this `translation-domain` form:
+
+1| (translation-domain "")
+   ^^^^^^^^^^^^^^^^^^^^^^^
+
+It should look like this: `(translation-domain "org.example.App")`
+
+
 -- MALFORMED RESPONSE FORM ------------------------------------------ window.rsm
 
 I could not make sense of this `response` form:
@@ -670,6 +680,16 @@ I found a `widgets` form where it is not allowed:
             ^^^^^^^^^^^
 
 The `widgets` form can only be used directly inside a `Gtk.SizeGroup`.
+
+
+-- MISPLACED FORM --------------------------------------------------- window.rsm
+
+I found a `translation-domain` form where it is not allowed:
+
+1| (Gtk.Box (translation-domain "org.example.App"))
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The `translation-domain` form can only be used at the top level of a file.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -1317,6 +1337,21 @@ and the second one is here:
 
 1| (menu :id m (submenu :a 1 :a 2))
                              ^^
+
+
+-- MORE THAN ONE TRANSLATION DOMAIN --------------------------------- window.rsm
+
+I found a second translation domain in this file. The first one is here:
+
+1| (translation-domain "a")
+   ^^^^^^^^^^^^^^^^^^^^^^^^
+
+and the second one is here:
+
+2| (translation-domain "b")
+   ^^^^^^^^^^^^^^^^^^^^^^^^
+
+All the translations of a file come from one domain.
 
 
 -- MORE THAN ONE TEMPLATE ------------------------------------------- window.rsm

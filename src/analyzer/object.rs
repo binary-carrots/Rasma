@@ -285,6 +285,7 @@ impl Analyzer<'_> {
             Head::Special(Form::Styles) => self.styles(body, node, args),
             Head::Special(
                 form @ (Form::Using
+                | Form::TranslationDomain
                 | Form::Template
                 | Form::Menu
                 | Form::Translate

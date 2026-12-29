@@ -870,6 +870,14 @@ fn forms_in_the_wrong_place() {
         ("(response a \"A\")", Form::Response),
         ("(Gtk.Box (response a \"A\"))", Form::Response),
         ("(Adw.Dialog (response a \"A\"))", Form::Response),
+        (
+            "(Gtk.Box (translation-domain \"a\"))",
+            Form::TranslationDomain,
+        ),
+        (
+            "(Gtk.Box :a (translation-domain \"a\"))",
+            Form::TranslationDomain,
+        ),
         ("(condition :max-width 1)", Form::Condition),
         ("(Gtk.Box (condition :max-width 1))", Form::Condition),
         ("(Adw.Breakpoint (and :max-width 1))", Form::And),
@@ -945,6 +953,10 @@ fn malformed_forms() {
             Form::Response,
         ),
         ("(Adw.AlertDialog (response a (_ 1)))", Form::Translate),
+        ("(translation-domain)", Form::TranslationDomain),
+        ("(translation-domain \"\")", Form::TranslationDomain),
+        ("(translation-domain app)", Form::TranslationDomain),
+        ("(translation-domain \"a\" \"b\")", Form::TranslationDomain),
         ("(Adw.Breakpoint (condition))", Form::Condition),
         ("(Adw.Breakpoint (condition (and)))", Form::And),
         ("(Adw.Breakpoint (condition (or :max-width 1)))", Form::Or),
@@ -1183,6 +1195,21 @@ fn the_same_attribute_or_option_twice() {
     };
     assert_eq!((form, name.as_str()), (Form::Margins, ":all"));
     assert!(first.start.offset < error.span.start.offset);
+}
+
+#[test]
+fn a_translation_domain() {
+    let domain = |source| model(source).translation_domain.map(|domain| domain.name);
+    assert_eq!(domain("(Gtk.Box)"), None);
+    for source in [
+        "(translation-domain \"org.a.B\") (Gtk.Box)",
+        "(Gtk.Box) (translation-domain \"org.a.B\")",
+    ] {
+        assert_eq!(domain(source).as_deref(), Some("org.a.B"), "{source}");
+    }
+    let error = error("(translation-domain \"a\") (translation-domain \"a\")");
+    assert_eq!(error.kind.code(), "multiple-translation-domains");
+    assert_eq!(location(error.span), [1, 26, 1, 50]);
 }
 
 #[test]

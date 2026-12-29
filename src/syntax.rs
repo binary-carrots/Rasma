@@ -92,6 +92,7 @@ impl Unsupported {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Form {
     Using,
+    TranslationDomain,
     Template,
     On,
     Tag,
@@ -118,6 +119,7 @@ impl Form {
     pub fn from_name(name: &str) -> Option<Form> {
         match name {
             "using" => Some(Form::Using),
+            "translation-domain" => Some(Form::TranslationDomain),
             "template" => Some(Form::Template),
             "on" => Some(Form::On),
             "tag" => Some(Form::Tag),
@@ -145,6 +147,7 @@ impl Form {
     pub fn name(self) -> &'static str {
         match self {
             Form::Using => "using",
+            Form::TranslationDomain => "translation-domain",
             Form::Template => "template",
             Form::On => "on",
             Form::Tag => "tag",
@@ -172,6 +175,7 @@ impl Form {
     pub fn usage(self) -> &'static str {
         match self {
             Form::Using => "(using Gtk 4.0)",
+            Form::TranslationDomain => "(translation-domain \"org.example.App\")",
             Form::Template => "(template MyWindow :extends Adw.ApplicationWindow ...)",
             Form::On => "(on clicked save_file)",
             Form::Tag => "(tag name :attribute value content)",

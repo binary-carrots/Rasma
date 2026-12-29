@@ -11,6 +11,10 @@ impl Model {
     pub fn to_edn_text(&self) -> String {
         Edn::Map(vec![
             ("usings", list(&self.usings, Using::to_edn)),
+            (
+                "translation-domain",
+                optional_string(self.translation_domain.as_ref().map(|d| d.name.as_str())),
+            ),
             ("objects", list(&self.objects, Object::to_edn)),
             ("menus", list(&self.menus, Menu::to_edn)),
             (

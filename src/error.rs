@@ -159,6 +159,9 @@ pub enum ErrorKind {
     InvalidTagName {
         name: String,
     },
+    MultipleTranslationDomains {
+        first: Span,
+    },
     MultipleTemplates {
         first: Span,
     },
@@ -243,6 +246,7 @@ impl ErrorKind {
             ErrorKind::DuplicateOption { .. } => "duplicate-option",
             ErrorKind::DuplicateAttribute { .. } => "duplicate-attribute",
             ErrorKind::InvalidTagName { .. } => "invalid-tag-name",
+            ErrorKind::MultipleTranslationDomains { .. } => "multiple-translation-domains",
             ErrorKind::MultipleTemplates { .. } => "multiple-templates",
             ErrorKind::MultipleItemTemplates { .. } => "multiple-item-templates",
             ErrorKind::InvalidItemTemplate { .. } => "invalid-item-template",

@@ -12,6 +12,9 @@ mod print;
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Model {
     pub usings: Vec<Using>,
+    /// Where the translations of this file are. GTK does not pass it on to the
+    /// templates of list items, so the emitter has to write it in each.
+    pub translation_domain: Option<TranslationDomain>,
     /// The objects at the top level of the file.
     pub objects: Vec<Object>,
     pub menus: Vec<Menu>,
@@ -23,6 +26,12 @@ pub struct Using {
     pub library: String,
     /// The version as it was written, so that 4.0 does not become 4.
     pub version: String,
+    pub span: Span,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TranslationDomain {
+    pub name: String,
     pub span: Span,
 }
 
