@@ -107,7 +107,7 @@ cargo run -- --max-errors 10 file.rsm       # show more than 3 errors
 
 The `examples/` folder has a few files to try. The language is described in [docs/spec.md](docs/spec.md).
 
-New to the code? Start with [docs/how-it-works.md](docs/how-it-works.md), a guided tour with real traces, a Rust primer and exercises.
+New to the code? Start with [docs/how-it-works.md](docs/how-it-works.md), a guided tour with real traces, a Rust primer and exercises. Before you change something, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Running tests
 
