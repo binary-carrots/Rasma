@@ -213,6 +213,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `emitter/value.rs` | The values of properties as XML. |
 | `emitter/tag.rs` | Custom tags as XML, and with them the shorthand forms. |
 | `emitter/expression.rs` | Expressions as XML. |
+| `emitter/list_item.rs` | The templates of list items, as documents inside a document. |
 | `emitter/menu.rs` | Menus as XML. |
 | `emitter/target.rs` | Action targets as the GVariant text GTK reads. |
 | `emitter/names.rs` | The names GTK has for types: `Gtk.Box` to `GtkBox`. |

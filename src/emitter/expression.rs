@@ -9,7 +9,7 @@ use super::names::{basic_type_name, class_name};
 
 impl Emitter {
     /// Puts `expression` in `element`.
-    pub(super) fn expression(&mut self, element: Element, expression: &Expression) -> Element {
+    pub(super) fn expression(&self, element: Element, expression: &Expression) -> Element {
         match expression {
             // GTK starts from `this` when there is nothing inside a lookup
             Expression::This => element,
@@ -25,7 +25,7 @@ impl Emitter {
 
     /// The last property is the outermost element, and what it is read from
     /// is inside it.
-    fn lookup(&mut self, lookup: &Lookup) -> Element {
+    fn lookup(&self, lookup: &Lookup) -> Element {
         let source_type = lookup.source_type.as_ref().map(class_name);
         let element = Element::new("lookup")
             .attribute("name", &lookup.property)
@@ -33,7 +33,7 @@ impl Emitter {
         self.expression(element, &lookup.source)
     }
 
-    fn closure(&mut self, closure: &Closure) -> Element {
+    fn closure(&self, closure: &Closure) -> Element {
         let returns = match &closure.returns {
             ReturnType::Basic(basic) => basic_type_name(*basic).to_string(),
             ReturnType::Class(class) => class_name(class),
@@ -45,7 +45,7 @@ impl Emitter {
     }
 
     /// Puts `expressions` in `element`, one after another.
-    fn expressions(&mut self, element: Element, expressions: &[Expression]) -> Element {
+    fn expressions(&self, element: Element, expressions: &[Expression]) -> Element {
         let mut element = element;
         for expression in expressions {
             element = self.expression(element, expression);
@@ -54,7 +54,7 @@ impl Emitter {
     }
 
     /// A fixed value. Without a type, GTK would read it as an id.
-    fn constant(&mut self, value: &Text) -> Element {
+    fn constant(&self, value: &Text) -> Element {
         let constant_type = basic_type_name(type_of(value));
         let element = Element::new("constant").attribute("type", constant_type);
         self.text(element, value)

@@ -11,7 +11,7 @@ fn yes_or_no(value: bool) -> &'static str {
 }
 
 impl Emitter {
-    pub(super) fn object(&mut self, object: &Object) -> Element {
+    pub(super) fn object(&self, object: &Object) -> Element {
         let id = object.body.id.as_ref().map(|id| id.name.as_str());
         let element = Element::new("object")
             .attribute("class", &class_name(&object.type_name))
@@ -19,7 +19,7 @@ impl Emitter {
         self.body(element, &object.body)
     }
 
-    pub(super) fn template(&mut self, template: &Template) -> Element {
+    pub(super) fn template(&self, template: &Template) -> Element {
         let parent = template.extends.as_ref().map(class_name);
         let element = Element::new("template")
             .attribute("class", &class_name(&template.name))
@@ -27,13 +27,13 @@ impl Emitter {
         self.body(element, &template.body)
     }
 
-    fn body(&mut self, element: Element, body: &Body) -> Element {
+    fn body(&self, element: Element, body: &Body) -> Element {
         let mut element = element;
-        if !body.templates.is_empty() {
-            element = self.not_yet("the templates of list items", element);
-        }
         for property in &body.properties {
             element = element.child(self.property(property));
+        }
+        for template in &body.templates {
+            element = element.child(self.item_template(template));
         }
         for tag in &body.tags {
             element = element.child(self.tag(tag));
@@ -44,7 +44,7 @@ impl Emitter {
         element.children(self.children(body))
     }
 
-    fn property(&mut self, property: &Property) -> Element {
+    fn property(&self, property: &Property) -> Element {
         let tag = match property.value {
             Value::ExpressionBinding(_) => "binding",
             _ => "property",
@@ -64,7 +64,7 @@ impl Emitter {
 
     /// The children of an object and those in its relations, in the order they
     /// were written.
-    fn children(&mut self, body: &Body) -> Vec<Element> {
+    fn children(&self, body: &Body) -> Vec<Element> {
         let plain = body.children.iter().map(|child| (None, child));
         let related = body.relations.iter().flat_map(|relation| {
             let children = relation.children.iter();

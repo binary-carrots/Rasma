@@ -9,7 +9,7 @@ use super::target;
 
 impl Emitter {
     /// Puts `value` in `element`, which is a `<property>`.
-    pub(super) fn value(&mut self, element: Element, value: &Value) -> Element {
+    pub(super) fn value(&self, element: Element, value: &Value) -> Element {
         match value {
             Value::Text(text) => self.text(element, text),
             Value::Vector { items, .. } => {
@@ -46,7 +46,7 @@ impl Emitter {
     }
 
     /// Puts `text` in `element`, with the attributes a translation needs.
-    pub(super) fn text(&mut self, element: Element, text: &Text) -> Element {
+    pub(super) fn text(&self, element: Element, text: &Text) -> Element {
         match text {
             Text::Scalar(scalar) => element.text(&self.scalar(scalar)),
             Text::Translatable(text) => element

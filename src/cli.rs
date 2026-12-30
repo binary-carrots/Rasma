@@ -8,7 +8,7 @@ use clap::Parser;
 
 use crate::ast;
 use crate::compiler::{self, Compilation};
-use crate::emitter::{self, NotYet};
+use crate::emitter;
 use crate::model::Model;
 use crate::output;
 use crate::render::{self, RenderOptions};
@@ -144,8 +144,7 @@ fn trees(result: &Compilation, args: &Args) -> Vec<String> {
 /// which one.
 fn xml(model: &Model, args: &Args) -> Result<String, String> {
     let name = args.file.file_name().unwrap_or_default();
-    let xml = emitter::emit(model, &name.to_string_lossy())
-        .map_err(|NotYet(what)| format!("Rasma cannot write {what} yet, so I wrote nothing."))?;
+    let xml = emitter::emit(model, &name.to_string_lossy());
     if args.print {
         return Ok(xml.trim_end().to_string());
     }

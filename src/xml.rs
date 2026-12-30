@@ -14,6 +14,8 @@ pub struct Element {
 enum Content {
     Text(String),
     Element(Element),
+    /// Another document, which is only text to this one.
+    Document(Element),
 }
 
 impl Element {
@@ -48,6 +50,12 @@ impl Element {
         self
     }
 
+    /// Adds a whole document, with the element `root`, as text.
+    pub fn document(mut self, root: Element) -> Element {
+        self.content.push(Content::Document(root));
+        self
+    }
+
     pub fn children(self, children: impl IntoIterator<Item = Element>) -> Element {
         children.into_iter().fold(self, Element::child)
     }
@@ -74,6 +82,7 @@ impl Element {
             match content {
                 Content::Text(text) => out.push_str(&escape(text)),
                 Content::Element(element) => element.write(out, depth + 1, on_one_line),
+                Content::Document(root) => out.push_str(&cdata(root, depth + 1)),
             }
         }
         if !on_one_line {
@@ -117,6 +126,16 @@ fn new_line(out: &mut String, depth: usize) {
     out.push_str(&"  ".repeat(depth));
 }
 
+/// Writes `root` in a section that needs no escaping. Such a section ends at
+/// the first `]]>`, so one inside it is split over two sections.
+fn cdata(root: &Element, depth: usize) -> String {
+    let mut text = String::new();
+    new_line(&mut text, depth + 1);
+    root.write(&mut text, depth + 1, false);
+    new_line(&mut text, depth);
+    format!("<![CDATA[{}]]>", text.replace("]]>", "]]]]><![CDATA[>"))
+}
+
 fn escape(text: &str) -> String {
     text.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -156,6 +175,25 @@ mod tests {
         let inner = Element::new("b").child(Element::new("c"));
         let element = Element::new("a").text(" x\n").child(inner);
         assert_eq!(written(&element), "<a> x\n<b><c/></b></a>");
+    }
+
+    #[test]
+    fn a_document_is_text() {
+        let inner = Element::new("d").document(Element::new("e").text("]]>"));
+        let element = Element::new("a").document(Element::new("b").child(inner));
+        let expected = "\
+<a>
+  <![CDATA[
+    <b>
+      <d>
+        <![CDATA[
+          <e>]]&gt;</e>
+        ]]]]><![CDATA[>
+      </d>
+    </b>
+  ]]>
+</a>";
+        assert_eq!(written(&element), expected);
     }
 
     #[test]

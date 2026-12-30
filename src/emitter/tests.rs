@@ -1,7 +1,7 @@
 use super::*;
 use crate::compiler::compile;
 
-fn emitted(source: &str) -> Result<String, NotYet> {
+fn emitted(source: &str) -> String {
     let source = format!("(using Gtk 4.0)\n(using Adw 1)\n(using Gio 2.0)\n{source}");
     match compile(&source).model {
         Ok(model) => emit(&model, "window.rsm"),
@@ -11,7 +11,7 @@ fn emitted(source: &str) -> Result<String, NotYet> {
 
 /// The lines inside the `<interface>`, after the `<requires>`.
 fn xml(source: &str) -> String {
-    let text = emitted(source).unwrap();
+    let text = emitted(source);
     let (_, inside) = text.split_once("version=\"4.0\"/>\n").unwrap();
     let inside = inside.strip_suffix("</interface>\n").unwrap();
     let lines = inside.lines().map(|l| l.strip_prefix("  ").unwrap_or(l));
@@ -53,7 +53,7 @@ fn a_complete_example() {
         (on clicked on_clicked)))))
 "#;
     let model = compile(source).model.unwrap();
-    insta::assert_snapshot!(emit(&model, "hello.rsm").unwrap());
+    insta::assert_snapshot!(emit(&model, "hello.rsm"));
 }
 
 #[test]
@@ -65,7 +65,7 @@ fn a_file_with_nothing_but_libraries() {
   <requires lib=\"gtk\" version=\"4.0\"/>
 </interface>
 ";
-    let text = emitted("(translation-domain \"app\")").unwrap();
+    let text = emitted("(translation-domain \"app\")");
     assert_eq!(text, expected);
     assert!(is_generated(text.as_bytes()));
     assert!(!is_generated(
@@ -101,7 +101,7 @@ fn plain_values() {
     ] {
         let source = format!("(Gtk.Label :label {value})");
         let expected = format!("<property name=\"label\">{expected}</property>");
-        assert!(emitted(&source).unwrap().contains(&expected), "{value}");
+        assert!(emitted(&source).contains(&expected), "{value}");
     }
 }
 
@@ -279,7 +279,19 @@ fn closures() {
 }
 
 #[test]
-fn nothing_is_left_out_silently() {
-    let source = "(Gtk.BuilderListItemFactory (template Gtk.ListItem))";
-    assert!(emitted(source).is_err());
+fn templates_of_list_items() {
+    let source = "(translation-domain \"app\")
+        (template Window :extends Gtk.Window
+          :title (bind template :name)
+          (Gtk.ListView
+            :factory (Gtk.BuilderListItemFactory
+              (template Gtk.ListItem
+                :child (Gtk.DropDown
+                  :tooltip-text (_ \"a < b\")
+                  :selected (bind template :position)
+                  :factory (Gtk.BuilderListItemFactory
+                    (template Gtk.ListItem
+                      :child (Gtk.Label
+                        :label (bind (lookup template :item :as app/Song :title))))))))))";
+    insta::assert_snapshot!(emitted(source));
 }

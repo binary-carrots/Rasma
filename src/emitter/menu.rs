@@ -7,7 +7,7 @@ use super::Emitter;
 use super::target;
 
 impl Emitter {
-    pub(super) fn menu(&mut self, menu: &Menu) -> Element {
+    pub(super) fn menu(&self, menu: &Menu) -> Element {
         let id = menu.id.as_ref().map(|id| id.name.as_str());
         let element = Element::new("menu").optional("id", id);
         self.menu_part(element, &[], &menu.children)
@@ -15,7 +15,7 @@ impl Emitter {
 
     /// Puts the attributes and the children of a part of a menu in `element`.
     fn menu_part(
-        &mut self,
+        &self,
         element: Element,
         attributes: &[Attribute<Text>],
         children: &[MenuChild],
@@ -40,7 +40,7 @@ impl Emitter {
         element
     }
 
-    fn menu_attribute(&mut self, attribute: &Attribute<Text>) -> Element {
+    fn menu_attribute(&self, attribute: &Attribute<Text>) -> Element {
         let element = Element::new("attribute").attribute("name", &attribute.name);
         match &attribute.value {
             // without a type, GTK reads every attribute as a string
