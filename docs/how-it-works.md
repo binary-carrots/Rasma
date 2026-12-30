@@ -218,6 +218,9 @@ That separation is the heart of the design. You can improve the wording without 
 | `emitter/menu.rs` | Menus as XML. |
 | `emitter/target.rs` | Action targets as the GVariant text GTK reads. |
 | `emitter/names.rs` | The names GTK has for types: `Gtk.Box` to `GtkBox`. |
+| `gir/mod.rs` | What the types of GTK and other libraries have. It uses nothing else from Rasma, and no stage uses it yet. |
+| `gir/load.rs` | Finds the GIR files of the libraries. |
+| `gir/parse.rs` | Reads one GIR file. |
 | `xml.rs` | XML elements, escaping and indentation. |
 | `output.rs` | Where the result goes, without destroying what people wrote. |
 | `render.rs` | Errors to readable sentences, with the source line and caret. |
