@@ -176,12 +176,51 @@ fn shorthand_forms() {
 }
 
 #[test]
+fn menus() {
+    let source = "(Gtk.Label :id first)
+        (menu :id m
+          (item :label (_ \"Open\" :context \"menu\") :action \"app.open\" :use-markup true)
+          (section :label \"A < B\"
+            (item :label \"One\" :action \"app.n\" :target 1)
+            (submenu :label (_ \"More\") :icon \"more\" (section) (item :label \"Two\"))))
+        (menu :id empty)
+        (Gtk.MenuButton :menu-model m)
+        (Gtk.MenuButton :menu-model (menu (item :label \"Inline\")))
+        (Gtk.MenuButton :menu-model (menu :id named))";
+    insta::assert_snapshot!(xml(source));
+}
+
+#[test]
+fn action_targets() {
+    for (value, variant_type, variant) in [
+        ("\"light\"", "s", "'light'"),
+        ("\"5\"", "s", "'5'"),
+        ("\"it's\\n\\\\\"", "s", "'it\\'s\\n\\\\'"),
+        ("5", "i", "5"),
+        ("-5", "i", "-5"),
+        ("1.5", "d", "1.5"),
+        ("1.0", "d", "1.0"),
+        ("true", "b", "true"),
+    ] {
+        let source = format!(
+            "(menu :id m (item :target {value}))
+             (Gtk.Button :id b :action-target {value})
+             (Adw.Breakpoint (set b :action-target {value}))"
+        );
+        let text = xml(&source);
+        for expected in [
+            format!("<attribute name=\"target\" type=\"{variant_type}\">{variant}</attribute>"),
+            format!("<property name=\"action-target\">{variant}</property>"),
+            format!("<setter object=\"b\" property=\"action-target\">{variant}</setter>"),
+        ] {
+            assert!(text.contains(&expected), "{expected}\n{text}");
+        }
+    }
+}
+
+#[test]
 fn nothing_is_left_out_silently() {
     for source in [
-        "(menu :id m)",
-        "(Gtk.MenuButton :menu-model (menu))",
-        "(Gtk.Button :id b) (Adw.Breakpoint (set b :action-target 1))",
-        "(Gtk.Box (Gtk.Button :action-target 1))",
         "(Gtk.Label :id a :label (bind a :name))",
         "(Gtk.Label :id a :label (bind (lookup a :name)))",
         "(Gtk.StringFilter :expression (lookup this :as app/A :name))",

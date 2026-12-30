@@ -1,9 +1,11 @@
 //! Turns a model into GtkBuilder XML. The analyzer has found every mistake by
 //! now, so nothing here reports one.
 
+mod menu;
 mod names;
 mod object;
 mod tag;
+mod target;
 mod value;
 
 use crate::model::Model;
@@ -57,9 +59,6 @@ impl Emitter {
                     .attribute("version", &gtk.version),
             );
         }
-        if !model.menus.is_empty() {
-            interface = self.not_yet("menus", interface);
-        }
 
         let objects = model.objects.iter();
         let mut parts: Vec<_> = objects
@@ -68,6 +67,7 @@ impl Emitter {
         if let Some(template) = &model.template {
             parts.push((template.span, self.template(template)));
         }
+        parts.extend(model.menus.iter().map(|menu| (menu.span, self.menu(menu))));
         parts.sort_by_key(|(span, _)| span.start.offset);
         interface.children(parts.into_iter().map(|(_, element)| element))
     }

@@ -5,6 +5,7 @@ use crate::syntax::TEMPLATE_ID;
 use crate::xml::Element;
 
 use super::Emitter;
+use super::target;
 
 impl Emitter {
     /// Puts `value` in `element`, which is a `<property>`.
@@ -23,7 +24,7 @@ impl Emitter {
             Value::ExpressionBinding(_) | Value::Expression(_) => {
                 self.not_yet("expressions", element)
             }
-            Value::Menu(_) => self.not_yet("menus", element),
+            Value::Menu(menu) => element.child(self.menu(menu)),
         }
     }
 
@@ -36,7 +37,7 @@ impl Emitter {
                 .optional("context", text.context.as_deref())
                 .optional("comments", text.comments.as_deref())
                 .text(&text.text),
-            Text::Target(_) => self.not_yet("action targets", element),
+            Text::Target(value) => element.text(&target::variant(value)),
         }
     }
 

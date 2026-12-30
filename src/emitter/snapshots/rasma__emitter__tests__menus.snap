@@ -1,0 +1,46 @@
+---
+source: src/emitter/tests.rs
+expression: xml(source)
+---
+<object class="GtkLabel" id="first"/>
+<menu id="m">
+  <item>
+    <attribute name="label" translatable="yes" context="menu">Open</attribute>
+    <attribute name="action">app.open</attribute>
+    <attribute name="use-markup">true</attribute>
+  </item>
+  <section>
+    <attribute name="label">A &lt; B</attribute>
+    <item>
+      <attribute name="label">One</attribute>
+      <attribute name="action">app.n</attribute>
+      <attribute name="target" type="i">1</attribute>
+    </item>
+    <submenu>
+      <attribute name="label" translatable="yes">More</attribute>
+      <attribute name="icon">more</attribute>
+      <section/>
+      <item>
+        <attribute name="label">Two</attribute>
+      </item>
+    </submenu>
+  </section>
+</menu>
+<menu id="empty"/>
+<object class="GtkMenuButton">
+  <property name="menu-model">m</property>
+</object>
+<object class="GtkMenuButton">
+  <property name="menu-model">
+    <menu>
+      <item>
+        <attribute name="label">Inline</attribute>
+      </item>
+    </menu>
+  </property>
+</object>
+<object class="GtkMenuButton">
+  <property name="menu-model">
+    <menu id="named"/>
+  </property>
+</object>
