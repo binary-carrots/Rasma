@@ -103,6 +103,21 @@ fn head(items: &[Node]) -> Head<'_> {
     }
 }
 
+/// Whether `node` is text for people: a string or a `(_ "text")` form.
+fn is_label(node: &Node) -> bool {
+    node.as_string().is_some() || node.head_symbol() == Some(Form::Translate.name())
+}
+
+/// The name in `value` and the closest of `choices`, if it is none of them.
+fn unknown_choice(
+    value: &Node,
+    choices: &[&'static str],
+) -> Option<(String, Option<&'static str>)> {
+    let name = value.as_symbol().filter(|name| !choices.contains(name))?;
+    let suggestion = suggest::closest(name, choices.iter().copied());
+    Some((name.to_string(), suggestion))
+}
+
 /// The attribute `name` of a tag that the source does not spell out.
 fn attribute(name: &str, value: Scalar) -> Attribute<Scalar> {
     let span = value.span;

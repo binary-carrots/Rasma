@@ -6,19 +6,14 @@
 use crate::ast::Node;
 use crate::error::{ErrorKind, Expected};
 use crate::model::{Body, Scalar, ScalarKind, Tag, TagContent};
-use crate::suggest;
 use crate::syntax::Form;
 
-use super::{Analyzer, attribute, shared_tag};
+use super::{Analyzer, attribute, is_label, shared_tag, unknown_choice};
 
 const APPEARANCES: [&str; 3] = ["default", "suggested", "destructive"];
 
 /// The element that holds the responses of a dialog.
 const RESPONSES: &str = "responses";
-
-fn is_label(node: &Node) -> bool {
-    node.as_string().is_some() || node.head_symbol() == Some(Form::Translate.name())
-}
 
 /// Whether `content` is the response called `id`.
 fn is_response(content: &TagContent, id: &str) -> bool {
@@ -57,16 +52,10 @@ impl Analyzer<'_> {
         );
         let appearance = options.as_ref().and_then(|o| o.value("appearance"));
         if let Some(value) = appearance
-            && let Some(name) = value.as_symbol()
-            && !APPEARANCES.contains(&name)
+            && let Some((name, suggestion)) = unknown_choice(value, &APPEARANCES)
         {
-            self.report(
-                ErrorKind::UnknownAppearance {
-                    name: name.to_string(),
-                    suggestion: suggest::closest(name, APPEARANCES),
-                },
-                value.span,
-            );
+            let kind = ErrorKind::UnknownAppearance { name, suggestion };
+            self.report(kind, value.span);
         }
 
         let responses = shared_tag(body, RESPONSES, node.span);

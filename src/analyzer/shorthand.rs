@@ -11,7 +11,7 @@ use crate::syntax::Form;
 
 use super::items::Items;
 use super::target::TARGET_PROPERTY;
-use super::{Analyzer, attribute, named_tag};
+use super::{Analyzer, attribute, is_label, named_tag};
 
 /// Each side, with the options that set it from the most specific to the most
 /// general.
@@ -124,8 +124,7 @@ impl Analyzer<'_> {
 
         let mut content = Vec::new();
         for item in args {
-            let is_translatable = item.head_symbol() == Some(Form::Translate.name());
-            if item.as_string().is_none() && !is_translatable {
+            if !is_label(item) {
                 self.unexpected(item, Place::Strings, item.span);
                 continue;
             }
