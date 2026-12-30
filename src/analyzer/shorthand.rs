@@ -160,7 +160,7 @@ impl Analyzer<'_> {
                 self.unexpected(item, Place::Options, item.span);
                 continue;
             };
-            let Some(value) = self.value_of(item, name, &mut items) else {
+            let Some(value) = self.value_of(item, name, Some(Expected::Amount), &mut items) else {
                 continue;
             };
             if !Expected::Amount.accepts(value) {

@@ -45,17 +45,10 @@ impl Analyzer<'_> {
             match step.as_keyword() {
                 Some("as") => {
                     let source_type = self
-                        .symbol_value(step, "as", &mut items)
+                        .symbol_value(step, "as", Expected::Type, &mut items)
                         .and_then(|(name, span)| self.existing_type(name, span));
                     if let Some((first, _)) = cast {
-                        self.report(
-                            ErrorKind::DuplicateOption {
-                                form: Form::Lookup,
-                                name: ":as".to_string(),
-                                first: first.span,
-                            },
-                            step.span,
-                        );
+                        self.report(ErrorKind::ConsecutiveTypes { first: first.span }, step.span);
                     }
                     cast = Some((step, source_type));
                 }
@@ -105,7 +98,7 @@ impl Analyzer<'_> {
         let (arguments, options) = rest.split_at(options_start.unwrap_or(rest.len()));
 
         let arguments = self.arguments(arguments, Place::Closure);
-        let options = self.options(Form::Closure, options, &[("returns", Expected::Symbol)])?;
+        let options = self.options(Form::Closure, options, &[("returns", Expected::Type)])?;
         let Some(returns) = options.value("returns") else {
             self.report(ErrorKind::MissingReturnType, node.span);
             return None;

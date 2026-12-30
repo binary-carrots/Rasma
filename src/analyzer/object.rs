@@ -115,14 +115,18 @@ impl Analyzer<'_> {
         while let Some(item) = items.next() {
             match &item.kind {
                 NodeKind::Keyword(name) if name == "id" => {
-                    if let Some((id, span)) = self.symbol_value(item, name, &mut items) {
+                    if let Some((id, span)) =
+                        self.symbol_value(item, name, Expected::Symbol, &mut items)
+                    {
                         self.set_id(&mut contents.body.id, id, span);
                     }
                 }
                 NodeKind::Keyword(name)
                     if matches!(owner, Owner::Template(_)) && name == "extends" =>
                 {
-                    if let Some((parent, span)) = self.symbol_value(item, name, &mut items) {
+                    if let Some((parent, span)) =
+                        self.symbol_value(item, name, Expected::Type, &mut items)
+                    {
                         self.set_extends(&mut contents, parent, span, item);
                     }
                 }
@@ -139,17 +143,19 @@ impl Analyzer<'_> {
         contents
     }
 
-    /// Takes the value of a keyword that needs a symbol.
+    /// Takes the value of a keyword that needs a symbol. `expected` says what
+    /// the symbol stands for.
     pub(super) fn symbol_value<'n>(
         &mut self,
         key: &Node,
         name: &str,
+        expected: Expected,
         items: &mut Items<'n>,
     ) -> Option<(&'n str, Span)> {
-        let value = self.value_of(key, name, items)?;
+        let value = self.value_of(key, name, Some(expected), items)?;
         let symbol = value.as_symbol();
         if symbol.is_none() {
-            self.wrong_value(name, Expected::Symbol, value);
+            self.wrong_value(name, expected, value);
         }
         Some((symbol?, value.span))
     }
@@ -198,7 +204,7 @@ impl Analyzer<'_> {
         name: &str,
         items: &mut Items,
     ) -> Option<Property> {
-        let value_node = self.value_of(key, name, items)?;
+        let value_node = self.value_of(key, name, None, items)?;
         if name == CONDITION && owner.is("Adw", "Breakpoint") {
             self.report(ErrorKind::ConditionAsProperty, key.span);
             return None;

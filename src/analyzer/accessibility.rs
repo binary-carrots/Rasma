@@ -156,7 +156,7 @@ impl Analyzer<'_> {
         name: &str,
         items: &mut Items,
     ) -> Option<Attribute<Text>> {
-        let value = self.value_of(key, name, items)?;
+        let value = self.value_of(key, name, Some(Expected::Symbol), items)?;
         let Some(id) = value.as_symbol() else {
             if matches!(value.kind, NodeKind::Vector(_)) {
                 let name = name.to_string();

@@ -280,12 +280,19 @@ fn describe(error: &Error) -> Message {
             format!("I found a list that starts with {}:", phrase(*found)),
             span,
         ),
-        ErrorKind::MissingValue { keyword } => Message::new("MISSING VALUE")
+        ErrorKind::MissingValue { keyword, expected } => Message::new("MISSING VALUE")
             .text(format!("The keyword `:{keyword}` has no value after it:"))
             .excerpt(span)
-            .text(format!(
-                "Every keyword needs exactly one value, like `:{keyword} 12`."
-            )),
+            .text(match expected {
+                None => format!("Every keyword needs exactly one value, like `:{keyword} 12`."),
+                Some(Expected::Type) => {
+                    let example = example_type(keyword);
+                    format!("`:{keyword}` needs a type, like `:{keyword} {example}`.")
+                }
+                Some(expected) => {
+                    format!("`:{keyword}` needs {}.", expected_phrase(*expected))
+                }
+            }),
         ErrorKind::WrongValueType {
             keyword,
             expected,
@@ -458,6 +465,15 @@ fn describe(error: &Error) -> Message {
             .text(
                 "`:as` comes before the property that needs it, like \
                  `(lookup template :item :as app/Song :title)`.",
+            ),
+        ErrorKind::ConsecutiveTypes { first } => Message::new("TWO TYPES IN A ROW")
+            .text("I found two types for the same step of this lookup. The first one is here:")
+            .excerpt(*first)
+            .text("and the second one is here:")
+            .excerpt(span)
+            .text(
+                "`:as` says what type the steps before it lead to, so there can only be one \
+                 before each property. Please remove one of them.",
             ),
         ErrorKind::UntypedThis => Message::new("MISSING TYPE")
             .text("This lookup starts from `this`, but does not say what type it is:")
@@ -768,9 +784,19 @@ fn phrase(found: Found) -> &'static str {
     }
 }
 
+/// A type that makes sense after `keyword`.
+fn example_type(keyword: &str) -> &'static str {
+    match keyword {
+        "extends" => "Gtk.Box",
+        "returns" => "string",
+        _ => "app/Song",
+    }
+}
+
 fn expected_phrase(expected: Expected) -> &'static str {
     match expected {
         Expected::Symbol => "a symbol",
+        Expected::Type => "a type",
         Expected::String => "a string",
         Expected::Boolean => "`true` or `false`",
         Expected::Integer => "an integer",

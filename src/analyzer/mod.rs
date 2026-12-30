@@ -230,12 +230,19 @@ impl<'a> Analyzer<'a> {
     }
 
     /// Takes the value of the keyword `key` from the front of `items`,
-    /// reporting it if there is none. `nil` is not a value of anything.
-    fn value_of<'n>(&mut self, key: &Node, name: &str, items: &mut Items<'n>) -> Option<&'n Node> {
+    /// reporting it if there is none. `expected` is only used to say what is
+    /// missing. `nil` is not a value of anything.
+    fn value_of<'n>(
+        &mut self,
+        key: &Node,
+        name: &str,
+        expected: Option<Expected>,
+        items: &mut Items<'n>,
+    ) -> Option<&'n Node> {
         let value = items.next_value();
         if value.is_none() {
             let keyword = name.to_string();
-            self.report(ErrorKind::MissingValue { keyword }, key.span);
+            self.report(ErrorKind::MissingValue { keyword, expected }, key.span);
         }
         if let Some(nil) = value.filter(|value| value.kind == NodeKind::Nil) {
             self.report(ErrorKind::NilValue, nil.span);
@@ -263,7 +270,7 @@ impl<'a> Analyzer<'a> {
         name: &str,
         items: &mut Items,
     ) -> Option<Attribute<Text>> {
-        let value_node = self.value_of(key, name, items)?;
+        let value_node = self.value_of(key, name, Some(Expected::Text), items)?;
         let Some(value) = self.text(value_node) else {
             self.wrong_value(name, Expected::Text, value_node);
             return None;

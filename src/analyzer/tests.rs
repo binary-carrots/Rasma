@@ -437,7 +437,8 @@ fn wrong_lookups() {
         ("(lookup a :as :x)", "missing-value"),
         ("(lookup a :as \"T\" :x)", "wrong-value-type"),
         ("(lookup a :as string :x)", "invalid-type-name"),
-        ("(lookup a :as app/A :as app/B :x)", "duplicate-option"),
+        ("(lookup a :as app/A :as app/B :x)", "consecutive-types"),
+        ("(lookup a :x :as app/A :as app/B :y)", "consecutive-types"),
         ("(lookup a :x :as app/A)", "type-without-property"),
         ("(lookup a :as Gsk.Path :x)", "missing-using"),
         ("(lookup nobody :x)", "unknown-id"),
@@ -1003,9 +1004,35 @@ fn a_keyword_without_a_value() {
         ("(menu :id m (section :label))", "label"),
         ("(menu :id m (submenu :label :icon \"x\"))", "label"),
     ] {
-        let keyword = keyword.to_string();
-        let expected = ErrorKind::MissingValue { keyword };
-        assert_eq!(error(source).kind, expected, "{source}");
+        let error = error(source);
+        let ErrorKind::MissingValue { keyword: found, .. } = error.kind else {
+            panic!("{source}: {error:?}")
+        };
+        assert_eq!(found, keyword, "{source}");
+    }
+}
+
+#[test]
+fn a_missing_value_says_what_is_needed() {
+    for (source, needed) in [
+        ("(Gtk.Box :as)", None),
+        ("(Gtk.Box :id)", Some(Expected::Symbol)),
+        ("(Gtk.Box (margins :all))", Some(Expected::Integer)),
+        ("(template T :extends)", Some(Expected::Type)),
+        (
+            "(Gtk.Box :a (bind (lookup this :as)))",
+            Some(Expected::Type),
+        ),
+        (
+            "(Gtk.Box :a (bind (closure f :returns)))",
+            Some(Expected::Type),
+        ),
+    ] {
+        let error = error(source);
+        let ErrorKind::MissingValue { expected, .. } = error.kind else {
+            panic!("{source}: {error:?}")
+        };
+        assert_eq!(expected, needed, "{source}");
     }
 }
 
@@ -1021,7 +1048,7 @@ fn values_of_the_wrong_type() {
         (
             "(template T :extends \"Gtk.Box\")",
             "extends",
-            Expected::Symbol,
+            Expected::Type,
             Found::String,
         ),
         (

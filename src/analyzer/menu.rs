@@ -10,7 +10,7 @@
 //! Sections and submenus also contain other parts of the menu.
 
 use crate::ast::{Node, NodeKind};
-use crate::error::{AttributeOwner, ErrorKind, Place};
+use crate::error::{AttributeOwner, ErrorKind, Expected, Place};
 use crate::model::{Menu, MenuChild, MenuGroup, MenuItem};
 
 use super::Analyzer;
@@ -35,7 +35,9 @@ impl Analyzer<'_> {
         while let Some(item) = items.next() {
             match item.as_keyword() {
                 Some("id") => {
-                    if let Some((name, span)) = self.symbol_value(item, "id", &mut items) {
+                    if let Some((name, span)) =
+                        self.symbol_value(item, "id", Expected::Symbol, &mut items)
+                    {
                         self.set_id(&mut id, name, span);
                     }
                 }

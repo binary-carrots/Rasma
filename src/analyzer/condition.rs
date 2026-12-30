@@ -163,7 +163,7 @@ impl Analyzer<'_> {
                 span: key.span,
             };
         }
-        let Some(value) = self.value_of(key, name, items) else {
+        let Some(value) = self.value_of(key, name, None, items) else {
             return Test {
                 text: None,
                 span: key.span,

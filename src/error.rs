@@ -57,6 +57,8 @@ pub enum ErrorKind {
     },
     MissingValue {
         keyword: String,
+        /// The kind of value it needs, if that is known.
+        expected: Option<Expected>,
     },
     WrongValueType {
         keyword: String,
@@ -83,6 +85,10 @@ pub enum ErrorKind {
     },
     /// `:as` at the end of a lookup, where no property uses it.
     TypeWithoutProperty,
+    /// `:as` right after another one in a lookup, for the same property.
+    ConsecutiveTypes {
+        first: Span,
+    },
     UnknownOption {
         form: Form,
         option: String,
@@ -236,6 +242,7 @@ impl ErrorKind {
             ErrorKind::MissingReturnType => "missing-return-type",
             ErrorKind::InvalidReturnType { .. } => "invalid-return-type",
             ErrorKind::TypeWithoutProperty => "type-without-property",
+            ErrorKind::ConsecutiveTypes { .. } => "consecutive-types",
             ErrorKind::UntypedThis => "untyped-this",
             ErrorKind::UnknownOption { .. } => "unknown-option",
             ErrorKind::UnknownAccessibilityName { .. } => "unknown-accessibility-name",
@@ -356,6 +363,8 @@ pub enum Place {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Expected {
     Symbol,
+    /// The name of a type.
+    Type,
     String,
     Boolean,
     Integer,

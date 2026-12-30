@@ -14,7 +14,7 @@ impl Expected {
     pub(super) fn accepts(self, node: &Node) -> bool {
         let is_scalar = || Scalar::from_node(node).is_some();
         match self {
-            Expected::Symbol => matches!(node.kind, NodeKind::Symbol(_)),
+            Expected::Symbol | Expected::Type => matches!(node.kind, NodeKind::Symbol(_)),
             Expected::String => matches!(node.kind, NodeKind::String(_)),
             Expected::Boolean => matches!(node.kind, NodeKind::Boolean(_)),
             Expected::Integer => matches!(node.kind, NodeKind::Integer(_)),
@@ -86,7 +86,7 @@ impl Analyzer<'_> {
                 items.next_value();
                 continue;
             };
-            let Some(value) = self.value_of(key, name, &mut items) else {
+            let Some(value) = self.value_of(key, name, Some(expected), &mut items) else {
                 continue;
             };
             if !expected.accepts(value) {

@@ -40,7 +40,7 @@ impl Analyzer<'_> {
         name: &str,
         items: &mut Items,
     ) -> Option<Attribute<Text>> {
-        let value_node = self.value_of(key, name, items)?;
+        let value_node = self.value_of(key, name, Some(Expected::Target), items)?;
         Some(Attribute {
             name: name.to_string(),
             value: self.target(name, value_node)?,

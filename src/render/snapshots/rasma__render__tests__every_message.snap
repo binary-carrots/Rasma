@@ -1063,6 +1063,69 @@ No property is read after this `:as`, so it has no effect:
 `:as` comes before the property that needs it, like `(lookup template :item :as app/Song :title)`.
 
 
+-- TWO TYPES IN A ROW ----------------------------------------------- window.rsm
+
+I found two types for the same step of this lookup. The first one is here:
+
+1| (Gtk.Label :label (bind (lookup row :item :as app/Song :as app/Album :title)))
+                                             ^^^
+
+and the second one is here:
+
+1| (Gtk.Label :label (bind (lookup row :item :as app/Song :as app/Album :title)))
+                                                          ^^^
+
+`:as` says what type the steps before it lead to, so there can only be one before each property. Please remove one of them.
+
+
+-- MISSING VALUE ---------------------------------------------------- window.rsm
+
+The keyword `:as` has no value after it:
+
+1| (Gtk.Label :label (bind (lookup row :item :as)))
+                                             ^^^
+
+`:as` needs a type, like `:as app/Song`.
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:as` needs a type, but I found an integer:
+
+1| (Gtk.Label :label (bind (lookup row :item :as 12 :title)))
+                                                 ^^
+
+
+-- MISSING VALUE ---------------------------------------------------- window.rsm
+
+The keyword `:returns` has no value after it:
+
+1| (Gtk.Label :label (bind (closure now :returns)))
+                                        ^^^^^^^^
+
+`:returns` needs a type, like `:returns string`.
+
+
+-- MISSING VALUE ---------------------------------------------------- window.rsm
+
+The keyword `:extends` has no value after it:
+
+1| (template Window :extends)
+                    ^^^^^^^^
+
+`:extends` needs a type, like `:extends Gtk.Box`.
+
+
+-- MISSING VALUE ---------------------------------------------------- window.rsm
+
+The keyword `:id` has no value after it:
+
+1| (Gtk.Label :id)
+              ^^^
+
+`:id` needs a symbol.
+
+
 -- MISSING TYPE ----------------------------------------------------- window.rsm
 
 This lookup starts from `this`, but does not say what type it is:

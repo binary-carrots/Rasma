@@ -50,7 +50,7 @@ impl Analyzer<'_> {
         name: &str,
         items: &mut Items,
     ) -> Option<Attribute<Scalar>> {
-        let value_node = self.value_of(key, name, items)?;
+        let value_node = self.value_of(key, name, Some(Expected::Scalar), items)?;
         let Some(value) = Scalar::from_node(value_node) else {
             self.wrong_value(name, Expected::Scalar, value_node);
             return None;

@@ -160,7 +160,7 @@ The analyzer does not produce a sentence. It produces this value:
 
 ```rust
 Error {
-    kind: ErrorKind::MissingValue { keyword: "spacing" },
+    kind: ErrorKind::MissingValue { keyword: "spacing", expected: None },
     span: /* line 4, columns 3 to 11: the word `:spacing` */,
 }
 ```
@@ -299,7 +299,7 @@ There is no `null`. A value that may be missing is an `Option`: either `Some(val
 
 ```rust
 fn property(&mut self, key: &Node, name: &str, items: &mut Items) -> Option<Property> {
-    let value_node = self.value_of(key, name, items)?;
+    let value_node = self.value_of(key, name, None, items)?;
     Some(Property {
         name: name.to_string(),
         value: self.value(value_node)?,
@@ -568,12 +568,12 @@ Nothing after the analyzer knows that `margins` exists.
 One row of the table:
 
 ```rust
-ErrorKind::MissingValue { keyword } => Message::new("MISSING VALUE")
-    .text(format!("The keyword `:{keyword}` has no value after it:"))
-    .excerpt(span)
+ErrorKind::DuplicateExtends { first } => Message::new("DUPLICATE EXTENDS")
     .text(format!(
-        "Every keyword needs exactly one value, like `:{keyword} 12`."
-    )),
+        "This template already extends `{first}`, but I found another `:extends`:"
+    ))
+    .excerpt(span)
+    .text("A template can only extend one type."),
 ```
 
 ---
@@ -608,9 +608,11 @@ fn a_keyword_without_a_value() {
         ("(menu :id m (section :label))", "label"),
         ("(menu :id m (submenu :label :icon \"x\"))", "label"),
     ] {
-        let keyword = keyword.to_string();
-        let expected = ErrorKind::MissingValue { keyword };
-        assert_eq!(error(source).kind, expected, "{source}");
+        let error = error(source);
+        let ErrorKind::MissingValue { keyword: found, .. } = error.kind else {
+            panic!("{source}: {error:?}")
+        };
+        assert_eq!(found, keyword, "{source}");
     }
 }
 ```
