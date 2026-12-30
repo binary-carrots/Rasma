@@ -28,7 +28,7 @@ impl Emitter {
     }
 
     /// Puts `text` in `element`, with the attributes a translation needs.
-    fn text(&mut self, element: Element, text: &Text) -> Element {
+    pub(super) fn text(&mut self, element: Element, text: &Text) -> Element {
         match text {
             Text::Scalar(scalar) => element.text(&self.scalar(scalar)),
             Text::Translatable(text) => element
@@ -40,7 +40,7 @@ impl Emitter {
         }
     }
 
-    fn scalar(&self, scalar: &Scalar) -> String {
+    pub(super) fn scalar(&self, scalar: &Scalar) -> String {
         match &scalar.kind {
             ScalarKind::String(text) => text.clone(),
             ScalarKind::Integer(value) => value.to_string(),

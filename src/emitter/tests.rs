@@ -24,8 +24,34 @@ fn label(value: &str) -> String {
 }
 
 #[test]
-fn the_hello_example() {
-    let source = include_str!("../../examples/hello.rsm");
+fn a_complete_example() {
+    let source = r#"
+(using Gtk 4.0)
+(using Adw 1)
+
+(template MainWindow
+  :extends Adw.ApplicationWindow
+  :title "Hello, Rasma!"
+  :default-width 600
+
+  (Adw.ToolbarView
+    (:top
+      (Adw.HeaderBar))
+
+    :content
+    (Gtk.Box
+      :orientation vertical
+      :spacing 12
+      (margins :all 18)
+
+      (Gtk.Label
+        :label (_ "Hello, Rasma!")
+        :css-classes ["title-1"])
+
+      (Gtk.Button
+        :label (_ "Click Me")
+        (on clicked on_clicked)))))
+"#;
     let model = compile(source).model.unwrap();
     insta::assert_snapshot!(emit(&model, "hello.rsm").unwrap());
 }
@@ -121,11 +147,40 @@ fn everything_keeps_its_order() {
 }
 
 #[test]
+fn tags() {
+    let source = "(template T :extends Gtk.Box
+        :spacing 1
+        (tag a)
+        (tag b :c 1 :d \"<\" (tag e \"x\" (tag f)) (tag g (_ \"y\" :context \"z\")))
+        (tag h :object template)
+        (on destroy i))";
+    insta::assert_snapshot!(xml(source));
+}
+
+#[test]
+fn shorthand_forms() {
+    let source = "(Gtk.Scale (mark 0 (_ \"Origin\") :position top) (mark 1)
+          (styles \"a\" \"b\")
+          (layout :column 1)
+          (accessibility :label (_ \"Volume\") :labelled-by title))
+        (Gtk.Label :id title)
+        (Gtk.LevelBar (offsets :low 0.3))
+        (Gtk.StringList (strings \"Violin\" (_ \"Harp\")))
+        (Gtk.SizeGroup (widgets title))
+        (Adw.AlertDialog (response a \"A\" :enabled false))
+        (Adw.Breakpoint
+          (condition (and :max-width 500sp :min-height 10))
+          (set title :label (_ \"Short\") :visible false)
+          (unset title :tooltip-text))";
+    insta::assert_snapshot!(xml(source));
+}
+
+#[test]
 fn nothing_is_left_out_silently() {
     for source in [
         "(menu :id m)",
         "(Gtk.MenuButton :menu-model (menu))",
-        "(Gtk.Label (styles \"a\"))",
+        "(Gtk.Button :id b) (Adw.Breakpoint (set b :action-target 1))",
         "(Gtk.Box (Gtk.Button :action-target 1))",
         "(Gtk.Label :id a :label (bind a :name))",
         "(Gtk.Label :id a :label (bind (lookup a :name)))",

@@ -1,0 +1,49 @@
+---
+source: src/emitter/tests.rs
+expression: xml(source)
+---
+<object class="GtkScale">
+  <marks>
+    <mark value="0" position="top" translatable="yes">Origin</mark>
+    <mark value="1"/>
+  </marks>
+  <style>
+    <class name="a"/>
+    <class name="b"/>
+  </style>
+  <layout>
+    <property name="column">1</property>
+  </layout>
+  <accessibility>
+    <property name="label" translatable="yes">Volume</property>
+    <relation name="labelled-by">title</relation>
+  </accessibility>
+</object>
+<object class="GtkLabel" id="title"/>
+<object class="GtkLevelBar">
+  <offsets>
+    <offset name="low" value="0.3"/>
+  </offsets>
+</object>
+<object class="GtkStringList">
+  <items>
+    <item>Violin</item>
+    <item translatable="yes">Harp</item>
+  </items>
+</object>
+<object class="GtkSizeGroup">
+  <widgets>
+    <widget name="title"/>
+  </widgets>
+</object>
+<object class="AdwAlertDialog">
+  <responses>
+    <response id="a" enabled="false">A</response>
+  </responses>
+</object>
+<object class="AdwBreakpoint">
+  <condition>max-width: 500sp and min-height: 10px</condition>
+  <setter object="title" property="label" translatable="yes">Short</setter>
+  <setter object="title" property="visible">false</setter>
+  <setter object="title" property="tooltip-text"/>
+</object>

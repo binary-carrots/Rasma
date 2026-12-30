@@ -1,0 +1,14 @@
+---
+source: src/emitter/tests.rs
+expression: xml(source)
+---
+<template class="T" parent="GtkBox">
+  <property name="spacing">1</property>
+  <a/>
+  <b c="1" d="&lt;">
+    <e>x<f/></e>
+    <g translatable="yes" context="z">y</g>
+  </b>
+  <h object="T"/>
+  <signal name="destroy" handler="i"/>
+</template>

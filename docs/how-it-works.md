@@ -211,6 +211,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `emitter/mod.rs` | The entry point of the emitter, and the `<interface>`. |
 | `emitter/object.rs` | Objects, templates, children and signals as XML. |
 | `emitter/value.rs` | The values of properties as XML. |
+| `emitter/tag.rs` | Custom tags as XML, and with them the shorthand forms. |
 | `emitter/names.rs` | `Gtk.Box` to `GtkBox`. |
 | `xml.rs` | XML elements, escaping and indentation. |
 | `output.rs` | Where the result goes, without destroying what people wrote. |

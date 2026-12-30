@@ -29,14 +29,14 @@ impl Emitter {
 
     fn body(&mut self, element: Element, body: &Body) -> Element {
         let mut element = element;
-        if !body.tags.is_empty() {
-            element = self.not_yet("tags and the forms that become tags", element);
-        }
         if !body.templates.is_empty() {
             element = self.not_yet("the templates of list items", element);
         }
         for property in &body.properties {
             element = element.child(self.property(property));
+        }
+        for tag in &body.tags {
+            element = element.child(self.tag(tag));
         }
         for signal in &body.signals {
             element = element.child(self.signal(signal));
