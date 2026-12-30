@@ -209,6 +209,18 @@ impl Analyzer<'_> {
             self.report(ErrorKind::ConditionAsProperty, key.span);
             return None;
         }
+        if let NodeKind::List(list) = &value_node.kind
+            && let Head::Special(form) = head(list)
+            && form.is_part_of_object()
+        {
+            let kind = ErrorKind::FormAsValue {
+                form,
+                keyword: name.to_string(),
+                key: key.span,
+            };
+            self.report(kind, value_node.span);
+            return None;
+        }
         let value = if owner.can_hold_expression(name)
             && let Some(expression) = self.expression(value_node)
         {

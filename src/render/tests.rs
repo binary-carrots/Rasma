@@ -220,6 +220,7 @@ fn every_message() {
         "()",
         "(\"a\")",
         "(Gtk.Box :b)",
+        "(Gtk.Box\n  :spacing\n  (margins :all 3))",
         "(Gtk.Box :id \"x\")",
         "(Gtk.Label :label (_ \"x\" :context 1))",
         "(Gtk.Button (on clicked f :after 1))",

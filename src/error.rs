@@ -65,6 +65,13 @@ pub enum ErrorKind {
         expected: Expected,
         found: Found,
     },
+    /// A form that belongs in an object, like `margins`, where the value of the
+    /// property `keyword` should be. That value is probably missing.
+    FormAsValue {
+        form: Form,
+        keyword: String,
+        key: Span,
+    },
     /// An integer that does not fit in 32 bits, as an action target or a fixed
     /// value in an expression.
     NotInt32 {
@@ -248,6 +255,7 @@ impl ErrorKind {
             ErrorKind::InvalidListHead { .. } => "invalid-list-head",
             ErrorKind::MissingValue { .. } => "missing-value",
             ErrorKind::WrongValueType { .. } => "wrong-value-type",
+            ErrorKind::FormAsValue { .. } => "form-as-value",
             ErrorKind::NotInt32 { .. } => "not-int32",
             ErrorKind::OptionsOnExpression => "options-on-expression",
             ErrorKind::ChainInBinding => "chain-in-binding",

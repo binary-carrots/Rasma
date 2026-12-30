@@ -882,6 +882,19 @@ The keyword `:b` has no value after it:
 Every keyword needs exactly one value, like `:b 12`.
 
 
+-- FORM AS A VALUE -------------------------------------------------- window.rsm
+
+I found a `margins` form where the value of `:spacing` should be:
+
+3|   (margins :all 3))
+     ^^^^^^^^^^^^^^^^
+
+The `margins` form is not a value. It stands on its own inside an object. If that is what you meant, then this property is missing its value:
+
+2|   :spacing
+     ^^^^^^^^
+
+
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
 
 `:id` needs a symbol, but I found a string:

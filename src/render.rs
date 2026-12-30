@@ -319,6 +319,20 @@ fn describe(error: &Error) -> Message {
                 message
             }
         }
+        ErrorKind::FormAsValue { form, keyword, key } => {
+            let form = form.name();
+            Message::new("FORM AS A VALUE")
+                .text(format!(
+                    "I found {} `{form}` form where the value of `:{keyword}` should be:",
+                    article(form)
+                ))
+                .excerpt(span)
+                .text(format!(
+                    "The `{form}` form is not a value. It stands on its own inside an object. If \
+                     that is what you meant, then this property is missing its value:"
+                ))
+                .excerpt(*key)
+        }
         ErrorKind::UnknownOption {
             form,
             option,

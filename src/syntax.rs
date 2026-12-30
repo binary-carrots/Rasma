@@ -180,6 +180,38 @@ impl Form {
         }
     }
 
+    /// Whether the form is written directly inside an object, next to its
+    /// properties. Such a form is never a value.
+    pub fn is_part_of_object(self) -> bool {
+        match self {
+            Form::On
+            | Form::Tag
+            | Form::Margins
+            | Form::Layout
+            | Form::Accessibility
+            | Form::Set
+            | Form::Unset
+            | Form::Response
+            | Form::Condition
+            | Form::Widgets
+            | Form::Strings
+            | Form::Offsets
+            | Form::Mark
+            | Form::Styles => true,
+            Form::Using
+            | Form::TranslationDomain
+            | Form::Template
+            | Form::Translate
+            | Form::Bind
+            | Form::Lookup
+            | Form::Try
+            | Form::Closure
+            | Form::Menu
+            | Form::And
+            | Form::Or => false,
+        }
+    }
+
     /// An example of the form written correctly.
     pub fn usage(self) -> &'static str {
         match self {

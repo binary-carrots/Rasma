@@ -847,11 +847,9 @@ fn forms_in_the_wrong_place() {
     for (source, form) in [
         ("(using Gtk 4.0)\n(Gtk.Box (using Adw 1))", Form::Using),
         ("(on clicked f)", Form::On),
-        ("(Gtk.Box :a (on clicked f))", Form::On),
         ("(Gtk.Box (:top (on clicked f)))", Form::On),
         ("(Gtk.Box (tag x (on clicked f)))", Form::On),
         ("(tag x)", Form::Tag),
-        ("(Gtk.Box :a (tag x))", Form::Tag),
         ("(Gtk.Box (:top (tag x)))", Form::Tag),
         ("(_ \"x\")", Form::Translate),
         ("(Gtk.Box (_ \"x\"))", Form::Translate),
@@ -871,14 +869,11 @@ fn forms_in_the_wrong_place() {
         ("(Gtk.Box (template T))", Form::Template),
         ("(template T (template Gtk.ListItem))", Form::Template),
         ("(margins :all 1)", Form::Margins),
-        ("(Gtk.Box :a (margins :all 1))", Form::Margins),
         ("(Gtk.Box (:top (margins :all 1)))", Form::Margins),
         ("(layout :a 1)", Form::Layout),
-        ("(Gtk.Box :a (layout :a 1))", Form::Layout),
         ("(Gtk.Box (:top (layout :a 1)))", Form::Layout),
         ("(Gtk.Box (tag x (layout :a 1)))", Form::Layout),
         ("(accessibility :label 1)", Form::Accessibility),
-        ("(Gtk.Box :a (accessibility :label 1))", Form::Accessibility),
         (
             "(Gtk.Box (tag x (accessibility :label 1)))",
             Form::Accessibility,
@@ -904,26 +899,20 @@ fn forms_in_the_wrong_place() {
         ),
         ("(strings \"a\")", Form::Strings),
         ("(Gtk.Box (strings \"a\"))", Form::Strings),
-        ("(Gtk.Box :a (strings \"a\"))", Form::Strings),
         ("(widgets a)", Form::Widgets),
         ("(Gtk.Box (widgets a))", Form::Widgets),
-        ("(Gtk.SizeGroup :a (widgets a))", Form::Widgets),
         ("(app/SizeGroup (widgets a))", Form::Widgets),
         ("(Gtk.SizeGroup (strings \"a\"))", Form::Strings),
         ("(offsets :a 1)", Form::Offsets),
         ("(Gtk.Box (offsets :a 1))", Form::Offsets),
-        ("(Gtk.Box :a (offsets :a 1))", Form::Offsets),
         ("(mark 1)", Form::Mark),
         ("(Gtk.Box (mark 1))", Form::Mark),
-        ("(Gtk.Box :a (mark 1))", Form::Mark),
         ("(styles \"a\")", Form::Styles),
         ("(Gtk.Box (tag x (styles \"a\")))", Form::Styles),
         ("(set a :b 1)", Form::Set),
         ("(unset a :b)", Form::Unset),
         ("(Gtk.Box (unset a :b))", Form::Unset),
-        ("(Gtk.Box :a (unset a :b))", Form::Unset),
         ("(Gtk.Box (set a :b 1))", Form::Set),
-        ("(Gtk.Box :a (set a :b 1))", Form::Set),
         ("(template T (set a :b 1))", Form::Set),
         ("(app/Breakpoint (set a :b 1))", Form::Set),
         ("(Gtk.Box (menu :id m))", Form::Menu),
@@ -932,6 +921,36 @@ fn forms_in_the_wrong_place() {
     ] {
         let expected = ErrorKind::MisplacedForm(form);
         assert_eq!(error(source).kind, expected, "{source}");
+    }
+}
+
+/// The value that should be there is probably missing.
+#[test]
+fn a_form_where_a_value_should_be() {
+    for (source, form) in [
+        ("(Gtk.Box :a (on clicked f))", Form::On),
+        ("(Gtk.Box :a (tag x))", Form::Tag),
+        ("(Gtk.Box :a (margins :all 1))", Form::Margins),
+        ("(Gtk.Box :a (layout :a 1))", Form::Layout),
+        ("(Gtk.Box :a (accessibility :label 1))", Form::Accessibility),
+        ("(Gtk.Box :a (strings \"a\"))", Form::Strings),
+        ("(Gtk.SizeGroup :a (widgets a))", Form::Widgets),
+        ("(Gtk.Box :a (offsets :a 1))", Form::Offsets),
+        ("(Gtk.Box :a (mark 1))", Form::Mark),
+        ("(Gtk.Box :a (unset a :b))", Form::Unset),
+        ("(Gtk.Box :a (set a :b 1))", Form::Set),
+    ] {
+        let error = error(source);
+        let ErrorKind::FormAsValue {
+            form: found,
+            keyword,
+            key,
+        } = error.kind
+        else {
+            panic!("{source}: {error:?}")
+        };
+        assert_eq!((found, keyword.as_str()), (form, "a"), "{source}");
+        assert_eq!(key.text(source), ":a");
     }
 }
 
