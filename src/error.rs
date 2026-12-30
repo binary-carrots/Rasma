@@ -135,6 +135,11 @@ pub enum ErrorKind {
         id: String,
         first: Span,
     },
+    /// The same widget is listed twice in a `widgets` form.
+    DuplicateWidget {
+        id: String,
+        first: Span,
+    },
     /// `nil` as a value, which nothing in Rasma has.
     NilValue,
     /// `(_ "text")` in a vector, which GTK cannot translate item by item.
@@ -257,6 +262,7 @@ impl ErrorKind {
             ErrorKind::UnknownAppearance { .. } => "unknown-appearance",
             ErrorKind::UnknownPosition { .. } => "unknown-position",
             ErrorKind::DuplicateResponse { .. } => "duplicate-response",
+            ErrorKind::DuplicateWidget { .. } => "duplicate-widget",
             ErrorKind::NilValue => "nil-value",
             ErrorKind::TranslationInVector => "translation-in-vector",
             ErrorKind::MapNotSupported => "map-not-supported",

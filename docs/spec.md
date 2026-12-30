@@ -706,7 +706,7 @@ The class also has a `:strings` property, which takes a vector: `:strings ["Viol
 
 `widgets` can only be used directly inside a `Gtk.SizeGroup`.
 
-The analyzer checks that each id exists, and suggests the closest one when it does not. It does not check that the id belongs to a widget.
+The analyzer checks that each id exists, and suggests the closest one when it does not. Listing the same widget twice is an error. The analyzer does not check that the id belongs to a widget.
 
 ### offsets
 

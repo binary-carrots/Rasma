@@ -1518,6 +1518,15 @@ fn widgets_become_a_widgets_tag() {
 }
 
 #[test]
+fn the_same_widget_twice() {
+    let error = error("(Gtk.SizeGroup (widgets a b a))\n(Gtk.Box :id a)\n(Gtk.Box :id b)");
+    assert_eq!(error.kind.code(), "duplicate-widget");
+    assert_eq!(location(error.span), [1, 29, 1, 30]);
+    // a widget can be in several groups
+    model("(Gtk.SizeGroup (widgets a))\n(Gtk.SizeGroup (widgets a))\n(Gtk.Box :id a)");
+}
+
+#[test]
 fn a_template_can_hold_the_forms_of_the_type_it_extends() {
     for source in [
         "(template T :extends Gtk.SizeGroup (widgets a))\n(Gtk.Box :id a)",

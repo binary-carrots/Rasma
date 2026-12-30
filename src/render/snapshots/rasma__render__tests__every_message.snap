@@ -1327,6 +1327,21 @@ and the second one is here:
 Your application uses the name to know which button was clicked.
 
 
+-- DUPLICATE WIDGET ------------------------------------------------- window.rsm
+
+I found `a` twice in the same `widgets` form. The first one is here:
+
+1| (Gtk.SizeGroup (widgets a b a))
+                           ^
+
+and the second one is here:
+
+1| (Gtk.SizeGroup (widgets a b a))
+                               ^
+
+A widget only needs to be listed once, so remove one of them.
+
+
 -- NIL IS NOT A VALUE ----------------------------------------------- window.rsm
 
 I found `nil` where a value is needed:

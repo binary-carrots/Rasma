@@ -388,6 +388,14 @@ fn describe(error: &Error) -> Message {
             .text("and the second one is here:")
             .excerpt(span)
             .text("Your application uses the name to know which button was clicked."),
+        ErrorKind::DuplicateWidget { id, first } => Message::new("DUPLICATE WIDGET")
+            .text(format!(
+                "I found `{id}` twice in the same `widgets` form. The first one is here:"
+            ))
+            .excerpt(*first)
+            .text("and the second one is here:")
+            .excerpt(span)
+            .text("A widget only needs to be listed once, so remove one of them."),
         ErrorKind::NilValue => Message::new("NIL IS NOT A VALUE")
             .text("I found `nil` where a value is needed:")
             .excerpt(span)
