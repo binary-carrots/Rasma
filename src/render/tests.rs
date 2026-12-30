@@ -319,6 +319,13 @@ fn every_message() {
         "(Gtk.Zzzzzz)",
         "(Gtk.Label :lable \"Hi\")",
         "(Gtk.Adjustment (margins :all 12))",
+        "(Gtk.Box :spacing \"twelve\")",
+        "(Gtk.Box :spacing 12.5.3)",
+        "(Gtk.Label :visible 1)",
+        "(Gtk.Label :halign (menu))",
+        "(Gtk.Label :label (Gtk.Box))",
+        "(Gtk.Box\n  :spacing\n  (Gtk.Label :label \"a\"))",
+        "(Gtk.Scale :adjustment 1)",
         "(Gtk.SingleSelection :id s)\n(Gtk.Label :label (bind (lookup s :selected-item :title)))",
     ];
 
@@ -349,4 +356,10 @@ fn gir_files_that_cannot_be_loaded() {
     ];
     let messages = messages.each_ref().map(render_load_error);
     insta::assert_snapshot!(messages.join("\n\n\n"));
+}
+
+#[test]
+fn the_article_of_a_type() {
+    assert_eq!(type_phrase("Gtk.Box"), "a `Gtk.Box`");
+    assert_eq!(type_phrase("Adw.Bin"), "an `Adw.Bin`");
 }

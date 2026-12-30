@@ -1811,6 +1811,72 @@ Did you mean `:label`?
                             ^^^^
 
 
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:spacing` needs a whole number, but I found a string:
+
+1| (Gtk.Box :spacing "twelve")
+                     ^^^^^^^^
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:spacing` needs a whole number, but I found the symbol `12.5.3`:
+
+1| (Gtk.Box :spacing 12.5.3)
+                     ^^^^^^
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:visible` needs `true` or `false`, but I found an integer:
+
+1| (Gtk.Label :visible 1)
+                       ^
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:halign` needs a value of the type `Gtk.Align`, but I found a menu:
+
+1| (Gtk.Label :halign (menu))
+                      ^^^^^^
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:label` needs text, but I found a `Gtk.Box`:
+
+1| (Gtk.Label :label (Gtk.Box))
+                     ^^^^^^^^^
+
+If this `Gtk.Box` is a child, and not meant to be the value, then this property is missing its value:
+
+1| (Gtk.Label :label (Gtk.Box))
+              ^^^^^^
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:spacing` needs a whole number, but I found a `Gtk.Label`:
+
+3|   (Gtk.Label :label "a"))
+     ^^^^^^^^^^^^^^^^^^^^^^
+
+If this `Gtk.Label` is a child, and not meant to be the value, then this property is missing its value:
+
+2|   :spacing
+     ^^^^^^^^
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:adjustment` needs a `Gtk.Adjustment`, but I found an integer:
+
+1| (Gtk.Scale :adjustment 1)
+                          ^
+
+
 -- UNKNOWN PROPERTY ------------------------------------------------- window.rsm
 
 `Base.Object` has no property called `:title`:

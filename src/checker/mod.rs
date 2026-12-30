@@ -7,6 +7,7 @@
 
 mod expression;
 mod ids;
+mod value;
 
 use std::collections::BTreeMap;
 
@@ -14,7 +15,7 @@ use crate::ast::Span;
 use crate::error::{Error, ErrorKind, Usage};
 use crate::gir::{Property as KnownProperty, Repository};
 use crate::model::{
-    Attribute, Body, Model, Object, Scalar, ScalarKind, Tag, Template, TypeName, Value,
+    Attribute, Body, Model, Object, Scalar, ScalarKind, Tag, TagContent, Template, TypeName, Value,
 };
 use crate::suggest;
 use crate::syntax::Form;
@@ -189,8 +190,10 @@ impl<'a> Checker<'a> {
             }
             let usage = property.from.map_or(Usage::Plain, Usage::Shorthand);
             let errors_before = self.errors.len();
-            self.property(owner.cloned(), &property.name, property.name_span, usage);
-            if self.errors.len() > errors_before {
+            let owner = owner.cloned();
+            if let Some(known) = self.property(owner, &property.name, property.name_span, usage) {
+                self.value(property, known);
+            } else if self.errors.len() > errors_before {
                 broken.extend(property.from);
             }
         }
@@ -200,7 +203,12 @@ impl<'a> Checker<'a> {
     fn setter(&mut self, tag: &Tag) {
         if let Some((id, attribute, property)) = setter(tag) {
             let owner = self.ids.get(id).cloned();
-            self.property(owner, property, attribute.value.span, Usage::Plain);
+            let span = attribute.value.span;
+            let known = self.property(owner, property, span, Usage::Plain);
+            // `unset` makes one without a value
+            if let (Some(known), [TagContent::Text(text)]) = (known, tag.content.as_slice()) {
+                self.text(text, property, span, known);
+            }
         }
     }
 

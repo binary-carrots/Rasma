@@ -244,6 +244,14 @@ pub enum ErrorKind {
         usage: Usage,
         suggestion: Option<String>,
     },
+    WrongPropertyValue {
+        property: String,
+        /// Where its name is. An object can be there because the value is
+        /// missing, and the next child was taken for it.
+        key: Span,
+        expected: PropertyType,
+        found: FoundValue,
+    },
 }
 
 impl ErrorKind {
@@ -314,8 +322,42 @@ impl ErrorKind {
             ErrorKind::UnknownId { .. } => "unknown-id",
             ErrorKind::UnknownType { .. } => "unknown-type",
             ErrorKind::UnknownProperty { .. } => "unknown-property",
+            ErrorKind::WrongPropertyValue { .. } => "wrong-property-value",
         }
     }
+}
+
+/// What a property of a library type holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PropertyType {
+    Boolean,
+    Integer,
+    /// The GIR files describe both of these in the same way.
+    IntegerOrCharacter,
+    Number,
+    Text,
+    /// An object of this class, or with this interface.
+    Object(String),
+    /// Something else, like a choice from `Gtk.Align`.
+    Other(String),
+}
+
+/// The value that a property was given.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FoundValue {
+    String {
+        /// Whether it is one character long.
+        is_character: bool,
+    },
+    Integer,
+    Float,
+    Boolean,
+    Symbol(String),
+    Translatable,
+    Vector,
+    /// An object, with its type.
+    Object(String),
+    Menu,
 }
 
 /// How a property is used.

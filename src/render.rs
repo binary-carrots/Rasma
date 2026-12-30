@@ -2,7 +2,8 @@
 
 use crate::ast::Span;
 use crate::error::{
-    Error, ErrorKind, Expected, FloatProblem, Found, KeywordProblem, Place, Suspect, Usage,
+    Error, ErrorKind, Expected, FloatProblem, Found, FoundValue, KeywordProblem, Place,
+    PropertyType, Suspect, Usage,
 };
 use crate::gir::LoadError;
 use crate::syntax::{Collection, Form, TEMPLATE_ID, THIS_ID, Unsupported};
@@ -740,6 +741,29 @@ fn describe(error: &Error) -> Message {
                 message.did_you_mean(suggestion.as_ref().map(|name| format!(":{name}")))
             }
         }
+        ErrorKind::WrongPropertyValue {
+            property,
+            key,
+            expected,
+            found,
+        } => {
+            let message = Message::new("WRONG KIND OF VALUE")
+                .text(format!(
+                    "`:{property}` needs {}, but I found {}:",
+                    property_phrase(expected),
+                    value_phrase(found)
+                ))
+                .excerpt(span);
+            match found {
+                FoundValue::Object(name) => message
+                    .text(format!(
+                        "If this `{name}` is a child, and not meant to be the value, then this \
+                         property is missing its value:"
+                    ))
+                    .excerpt(*key),
+                _ => message,
+            }
+        }
     }
 }
 
@@ -880,6 +904,36 @@ fn phrase(found: Found) -> &'static str {
         Found::Vector => "a vector",
         Found::Map => "a map",
         Found::Relation => "a relation",
+    }
+}
+
+/// "a `Gtk.Box`" or "an `Adw.Bin`".
+fn type_phrase(name: &str) -> String {
+    format!("{} `{name}`", article(&name.to_lowercase()))
+}
+
+fn property_phrase(expected: &PropertyType) -> String {
+    match expected {
+        PropertyType::Boolean => "`true` or `false`".to_string(),
+        PropertyType::Integer | PropertyType::IntegerOrCharacter => "a whole number".to_string(),
+        PropertyType::Number => "a number".to_string(),
+        PropertyType::Text => "text".to_string(),
+        PropertyType::Object(name) => type_phrase(name),
+        PropertyType::Other(name) => format!("a value of the type `{name}`"),
+    }
+}
+
+fn value_phrase(found: &FoundValue) -> String {
+    match found {
+        FoundValue::String { .. } => phrase(Found::String).to_string(),
+        FoundValue::Integer => phrase(Found::Integer).to_string(),
+        FoundValue::Float => phrase(Found::Float).to_string(),
+        FoundValue::Boolean => phrase(Found::Boolean).to_string(),
+        FoundValue::Vector => phrase(Found::Vector).to_string(),
+        FoundValue::Symbol(name) => format!("the symbol `{name}`"),
+        FoundValue::Translatable => "a translatable string".to_string(),
+        FoundValue::Object(name) => type_phrase(name),
+        FoundValue::Menu => "a menu".to_string(),
     }
 }
 

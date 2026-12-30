@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use crate::compiler::{self, compile};
-use crate::error::{Error, ErrorKind, Usage};
+use crate::error::{Error, ErrorKind, FoundValue, PropertyType, Usage};
 use crate::syntax::Form;
 
 /// Checks `source` against the small GIR files in `tests/gir`, which are not
@@ -210,4 +210,79 @@ fn the_template_is_known_by_what_it_extends() {
     (template Gtk.ListItem
       :child (Gtk.Label :label (bind template :spacing)))))";
     assert_eq!(found(source), [("unknown-property", ":spacing")]);
+}
+
+#[test]
+fn values() {
+    reports(
+        "wrong-property-value",
+        &[
+            ("(Gtk.Box :spacing \"twelve\")", "\"twelve\""),
+            ("(Gtk.Box :spacing \"12\")", "\"12\""),
+            ("(Gtk.Box :spacing twelve)", "twelve"),
+            ("(Gtk.Box :spacing 12.5.3)", "12.5.3"),
+            ("(Gtk.Box :spacing 12.5)", "12.5"),
+            ("(Gtk.Box :spacing true)", "true"),
+            ("(Gtk.Box :spacing (_ \"a\"))", "(_ \"a\")"),
+            ("(Gtk.Box :spacing [1])", "[1]"),
+            ("(Gtk.Entry :invisible-char \"ab\")", "\"ab\""),
+            ("(Gtk.Label :xalign \"a\")", "\"a\""),
+            ("(Gtk.Label :visible 1)", "1"),
+            ("(Gtk.Label :visible yes)", "yes"),
+            ("(Gtk.Label :label (Gtk.Box))", "(Gtk.Box)"),
+            ("(Gtk.Label :label (menu))", "(menu)"),
+            ("(Gtk.Label :halign (Gtk.Box))", "(Gtk.Box)"),
+            ("(Gtk.Scale :adjustment (Gtk.Box))", "(Gtk.Box)"),
+            ("(Gtk.Scale :adjustment 1)", "1"),
+            ("(template T :extends Gtk.Box :spacing \"a\")", "\"a\""),
+            (
+                "(Gtk.Box :id a (tag setter :object a :property spacing \"b\"))",
+                "\"b\"",
+            ),
+        ],
+    );
+    accepts(&[
+        "(Gtk.Box :spacing -1)",
+        "(Gtk.Entry :invisible-char \"*\")",
+        "(Gtk.Entry :invisible-char 42)",
+        "(Gtk.Label :xalign 1)",
+        "(Gtk.Label :xalign 0.5)",
+        "(Gtk.Label :visible false)",
+        // everything here can be text
+        "(Gtk.Label :label a)",
+        "(Gtk.Label :label 1)",
+        "(Gtk.Label :label (_ \"a\"))",
+        "(Gtk.Label :label [\"a\" \"b\"])",
+        "(Gtk.Label :css-classes [\"a\" \"b\"])",
+        "(Gtk.Label :halign start)",
+        // an object of a class that inherits from the right one
+        "(Gtk.Button :child (Gtk.Box))",
+        "(Gtk.Adjustment :id a)\n(Gtk.Scale :adjustment a)",
+        // nothing is known about these
+        "(Gtk.Button :child (app/Box))",
+        "(Gtk.Button :child (Gtk.Unloaded))",
+        "(app/Box :spacing \"a\")",
+        // a binding can convert the value
+        "(Gtk.Label :id a)\n(Gtk.Box :spacing (bind a :label))",
+        "(Gtk.Box :id a (tag setter :object a :property spacing))",
+    ]);
+}
+
+/// The next child is taken for the value that is missing.
+#[test]
+fn a_child_in_the_place_of_a_value() {
+    let source = "(Gtk.Box :spacing (Gtk.Label))";
+    let error = errors(source).remove(0);
+    let ErrorKind::WrongPropertyValue {
+        key,
+        expected,
+        found,
+        ..
+    } = error.kind
+    else {
+        panic!("{error:?}")
+    };
+    assert_eq!(key.text(source), ":spacing");
+    assert_eq!(expected, PropertyType::Integer);
+    assert_eq!(found, FoundValue::Object("Gtk.Label".to_string()));
 }
