@@ -116,6 +116,11 @@ pub enum ErrorKind {
         name: String,
         suggestion: Option<&'static str>,
     },
+    /// A mark cannot be on that side of a scale.
+    UnknownPosition {
+        name: String,
+        suggestion: Option<&'static str>,
+    },
     /// Two buttons of one dialog with the same id.
     DuplicateResponse {
         id: String,
@@ -240,6 +245,7 @@ impl ErrorKind {
             ErrorKind::ConditionAsProperty => "condition-as-property",
             ErrorKind::MultipleConditions { .. } => "multiple-conditions",
             ErrorKind::UnknownAppearance { .. } => "unknown-appearance",
+            ErrorKind::UnknownPosition { .. } => "unknown-position",
             ErrorKind::DuplicateResponse { .. } => "duplicate-response",
             ErrorKind::NilValue => "nil-value",
             ErrorKind::TranslationInVector => "translation-in-vector",

@@ -1,0 +1,23 @@
+---
+source: src/analyzer/tests.rs
+expression: "printed.join(\"\\n\")"
+---
+{:kind :tag
+ :name "marks"
+ :attributes []
+ :content [{:kind :tag
+            :name "mark"
+            :attributes [{:name "value", :value {:kind :integer, :value -1}}]
+            :content []}
+           {:kind :tag
+            :name "mark"
+            :attributes [{:name "value", :value {:kind :integer, :value 0}}
+                         {:name "position", :value {:kind :symbol, :value top}}]
+            :content [{:kind :translatable
+                       :text "Origin"
+                       :context nil
+                       :comments nil}]}
+           {:kind :tag
+            :name "mark"
+            :attributes [{:name "value", :value {:kind :float, :value 1.5}}]
+            :content [{:kind :string, :value "More"}]}]}

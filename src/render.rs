@@ -368,6 +368,11 @@ fn describe(error: &Error) -> Message {
             .excerpt(span)
             .text("It can be `default`, `suggested` or `destructive`.")
             .did_you_mean(suggestion.map(str::to_string)),
+        ErrorKind::UnknownPosition { name, suggestion } => Message::new("UNKNOWN POSITION")
+            .text(format!("A mark cannot have the position `{name}`:"))
+            .excerpt(span)
+            .text("It can be `top`, `bottom`, `left` or `right`.")
+            .did_you_mean(suggestion.map(str::to_string)),
         ErrorKind::DuplicateResponse { id, first } => Message::new("DUPLICATE RESPONSE")
             .text(format!(
                 "Two responses of this dialog are called `{id}`. The first one is here:"
@@ -722,6 +727,7 @@ fn allowed_place(form: Form) -> &'static str {
         Form::Widgets => "directly inside a `Gtk.SizeGroup`.",
         Form::Strings => "directly inside a `Gtk.StringList`.",
         Form::Offsets => "directly inside a `Gtk.LevelBar`.",
+        Form::Mark => "directly inside a `Gtk.Scale`.",
         Form::Response => "directly inside an `Adw.AlertDialog` or an `Adw.MessageDialog`.",
         Form::Set | Form::Unset | Form::Condition => "directly inside an `Adw.Breakpoint`.",
         Form::And | Form::Or => {

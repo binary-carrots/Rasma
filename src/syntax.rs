@@ -114,6 +114,7 @@ pub enum Form {
     Widgets,
     Strings,
     Offsets,
+    Mark,
     Styles,
 }
 
@@ -143,6 +144,7 @@ impl Form {
             "widgets" => Some(Form::Widgets),
             "strings" => Some(Form::Strings),
             "offsets" => Some(Form::Offsets),
+            "mark" => Some(Form::Mark),
             "styles" => Some(Form::Styles),
             _ => None,
         }
@@ -173,6 +175,7 @@ impl Form {
             Form::Widgets => "widgets",
             Form::Strings => "strings",
             Form::Offsets => "offsets",
+            Form::Mark => "mark",
             Form::Styles => "styles",
         }
     }
@@ -203,6 +206,7 @@ impl Form {
             Form::Widgets => "(widgets button1 button2)",
             Form::Strings => "(strings \"Violin\" \"Guitar\" (_ \"Harp\"))",
             Form::Offsets => "(offsets :low 0.3 :almost-full 0.9)",
+            Form::Mark => "(mark 0 (_ \"Origin\") :position top)",
             Form::Styles => "(styles \"suggested-action\" \"pill\")",
         }
     }

@@ -896,6 +896,9 @@ fn forms_in_the_wrong_place() {
         ("(offsets :a 1)", Form::Offsets),
         ("(Gtk.Box (offsets :a 1))", Form::Offsets),
         ("(Gtk.Box :a (offsets :a 1))", Form::Offsets),
+        ("(mark 1)", Form::Mark),
+        ("(Gtk.Box (mark 1))", Form::Mark),
+        ("(Gtk.Box :a (mark 1))", Form::Mark),
         ("(styles \"a\")", Form::Styles),
         ("(Gtk.Box (tag x (styles \"a\")))", Form::Styles),
         ("(set a :b 1)", Form::Set),
@@ -972,6 +975,10 @@ fn malformed_forms() {
         ("(Gtk.StringList (strings (_ 1)))", Form::Translate),
         ("(Gtk.SizeGroup (widgets))", Form::Widgets),
         ("(Gtk.LevelBar (offsets))", Form::Offsets),
+        ("(Gtk.Scale (mark))", Form::Mark),
+        ("(Gtk.Scale (mark \"a\"))", Form::Mark),
+        ("(Gtk.Scale (mark :position top))", Form::Mark),
+        ("(Gtk.Scale (mark 1 (_ 1)))", Form::Translate),
         ("(Gtk.Label (styles))", Form::Styles),
     ] {
         let expected = ErrorKind::MalformedForm(form);
@@ -1535,6 +1542,31 @@ fn response_errors() {
     let error = error("(Adw.AlertDialog (response a \"A\") (response a \"B\"))");
     assert_eq!(error.kind.code(), "duplicate-response");
     assert_eq!(location(error.span), [1, 35, 1, 51]);
+}
+
+#[test]
+fn marks_become_one_tag() {
+    let marks = "(mark -1) (mark 0 (_ \"Origin\") :position top) (mark 1.5 \"More\")";
+    let scale = object(&format!("(Gtk.Scale {marks})"));
+    let printed = printed(&scale.body.tags, |tag| tag.to_edn());
+    insta::assert_snapshot!(printed.join("\n"));
+    model("(template T :extends Gtk.Scale (mark 1 :position left))");
+}
+
+#[test]
+fn mark_errors() {
+    for (options, code, start, end) in [
+        (":position topp", "unknown-position", 30, 34),
+        (":position \"top\"", "wrong-value-type", 30, 35),
+        (":positon top", "unknown-option", 20, 28),
+        ("top", "unexpected-form", 20, 23),
+        ("\"a\" \"b\"", "unexpected-form", 24, 27),
+    ] {
+        let source = format!("(Gtk.Scale (mark 1 {options}))");
+        let error = error(&source);
+        assert_eq!(error.kind.code(), code, "{source}");
+        assert_eq!(location(error.span), [1, start, 1, end], "{source}");
+    }
 }
 
 #[test]

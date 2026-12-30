@@ -723,6 +723,30 @@ A negative number is an error, and so is the same name twice. The analyzer does 
 
 `offsets` can only be used directly inside a `Gtk.LevelBar`.
 
+### mark
+
+```clojure
+(Gtk.Scale
+  :draw-value false
+  (mark -1)
+  (mark 0 (_ "Origin") :position top)
+  (mark 1))
+```
+
+`mark` adds a mark to a `Gtk.Scale`. It takes a number, a label and options. The label is a string or a translatable string, and can be left out.
+
+| Option | Value |
+|---|---|
+| `:position` | `top`, `bottom`, `left` or `right`. A mark is at the bottom unless this says otherwise. |
+
+On a vertical scale, `top` is the left side and `bottom` is the right side. `left` means the same as `top`, and `right` the same as `bottom`, whatever the orientation.
+
+The label is Pango markup, so `"<b>0</b>"` is bold, and `&` has to be written as `&amp;`.
+
+All the marks of a scale expand to one tag: `(tag marks (tag mark :value -1) (tag mark :value 0 :position top (_ "Origin")) (tag mark :value 1))`.
+
+`mark` can only be used directly inside a `Gtk.Scale`.
+
 ### response
 
 ```clojure

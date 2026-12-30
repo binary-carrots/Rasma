@@ -189,6 +189,7 @@ fn every_message() {
         "(Adw.Breakpoint (condition (and :max-width 1)))\n(using Adw 1)",
         "(Gtk.SizeGroup (widgets))",
         "(Gtk.LevelBar (offsets))",
+        "(Gtk.Scale (mark))",
         "(Gtk.Box (styles))",
         // misplaced forms
         "(Gtk.Box (using Adw 1))",
@@ -203,6 +204,7 @@ fn every_message() {
         "(Gtk.Box (strings \"a\"))",
         "(Gtk.Box (widgets a))",
         "(Gtk.Box (offsets :low 0.3))",
+        "(Gtk.Box (mark 0))",
         "(Gtk.Box (translation-domain \"org.example.App\"))",
         "(Gtk.Box (unset button :child))",
         "(Gtk.Box (response cancel \"Cancel\"))",
@@ -252,6 +254,7 @@ fn every_message() {
         "(Adw.Breakpoint :condition \"max-width: 500sp\")\n(using Adw 1)",
         "(Adw.Breakpoint\n  (condition :max-width 1)\n  (condition :max-height 1))\n(using Adw 1)",
         "(Adw.AlertDialog (response a \"A\" :appearance destrutive))\n(using Adw 1)",
+        "(Gtk.Scale (mark 0 :position botom))",
         "(Adw.AlertDialog\n  (response ok \"Yes\")\n  (response ok \"No\"))\n(using Adw 1)",
         "(Gtk.Box :b nil)",
         "(Adw.Breakpoint (unset button :child 1))\n(using Adw 1)",
