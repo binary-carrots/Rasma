@@ -560,6 +560,36 @@ The rules:
 
 Rasma does not know which tags a class supports. It checks the shape of a tag and not its meaning, so GTK reports an unknown tag when the interface is loaded. The shorthand forms of section 11 cover the most common tags.
 
+### File filters
+
+Some extra elements also exist as ordinary properties, and then a `tag` is not needed. The rules of a `Gtk.FileFilter` are vectors of strings:
+
+```clojure
+(Gtk.FileFilter
+  :name (_ "Images")
+  :mime-types ["image/*"]
+  :patterns ["*.svg.gz"]
+  :suffixes ["png" "jpg"])
+```
+
+A file matches when at least one rule does. `:suffixes` ignores case, so `"png"` also matches `PHOTO.PNG`, and it is usually better than a pattern like `"*.png"`.
+
+These properties need GTK 4.10. The same filter for older versions is written with tags:
+
+```clojure
+(Gtk.FileFilter
+  :name (_ "Images")
+  (tag mime-types
+    (tag mime-type "image/*"))
+  (tag patterns
+    (tag pattern "*.svg.gz"))
+  (tag suffixes
+    (tag suffix "png")
+    (tag suffix "jpg")))
+```
+
+The `<suffixes>` element needs GTK 4.4. Before that, only MIME types and patterns are available.
+
 ## 11. Shorthand forms
 
 A shorthand form is written inside an object or a template and expands into the properties and tags described in the sections above. Shorthand makes common patterns shorter. It adds no capability, because everything it does can also be written in full.
