@@ -230,6 +230,20 @@ pub enum ErrorKind {
         name: String,
         suggestion: Option<String>,
     },
+
+    // Checker errors. The names of types are written as in the source.
+    /// A library does not have this type.
+    UnknownType {
+        library: String,
+        name: String,
+        suggestion: Option<String>,
+    },
+    UnknownProperty {
+        type_name: String,
+        property: String,
+        usage: Usage,
+        suggestion: Option<String>,
+    },
 }
 
 impl ErrorKind {
@@ -298,8 +312,21 @@ impl ErrorKind {
             ErrorKind::MissingUsing { .. } => "missing-using",
             ErrorKind::UnsupportedGtkVersion { .. } => "unsupported-gtk-version",
             ErrorKind::UnknownId { .. } => "unknown-id",
+            ErrorKind::UnknownType { .. } => "unknown-type",
+            ErrorKind::UnknownProperty { .. } => "unknown-property",
         }
     }
+}
+
+/// How a property is used.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Usage {
+    /// Its name is written out where it is set, or in a `bind`.
+    Plain,
+    /// A shorthand form sets it.
+    Shorthand(Form),
+    /// A `lookup` reads it, where `:as` can name a more specific type.
+    Lookup,
 }
 
 /// A collection that, going by the indentation, should have ended earlier.

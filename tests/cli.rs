@@ -11,8 +11,24 @@ fn file(name: &str, content: impl AsRef<[u8]>) -> String {
     path.to_str().unwrap().to_string()
 }
 
+/// Runs without the GIR files, which not every system has.
 fn rasma(args: &[&str]) -> Outcome {
-    run([&["rasma"], args].concat())
+    run([&["rasma", "--no-gir"], args].concat())
+}
+
+/// Runs the program itself with the GIR files in `tests/gir`, which come before
+/// those of the system. Returns the exit code and what it says about errors.
+fn with_gir(args: &[&str]) -> (i32, String) {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_rasma"))
+        .args(args)
+        .env(
+            "GI_GIR_PATH",
+            concat!(env!("CARGO_MANIFEST_DIR"), "/tests/gir"),
+        )
+        .output()
+        .unwrap();
+    let err = String::from_utf8(output.stderr).unwrap();
+    (output.status.code().unwrap(), err)
 }
 
 /// The path of the file that is generated from `path`, which does not exist
@@ -239,15 +255,53 @@ fn the_number_of_errors_shown() {
     assert!(one.contains("... and 3 more errors not shown."));
 }
 
+/// The paths of the examples.
+fn examples() -> Vec<String> {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/examples");
+    std::fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().path().to_str().unwrap().to_string())
+        .filter(|path| path.ends_with(".rsm"))
+        .collect()
+}
+
 #[test]
 fn the_examples_have_no_errors() {
-    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/examples");
-    for entry in std::fs::read_dir(folder).unwrap() {
-        let path = entry.unwrap().path();
-        if path.extension().is_none_or(|extension| extension != "rsm") {
-            continue;
-        }
-        let result = rasma(&["--print", path.to_str().unwrap()]);
+    for path in examples() {
+        let result = rasma(&["--print", &path]);
+        assert_eq!(result.exit, 0, "{}", result.err);
+    }
+}
+
+#[test]
+fn types_and_properties_are_checked() {
+    let path = file("typo", "(using Gtk 4.0)\n(Gtk.Label :lable \"a\")");
+    let ui = generated(&path);
+    let (exit, err) = with_gir(&[&path]);
+    assert_eq!(exit, 1);
+    assert!(err.starts_with("-- UNKNOWN PROPERTY"));
+    assert!(!std::fs::exists(&ui).unwrap());
+
+    // the trees are for finding out what Rasma made of a file
+    assert_eq!(with_gir(&["--model", &path]), (0, String::new()));
+    assert_eq!(with_gir(&["--no-gir", &path]), (0, String::new()));
+}
+
+#[test]
+fn a_library_without_a_gir_file() {
+    let path = file("no_gir", "(using Gtk 4.0)\n(using Nowhere 1)");
+    let (exit, err) = with_gir(&["--print", &path]);
+    assert_eq!(exit, 2);
+    assert!(err.contains("Nowhere-1.gir") && err.contains("--no-gir"));
+    assert_eq!(with_gir(&["--print", "--no-gir", &path]).0, 0);
+}
+
+/// Needs the development files of GTK and libadwaita.
+#[test]
+#[ignore = "needs the GIR files of GTK and libadwaita"]
+fn the_examples_have_no_errors_with_installed_libraries() {
+    for path in examples() {
+        let result = run(["rasma", "--print", &path]);
         assert_eq!(result.exit, 0, "{}", result.err);
     }
 }

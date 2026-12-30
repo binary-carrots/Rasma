@@ -1773,6 +1773,54 @@ I found `this` where an id is needed:
 `this` can only be the start of a lookup, like `(lookup this :as app/Language :name)`.
 
 
+-- UNKNOWN TYPE ----------------------------------------------------- window.rsm
+
+Gtk has no type called `Gtk.Bxo`:
+
+1| (Gtk.Bxo)
+    ^^^^^^^
+
+Did you mean `Gtk.Box`?
+
+
+-- UNKNOWN TYPE ----------------------------------------------------- window.rsm
+
+Gtk has no type called `Gtk.Zzzzzz`:
+
+1| (Gtk.Zzzzzz)
+    ^^^^^^^^^^
+
+If it is new, the version of Gtk that is installed here may be too old.
+
+
+-- UNKNOWN PROPERTY ------------------------------------------------- window.rsm
+
+`Gtk.Label` has no property called `:lable`:
+
+1| (Gtk.Label :lable "Hi")
+              ^^^^^^
+
+Did you mean `:label`?
+
+
+-- UNKNOWN PROPERTY ------------------------------------------------- window.rsm
+
+`Gtk.Adjustment` has no property called `:margin-top`, which the `margins` form sets:
+
+1| (Gtk.Adjustment (margins :all 12))
+                            ^^^^
+
+
+-- UNKNOWN PROPERTY ------------------------------------------------- window.rsm
+
+`Base.Object` has no property called `:title`:
+
+2| (Gtk.Label :label (bind (lookup s :selected-item :title)))
+                                                    ^^^^^^
+
+If you know that this step leads to a more specific type, name it with `:as`, like `:as app/Song :title`.
+
+
 -- MISSING USING FORM ----------------------------------------------- window.rsm
 
 This file uses Gtk, but it never says which version:

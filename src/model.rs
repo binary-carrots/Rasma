@@ -254,6 +254,7 @@ pub struct Binding {
     /// The id of an object, or `template`.
     pub source: String,
     pub property: String,
+    pub property_span: Span,
     /// Whether the value is also copied when the interface is loaded.
     pub sync_create: bool,
     pub inverted: bool,
@@ -296,6 +297,7 @@ pub enum ReturnType {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Lookup {
     pub property: String,
+    pub property_span: Span,
     pub source: Box<Expression>,
     /// The type of the source, for when GTK cannot know it.
     pub source_type: Option<TypeName>,

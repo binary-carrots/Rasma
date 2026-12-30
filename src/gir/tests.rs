@@ -38,6 +38,20 @@ fn a_type_inherits_across_libraries() {
 }
 
 #[test]
+fn the_types_of_a_library() {
+    let names: Vec<_> = widgets().names_in("Base").map(str::to_string).collect();
+    assert_eq!(names, ["Base.Empty", "Base.Named", "Base.Object"]);
+}
+
+#[test]
+fn a_type_can_inherit_from_what_is_not_loaded() {
+    let widgets = widgets();
+    assert!(widgets.is_complete("Widgets.Button"));
+    assert!(!widgets.is_complete("Widgets.Partial"));
+    assert!(!widgets.is_complete("Widgets.Nothing"));
+}
+
+#[test]
 fn properties_with_their_owner_and_type() {
     let widgets = widgets();
     let found: Vec<_> = widgets

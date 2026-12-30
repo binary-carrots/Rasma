@@ -1,0 +1,236 @@
+//! Compares the model with what the types of the libraries have, from their GIR
+//! files. This is the only stage that knows about [`crate::gir`].
+//!
+//! Only what is certainly wrong is reported. Rasma knows nothing about the types
+//! of the application, so what they have is left alone. A template can also set
+//! properties of its own, next to those of the type it extends.
+
+mod expression;
+mod ids;
+
+use std::collections::BTreeMap;
+
+use crate::ast::Span;
+use crate::error::{Error, ErrorKind, Usage};
+use crate::gir::{Property as KnownProperty, Repository};
+use crate::model::{
+    Attribute, Body, Model, Object, Scalar, ScalarKind, Tag, Template, TypeName, Value,
+};
+use crate::suggest;
+use crate::syntax::Form;
+
+/// Checks everything in `model`. Returns every error in source order.
+pub fn check(model: &Model, types: &Repository) -> Vec<Error> {
+    let mut errors = document(types, &model.objects, model.template.as_ref());
+    errors.sort_by_key(|error| error.span.start.offset);
+    errors
+}
+
+/// Checks one document: the file, or the template of a list item, which has ids
+/// of its own.
+fn document(types: &Repository, objects: &[Object], template: Option<&Template>) -> Vec<Error> {
+    let mut checker = Checker {
+        types,
+        errors: Vec::new(),
+        ids: ids::owners(types, objects, template),
+    };
+    for object in objects {
+        checker.object(object);
+    }
+    if let Some(template) = template {
+        checker.template(template);
+    }
+    checker.errors
+}
+
+/// What is known about the type of an object.
+#[derive(Debug, Clone, PartialEq)]
+struct Owner {
+    /// The closest type that a library defines, like `Gtk.Box`.
+    type_name: String,
+    /// Whether the application extends it, and can have added to it.
+    is_extended: bool,
+}
+
+impl Owner {
+    /// `None` if the type is of the application, or not known completely.
+    fn new(types: &Repository, name: &TypeName) -> Option<Owner> {
+        let type_name = full_name(name)?;
+        types.is_complete(&type_name).then_some(Owner {
+            type_name,
+            is_extended: false,
+        })
+    }
+
+    fn of_template(types: &Repository, template: &Template) -> Option<Owner> {
+        // the template of a list item has the name of an existing type
+        Owner::new(types, &template.name).or_else(|| {
+            let parent = Owner::new(types, template.extends.as_ref()?)?;
+            Some(Owner {
+                is_extended: true,
+                ..parent
+            })
+        })
+    }
+}
+
+fn full_name(name: &TypeName) -> Option<String> {
+    let library = name.library.as_ref()?;
+    Some(format!("{library}.{}", name.name))
+}
+
+/// The objects directly inside `body`, however they are attached.
+fn objects_in(body: &Body) -> impl Iterator<Item = &Object> {
+    let related = body.relations.iter().flat_map(|r| &r.children);
+    let values = body.properties.iter().filter_map(|p| match &p.value {
+        Value::Object(object) => Some(&**object),
+        _ => None,
+    });
+    body.children.iter().chain(related).chain(values)
+}
+
+/// The name closest to `name`. GTK writes names with `-`, so a `_` is the first
+/// thing to correct.
+fn suggestion(name: &str, known: &[&str]) -> Option<String> {
+    let dashed = name.replace('_', "-");
+    if dashed != name && known.contains(&dashed.as_str()) {
+        return Some(dashed);
+    }
+    suggest::closest(name, known.iter().copied()).map(str::to_string)
+}
+
+/// The object and the property that a `<setter>` changes.
+fn setter(tag: &Tag) -> Option<(&str, &Attribute<Scalar>, &str)> {
+    let symbol = |name| {
+        let attribute = tag.attributes.iter().find(|a| a.name == name)?;
+        match &attribute.value.kind {
+            ScalarKind::Symbol(text) | ScalarKind::String(text) => Some((attribute, text.as_str())),
+            _ => None,
+        }
+    };
+    let (_, id) = symbol("object").filter(|_| tag.name == "setter")?;
+    let (attribute, property) = symbol("property")?;
+    Some((id, attribute, property))
+}
+
+struct Checker<'a> {
+    types: &'a Repository,
+    errors: Vec<Error>,
+    /// The type of each object with an id in this document, if it is known.
+    ids: BTreeMap<String, Owner>,
+}
+
+impl<'a> Checker<'a> {
+    fn report(&mut self, kind: ErrorKind, span: Span) {
+        self.errors.push(Error { kind, span });
+    }
+
+    fn object(&mut self, object: &Object) {
+        self.type_name(&object.type_name);
+        self.body(&object.body, Owner::new(self.types, &object.type_name));
+    }
+
+    fn template(&mut self, template: &Template) {
+        self.type_name(&template.name);
+        if let Some(parent) = &template.extends {
+            self.type_name(parent);
+        }
+        self.body(&template.body, Owner::of_template(self.types, template));
+    }
+
+    /// Reports `name` if its library does not have it.
+    fn type_name(&mut self, name: &TypeName) {
+        let (Some(library), Some(full)) = (&name.library, full_name(name)) else {
+            return;
+        };
+        if self.types.get(&full).is_some() {
+            return;
+        }
+        let known: Vec<&str> = self.types.names_in(library).collect();
+        let kind = ErrorKind::UnknownType {
+            library: library.clone(),
+            suggestion: suggestion(&full, &known),
+            name: full,
+        };
+        self.report(kind, name.span);
+    }
+
+    fn body(&mut self, body: &Body, owner: Option<Owner>) {
+        self.properties(body, owner.as_ref());
+        for tag in &body.tags {
+            self.setter(tag);
+        }
+        for object in objects_in(body) {
+            self.object(object);
+        }
+        for template in &body.templates {
+            self.errors
+                .extend(document(self.types, &[], Some(template)));
+        }
+    }
+
+    fn properties(&mut self, body: &Body, owner: Option<&Owner>) {
+        // one shorthand form can set several properties
+        let mut broken: Vec<Form> = Vec::new();
+        for property in &body.properties {
+            match &property.value {
+                Value::Binding(binding) => {
+                    let source = self.ids.get(&binding.source).cloned();
+                    let name = &binding.property;
+                    self.property(source, name, binding.property_span, Usage::Plain);
+                }
+                Value::ExpressionBinding(expression) | Value::Expression(expression) => {
+                    self.expression(expression);
+                }
+                Value::Text(_) | Value::Vector { .. } | Value::Object(_) | Value::Menu(_) => {}
+            }
+            if property.from.is_some_and(|form| broken.contains(&form)) {
+                continue;
+            }
+            let usage = property.from.map_or(Usage::Plain, Usage::Shorthand);
+            let errors_before = self.errors.len();
+            self.property(owner.cloned(), &property.name, property.name_span, usage);
+            if self.errors.len() > errors_before {
+                broken.extend(property.from);
+            }
+        }
+    }
+
+    /// The property that a breakpoint changes.
+    fn setter(&mut self, tag: &Tag) {
+        if let Some((id, attribute, property)) = setter(tag) {
+            let owner = self.ids.get(id).cloned();
+            self.property(owner, property, attribute.value.span, Usage::Plain);
+        }
+    }
+
+    /// Finds the property `name` of `owner`, or reports that there is none.
+    /// Returns `None` too if the owner is not known well enough to say.
+    fn property(
+        &mut self,
+        owner: Option<Owner>,
+        name: &str,
+        span: Span,
+        usage: Usage,
+    ) -> Option<&'a KnownProperty> {
+        let owner = owner?;
+        let known = self.types.properties(&owner.type_name);
+        if let Some((_, property)) = known.get(name) {
+            return Some(property);
+        }
+        if !owner.is_extended {
+            let names: Vec<&str> = known.keys().copied().collect();
+            let kind = ErrorKind::UnknownProperty {
+                property: name.to_string(),
+                usage,
+                suggestion: suggestion(name, &names),
+                type_name: owner.type_name,
+            };
+            self.report(kind, span);
+        }
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,213 @@
+use std::path::PathBuf;
+
+use crate::compiler::{self, compile};
+use crate::error::{Error, ErrorKind, Usage};
+use crate::syntax::Form;
+
+/// Checks `source` against the small GIR files in `tests/gir`, which are not
+/// the real ones.
+fn errors(source: &str) -> Vec<Error> {
+    let source = format!("{source}\n(using Gtk 4.0)");
+    let model = compile(&source).model;
+    let model = model.unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/gir");
+    compiler::check(&model, &[path]).unwrap()
+}
+
+/// The code of each error, and the source it points at.
+fn found(source: &str) -> Vec<(&'static str, &str)> {
+    errors(source)
+        .iter()
+        .map(|error| (error.kind.code(), error.span.text(source)))
+        .collect()
+}
+
+fn accepts(sources: &[&str]) {
+    for source in sources {
+        assert_eq!(found(source), [], "{source}");
+    }
+}
+
+/// Checks that each source has one error, at the text next to it.
+fn reports(code: &str, cases: &[(&str, &str)]) {
+    for (source, at) in cases {
+        assert_eq!(found(source), [(code, *at)], "{source}");
+    }
+}
+
+#[test]
+fn types() {
+    reports(
+        "unknown-type",
+        &[
+            ("(Gtk.Bxo)", "Gtk.Bxo"),
+            ("(Gtk.Box (Gtk.Lable))", "Gtk.Lable"),
+            ("(Gtk.Box (:top (Gtk.Lable)))", "Gtk.Lable"),
+            ("(Gtk.Button :child (Gtk.Lable))", "Gtk.Lable"),
+            ("(template T :extends Gtk.Bxo)", "Gtk.Bxo"),
+            // an enum is not something to make an object of
+            ("(Gtk.Align)", "Gtk.Align"),
+            (
+                "(Gtk.Label :label (bind (lookup this :as Gtk.Bxo :spacing)))",
+                "Gtk.Bxo",
+            ),
+            (
+                "(Gtk.Label :label (bind (closure f :returns Gtk.Bxo)))",
+                "Gtk.Bxo",
+            ),
+            (
+                "(Gtk.BuilderListItemFactory (template Gtk.ListItem :child (Gtk.Bxo)))",
+                "Gtk.Bxo",
+            ),
+        ],
+    );
+    accepts(&["(app/Bxo)", "(Gtk.Box)", "(template T :extends app/Bxo)"]);
+}
+
+#[test]
+fn properties() {
+    reports(
+        "unknown-property",
+        &[
+            ("(Gtk.Label :lable \"a\")", ":lable"),
+            ("(Gtk.Box (Gtk.Label :lable \"a\"))", ":lable"),
+            ("(Gtk.Box :label \"a\")", ":label"),
+            // written with the wrong separator
+            ("(Gtk.Box :margin_top 1)", ":margin_top"),
+            ("(template Gtk.ListItem :chlid 1)", ":chlid"),
+            (
+                "(Gtk.BuilderListItemFactory (template Gtk.ListItem :chlid 1))",
+                ":chlid",
+            ),
+        ],
+    );
+    accepts(&[
+        "(Gtk.Label :label \"a\")",
+        // inherited, also from another library
+        "(Gtk.Label :halign start :name \"a\")",
+        // nothing is known about these
+        "(app/Label :lable \"a\")",
+        "(Gtk.Unloaded :lable \"a\")",
+        // a template can have properties of its own
+        "(template T :extends Gtk.Label :lable \"a\")",
+        "(template T :lable \"a\")",
+    ]);
+}
+
+#[test]
+fn an_unknown_type_has_no_unknown_properties() {
+    let source = "(Gtk.Lable :label \"a\" (Gtk.Bxo))";
+    let expected = [("unknown-type", "Gtk.Lable"), ("unknown-type", "Gtk.Bxo")];
+    assert_eq!(found(source), expected);
+}
+
+#[test]
+fn errors_are_in_source_order() {
+    let source = "(Gtk.Box (Gtk.Bxo) :lable 1)";
+    let expected = [("unknown-type", "Gtk.Bxo"), ("unknown-property", ":lable")];
+    assert_eq!(found(source), expected);
+}
+
+#[test]
+fn suggestions() {
+    for (name, expected) in [
+        ("lable", Some("label")),
+        ("margin_top", Some("margin-top")),
+        ("zzzzzz", None),
+    ] {
+        let error = errors(&format!("(Gtk.Label :{name} 1)")).remove(0);
+        let ErrorKind::UnknownProperty { suggestion, .. } = error.kind else {
+            panic!("{error:?}")
+        };
+        assert_eq!(suggestion.as_deref(), expected);
+    }
+    let error = errors("(Gtk.Bxo)").remove(0);
+    let ErrorKind::UnknownType { suggestion, .. } = error.kind else {
+        panic!("{error:?}")
+    };
+    assert_eq!(suggestion.as_deref(), Some("Gtk.Box"));
+}
+
+/// `margins` sets four properties, but it is one mistake.
+#[test]
+fn a_shorthand_form_is_reported_once() {
+    let error = errors("(Gtk.Adjustment (margins :all 1))");
+    assert_eq!(error.len(), 1);
+    assert_eq!(
+        error[0].kind,
+        ErrorKind::UnknownProperty {
+            type_name: "Gtk.Adjustment".to_string(),
+            property: "margin-top".to_string(),
+            usage: Usage::Shorthand(Form::Margins),
+            suggestion: None,
+        }
+    );
+}
+
+#[test]
+fn properties_of_other_objects() {
+    let label = "(Gtk.Label :id a)\n";
+    for (source, at) in [
+        ("(Gtk.Label :label (bind a :lable))", ":lable"),
+        ("(Gtk.Label :label (bind (lookup a :lable)))", ":lable"),
+        (
+            "(Gtk.Label :label (bind (try (lookup a :lable) \"b\")))",
+            ":lable",
+        ),
+        (
+            "(Gtk.Label :label (bind (closure f (lookup a :lable) :returns string)))",
+            ":lable",
+        ),
+        ("(Gtk.StringFilter :expression (lookup a :lable))", ":lable"),
+        (
+            "(Gtk.Label :label (bind (lookup this :as Gtk.Label :lable)))",
+            ":lable",
+        ),
+        (
+            "(Gtk.Label :label (bind (lookup (closure f :returns Gtk.Label) :lable)))",
+            ":lable",
+        ),
+    ] {
+        let source = format!("{label}{source}");
+        assert_eq!(found(&source), [("unknown-property", at)], "{source}");
+    }
+    // there is no `Adw` in the test files, so this is the tag of a setter
+    let setter = "(Gtk.Box (tag setter :object a :property lable \"x\"))";
+    let source = format!("{label}{setter}");
+    assert_eq!(found(&source), [("unknown-property", "lable")]);
+}
+
+#[test]
+fn a_lookup_uses_the_declared_type() {
+    let source = |steps| {
+        format!("(Gtk.SingleSelection :id s)\n(Gtk.Label :label (bind (lookup s {steps})))")
+    };
+    assert_eq!(
+        errors(&source(":selected-item :string"))[0].kind,
+        ErrorKind::UnknownProperty {
+            type_name: "Base.Object".to_string(),
+            property: "string".to_string(),
+            usage: Usage::Lookup,
+            suggestion: None,
+        }
+    );
+    accepts(&[
+        &source(":selected-item"),
+        &source(":selected-item :as Gtk.StringObject :string"),
+        &source(":selected-item :as app/Song :title"),
+    ]);
+}
+
+#[test]
+fn the_template_is_known_by_what_it_extends() {
+    accepts(&[
+        "(template T :extends Gtk.Box (Gtk.Label :label (bind template :spacing)))",
+        "(template T :extends Gtk.Box (Gtk.Label :label (bind template :own)))",
+    ]);
+    // the template of a list item is a document of its own
+    let source = "(template T :extends Gtk.Box
+  (Gtk.BuilderListItemFactory
+    (template Gtk.ListItem
+      :child (Gtk.Label :label (bind template :spacing)))))";
+    assert_eq!(found(source), [("unknown-property", ":spacing")]);
+}

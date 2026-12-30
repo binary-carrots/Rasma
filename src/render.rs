@@ -2,8 +2,9 @@
 
 use crate::ast::Span;
 use crate::error::{
-    Error, ErrorKind, Expected, FloatProblem, Found, KeywordProblem, Place, Suspect,
+    Error, ErrorKind, Expected, FloatProblem, Found, KeywordProblem, Place, Suspect, Usage,
 };
+use crate::gir::LoadError;
 use crate::syntax::{Collection, Form, TEMPLATE_ID, THIS_ID, Unsupported};
 
 const WIDTH: usize = 80;
@@ -702,7 +703,70 @@ fn describe(error: &Error) -> Message {
                 "Objects and menus get an id with `:id`, like `:id {name}`."
             ))
             .did_you_mean(suggestion.clone()),
+        ErrorKind::UnknownType {
+            library,
+            name,
+            suggestion,
+        } => Message::new("UNKNOWN TYPE")
+            .text(format!("{library} has no type called `{name}`:"))
+            .excerpt(span)
+            .text(match suggestion {
+                Some(suggestion) => format!("Did you mean `{suggestion}`?"),
+                None => format!(
+                    "If it is new, the version of {library} that is installed here may be too old."
+                ),
+            }),
+        ErrorKind::UnknownProperty {
+            type_name,
+            property,
+            usage,
+            suggestion,
+        } => {
+            let origin = match usage {
+                Usage::Shorthand(form) => format!(", which the `{}` form sets", form.name()),
+                Usage::Plain | Usage::Lookup => String::new(),
+            };
+            let message = Message::new("UNKNOWN PROPERTY")
+                .text(format!(
+                    "`{type_name}` has no property called `:{property}`{origin}:"
+                ))
+                .excerpt(span);
+            if *usage == Usage::Lookup && suggestion.is_none() {
+                message.text(format!(
+                    "If you know that this step leads to a more specific type, name it with \
+                     `:as`, like `:as app/Song :{property}`."
+                ))
+            } else {
+                message.did_you_mean(suggestion.as_ref().map(|name| format!(":{name}")))
+            }
+        }
     }
+}
+
+/// Why the GIR files of the libraries could not be used.
+pub fn render_load_error(error: &LoadError) -> String {
+    let reason = match error {
+        LoadError::NotFound { file } => format!(
+            "I could not find {file}, which says what the types of the library have. It comes \
+             with the development package of the library, which has a name like \
+             `gtk4-devel` or `libgtk-4-dev`. If it is installed, check the version in the \
+             `using` form. If the file is in an unusual place, name its folder in `GI_GIR_PATH`."
+        ),
+        LoadError::VersionConflict {
+            library,
+            versions: [first, second],
+        } => format!(
+            "This file needs two versions of {library}, {first} and {second}. Another library \
+             that it uses may need a version other than the one in the `using` form."
+        ),
+        LoadError::Unreadable { path, error } => {
+            format!("Could not read {}: {error}", path.display())
+        }
+        LoadError::Invalid { path, error } => {
+            format!("{} is not a valid GIR file: {error}", path.display())
+        }
+    };
+    format!("{reason}\n\nUse --no-gir to compile without checking types and properties.")
 }
 
 fn invalid_keyword(problem: KeywordProblem, span: Span) -> Message {

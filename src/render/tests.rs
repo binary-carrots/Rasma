@@ -1,11 +1,19 @@
 use super::*;
-use crate::compiler::compile;
+use crate::compiler::{check, compile};
+use std::path::PathBuf;
 
+/// The errors in `source`, checked against the GIR files in `tests/gir` if there
+/// are no others.
 fn errors(source: &str) -> Vec<Error> {
-    match compile(source).model {
-        Ok(_) => panic!("{source:?} has no errors"),
+    let errors = match compile(source).model {
+        Ok(model) => {
+            let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/gir");
+            check(&model, &[path]).unwrap()
+        }
         Err(errors) => errors,
-    }
+    };
+    assert!(!errors.is_empty(), "{source:?} has no errors");
+    errors
 }
 
 fn render(source: &str) -> String {
@@ -305,11 +313,40 @@ fn every_message() {
         "(Gtk.Label :label (bind template :x))",
         "(Gtk.Label :label (bind this :x))",
     ];
+    // these need the GIR files
+    let checker_sources = [
+        "(Gtk.Bxo)",
+        "(Gtk.Zzzzzz)",
+        "(Gtk.Label :lable \"Hi\")",
+        "(Gtk.Adjustment (margins :all 12))",
+        "(Gtk.SingleSelection :id s)\n(Gtk.Label :label (bind (lookup s :selected-item :title)))",
+    ];
 
     let mut messages: Vec<String> = reader_sources.iter().map(|s| render(s)).collect();
     messages.extend(analyzer_sources.iter().map(|s| render(&with_gtk(s))));
+    messages.extend(checker_sources.iter().map(|s| render(&with_gtk(s))));
     messages.push(render("(Gtk.Window\n  :title \"Hello\")"));
     messages.push(render(&with_gtk("(Adw.Bin)")));
     messages.push(render(&with_gtk("(GtkSource.View)")));
+    insta::assert_snapshot!(messages.join("\n\n\n"));
+}
+
+#[test]
+fn gir_files_that_cannot_be_loaded() {
+    let versions = ["1.0".to_string(), "0.9".to_string()];
+    let messages = [
+        LoadError::NotFound {
+            file: "Adw-1.9.gir".to_string(),
+        },
+        LoadError::VersionConflict {
+            library: "Base".to_string(),
+            versions,
+        },
+        LoadError::Unreadable {
+            path: PathBuf::from("a/Base-1.0.gir"),
+            error: std::io::Error::other("no permission"),
+        },
+    ];
+    let messages = messages.each_ref().map(render_load_error);
     insta::assert_snapshot!(messages.join("\n\n\n"));
 }

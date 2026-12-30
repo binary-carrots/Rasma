@@ -159,11 +159,11 @@ impl Analyzer<'_> {
         {
             return None;
         }
-        let [source_node, property, options @ ..] = args else {
+        let [source_node, property_node, options @ ..] = args else {
             self.report(ErrorKind::MalformedForm(Form::Bind), node.span);
             return None;
         };
-        let (Some(source), Some(property)) = (source_node.as_symbol(), property.as_keyword())
+        let (Some(source), Some(property)) = (source_node.as_symbol(), property_node.as_keyword())
         else {
             self.report(ErrorKind::MalformedForm(Form::Bind), node.span);
             return None;
@@ -177,6 +177,7 @@ impl Analyzer<'_> {
         Some(Binding {
             source: source.to_string(),
             property: property.to_string(),
+            property_span: property_node.span,
             sync_create: options.boolean("sync-create").unwrap_or(true),
             inverted: options.boolean("inverted").unwrap_or(false),
             bidirectional: options.boolean("bidirectional").unwrap_or(false),

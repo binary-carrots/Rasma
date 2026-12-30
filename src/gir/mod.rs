@@ -58,6 +58,23 @@ impl Repository {
         self.types.get(name)
     }
 
+    /// The names of the types in `library`, like `Gtk.Button`.
+    pub fn names_in(&self, library: &str) -> impl Iterator<Item = &str> {
+        let prefix = format!("{library}.");
+        let names = self.types.keys().map(String::as_str);
+        names.filter(move |name| name.starts_with(&prefix))
+    }
+
+    /// Whether everything the type called `name` inherits from is loaded, so
+    /// that what it does not have here, it does not have at all.
+    pub fn is_complete(&self, name: &str) -> bool {
+        let lineage = self.lineage(name);
+        let mut above = lineage
+            .iter()
+            .flat_map(|t| t.interfaces.iter().chain(&t.parent));
+        !lineage.is_empty() && above.all(|name| self.get(name).is_some())
+    }
+
     /// The type called `name` and everything it inherits from, the closest
     /// first: its interfaces, then its parent, and so on. What is not loaded is
     /// left out.

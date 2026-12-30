@@ -18,6 +18,7 @@
         <parameters><parameter name="times"><type name="gint"/></parameter></parameters>
       </glib:signal>
     </class>
+    <class name="Partial" parent="Nowhere.Thing"/>
     <enumeration name="Align"><member name="start" value="0"/></enumeration>
   </namespace>
 </repository>

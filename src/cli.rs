@@ -9,6 +9,8 @@ use clap::Parser;
 use crate::ast;
 use crate::compiler::{self, Compilation};
 use crate::emitter;
+use crate::error::Error;
+use crate::gir;
 use crate::model::Model;
 use crate::output;
 use crate::render::{self, RenderOptions};
@@ -36,6 +38,10 @@ struct Args {
     /// Print the model the analyzer builds, and write nothing
     #[arg(long, conflicts_with = "output")]
     model: bool,
+
+    /// Do not check types and properties against the GIR files of the libraries
+    #[arg(long)]
+    no_gir: bool,
 
     /// Show at most N errors
     #[arg(long, value_name = "N", default_value = "3")]
@@ -88,25 +94,31 @@ fn run_file(args: &Args) -> Outcome {
 
     let result = compiler::compile(&source);
     let mut parts = trees(&result, args);
+    let wrong = |errors: &[Error], parts: Vec<String>| Outcome {
+        exit: 1,
+        out: parts.join("\n\n"),
+        err: render::render_errors(
+            errors,
+            &source,
+            &RenderOptions {
+                file: Some(&args.file.display().to_string()),
+                max: Some(args.max_errors.get()),
+                more: Some("Fix the ones above first, or use --max-errors to see more."),
+            },
+        ),
+    };
     let model = match &result.model {
         Ok(model) => model,
-        Err(errors) => {
-            return Outcome {
-                exit: 1,
-                out: parts.join("\n\n"),
-                err: render::render_errors(
-                    errors,
-                    &source,
-                    &RenderOptions {
-                        file: Some(&args.file.display().to_string()),
-                        max: Some(args.max_errors.get()),
-                        more: Some("Fix the ones above first, or use --max-errors to see more."),
-                    },
-                ),
-            };
-        }
+        Err(errors) => return wrong(errors, parts),
     };
     if args.print || parts.is_empty() {
+        if !args.no_gir {
+            match compiler::check(model, &gir::search_path()) {
+                Ok(errors) if errors.is_empty() => {}
+                Ok(errors) => return wrong(&errors, parts),
+                Err(error) => return failure(render::render_load_error(&error)),
+            }
+        }
         match xml(model, args) {
             Ok(text) => parts.push(text),
             Err(message) => return failure(message),

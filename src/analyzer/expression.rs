@@ -58,6 +58,7 @@ impl Analyzer<'_> {
                     }
                     result = Expression::Lookup(Lookup {
                         property: property.to_string(),
+                        property_span: step.span,
                         source: Box::new(result),
                         source_type: cast.take().and_then(|(_, source_type)| source_type),
                         span: start.span.to(step.span),

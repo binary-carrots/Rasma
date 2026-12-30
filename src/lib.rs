@@ -6,12 +6,14 @@
 //!
 //! 1. [`reader`] turns source text into a tree of [`ast::Node`]s.
 //! 2. [`analyzer`] turns the tree into a [`model::Model`].
-//! 3. [`emitter`] turns the model into GtkBuilder XML.
+//! 3. [`checker`] compares the model with what the types of the libraries have.
+//! 4. [`emitter`] turns the model into GtkBuilder XML.
 //!
 //! Problems are [`error::Error`] values, and [`render`] turns them into text.
 
 pub mod analyzer;
 pub mod ast;
+pub mod checker;
 pub mod cli;
 pub mod compiler;
 mod edn;

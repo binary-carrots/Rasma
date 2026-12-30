@@ -1,0 +1,17 @@
+---
+source: src/render/tests.rs
+expression: "messages.join(\"\\n\\n\\n\")"
+---
+I could not find Adw-1.9.gir, which says what the types of the library have. It comes with the development package of the library, which has a name like `gtk4-devel` or `libgtk-4-dev`. If it is installed, check the version in the `using` form. If the file is in an unusual place, name its folder in `GI_GIR_PATH`.
+
+Use --no-gir to compile without checking types and properties.
+
+
+This file needs two versions of Base, 1.0 and 0.9. Another library that it uses may need a version other than the one in the `using` form.
+
+Use --no-gir to compile without checking types and properties.
+
+
+Could not read a/Base-1.0.gir: no permission
+
+Use --no-gir to compile without checking types and properties.
