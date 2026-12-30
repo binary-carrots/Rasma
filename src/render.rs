@@ -378,6 +378,13 @@ fn describe(error: &Error) -> Message {
                 "Leave the property out if it should have no value. To clear a property while \
                  a breakpoint applies, write `(unset button :child)`.",
             ),
+        ErrorKind::TranslationInVector => Message::new("TRANSLATION IN A VECTOR")
+            .text("I found a translatable string inside a vector:")
+            .excerpt(span)
+            .text(
+                "GTK cannot translate the items of a vector one by one. In a `Gtk.StringList`, \
+                 use the `strings` form instead, like `(strings \"Violin\" (_ \"Harp\"))`.",
+            ),
         ErrorKind::MapNotSupported => Message::new("MAPS ARE NOT USED YET")
             .text("I found a map, but nothing in Rasma uses maps yet:")
             .excerpt(span),
@@ -783,6 +790,11 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
             "A value can be a string, a number, `true`, `false`, a symbol, a vector, \
              an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ \"text\")` or \
              `(bind template :property)`.",
+        ),
+        Place::Vector => (
+            "inside a vector",
+            "A vector only holds plain values: strings, numbers, `true`, `false` and symbols, \
+             like `[\"title-1\" \"dim-label\"]`.",
         ),
         Place::Lookup => (
             "inside a `lookup` form",

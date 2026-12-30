@@ -123,6 +123,8 @@ pub enum ErrorKind {
     },
     /// `nil` as a value, which nothing in Rasma has.
     NilValue,
+    /// `(_ "text")` in a vector, which GTK cannot translate item by item.
+    TranslationInVector,
     MapNotSupported,
     DuplicateUsing {
         library: String,
@@ -240,6 +242,7 @@ impl ErrorKind {
             ErrorKind::UnknownAppearance { .. } => "unknown-appearance",
             ErrorKind::DuplicateResponse { .. } => "duplicate-response",
             ErrorKind::NilValue => "nil-value",
+            ErrorKind::TranslationInVector => "translation-in-vector",
             ErrorKind::MapNotSupported => "map-not-supported",
             ErrorKind::DuplicateUsing { .. } => "duplicate-using",
             ErrorKind::DuplicateId { .. } => "duplicate-id",
@@ -328,6 +331,7 @@ pub enum Place {
     Object,
     Relation,
     Value,
+    Vector,
     Lookup,
     Try,
     Closure,

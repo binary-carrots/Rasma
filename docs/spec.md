@@ -51,7 +51,7 @@ Keywords name things: a property, an option of a form, an attribute, or a map ke
 
 ### Vectors
 
-Vectors represent ordered collections.
+Vectors represent ordered collections of plain values: strings, numbers, booleans and symbols.
 
 For example, the CSS classes of a widget are a vector of strings:
 
@@ -63,7 +63,7 @@ For example, the CSS classes of a widget are a vector of strings:
 
 The `:css-classes` property sets the whole list. See `styles` in section 11 for adding classes instead.
 
-Vectors can also represent collections of strings or other values:
+The strings of a `Gtk.StringList` are another example:
 
 ```clojure
 (Gtk.StringList
@@ -72,6 +72,8 @@ Vectors can also represent collections of strings or other values:
     "Files"
     "Directories"])
 ```
+
+Anything else inside a vector is an error, such as an object, a `bind` or another vector. A vector becomes the text of one property, with one value per line. That is also why a translatable string is an error there: GTK cannot translate the lines one by one. A line break inside a string starts a new value.
 
 ### Maps
 
@@ -685,6 +687,8 @@ Every other value is a string, a number, a boolean, a symbol or a translatable s
 ```
 
 `strings` fills a `Gtk.StringList`. It takes strings and translatable strings, and expands to `(tag items (tag item "Violin") (tag item "Guitar") (tag item (_ "Harp")))`.
+
+The class also has a `:strings` property, which takes a vector: `:strings ["Violin" "Guitar"]`. It needs GTK 4.10 and its strings cannot be translated. The `strings` form works in every version of GTK 4, and is the one to use for text that people read.
 
 `strings` can only be used directly inside a `Gtk.StringList`.
 

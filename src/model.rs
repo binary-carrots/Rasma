@@ -167,8 +167,9 @@ pub struct MenuGroup {
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
     Text(Text),
+    /// Plain values, because GTK reads a vector as the lines of one text.
     Vector {
-        items: Vec<Value>,
+        items: Vec<Scalar>,
         span: Span,
     },
     Binding(Binding),

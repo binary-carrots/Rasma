@@ -41,10 +41,7 @@ impl Analyzer<'_> {
                 self.report(ErrorKind::NilValue, node.span);
                 None
             }
-            NodeKind::Vector(items) => Some(Value::Vector {
-                items: items.iter().filter_map(|item| self.value(item)).collect(),
-                span: node.span,
-            }),
+            NodeKind::Vector(items) => Some(self.vector(node, items)),
             NodeKind::Map(_) => {
                 self.report(ErrorKind::MapNotSupported, node.span);
                 None
@@ -54,6 +51,30 @@ impl Analyzer<'_> {
                 None
             }
             NodeKind::List(items) => self.list_value(node, items),
+        }
+    }
+
+    /// `["title-1" "dim-label"]`. A vector becomes the text of one property, so
+    /// it only holds plain values, and they cannot be translated.
+    fn vector(&mut self, node: &Node, items: &[Node]) -> Value {
+        let mut values = Vec::new();
+        for item in items {
+            if let Some(value) = Scalar::from_node(item) {
+                values.push(value);
+                continue;
+            }
+            match &item.kind {
+                NodeKind::Nil => self.report(ErrorKind::NilValue, item.span),
+                NodeKind::Map(_) => self.report(ErrorKind::MapNotSupported, item.span),
+                NodeKind::List(_) if item.head_symbol() == Some(Form::Translate.name()) => {
+                    self.report(ErrorKind::TranslationInVector, item.span);
+                }
+                _ => self.unexpected(item, Place::Vector, item.span),
+            }
+        }
+        Value::Vector {
+            items: values,
+            span: node.span,
         }
     }
 

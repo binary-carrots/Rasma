@@ -154,6 +154,7 @@ fn every_message() {
         "42",
         "(Gtk.Box 1)",
         "(Gtk.Box (:top 1))",
+        "(Gtk.Box :b (:c))",
         "(Gtk.Box :b [:c])",
         "(Gtk.Box :b (:c))",
         "(Gtk.Box (tag x [a]))",
@@ -251,6 +252,7 @@ fn every_message() {
         "(Gtk.Box :b nil)",
         "(Adw.Breakpoint (unset button :child 1))\n(using Adw 1)",
         "(Adw.Breakpoint (unset button :child :child))\n(using Adw 1)",
+        "(Gtk.StringList :strings [\"Violin\" (_ \"Harp\")])",
         "(Gtk.Box :b {:c 1})",
         "(using Gtk 3.0)",
         // duplicates

@@ -254,12 +254,22 @@ A relation like `(:top ...)` holds child objects such as `(Adw.HeaderBar)`.
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
 
-I did not expect a keyword as a value:
+I did not expect a relation as a value:
+
+1| (Gtk.Box :b (:c))
+               ^^^^
+
+A value can be a string, a number, `true`, `false`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template :property)`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect a keyword inside a vector:
 
 1| (Gtk.Box :b [:c])
                 ^^
 
-A value can be a string, a number, `true`, `false`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template :property)`.
+A vector only holds plain values: strings, numbers, `true`, `false` and symbols, like `["title-1" "dim-label"]`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -1202,6 +1212,16 @@ and the second one is here:
 
 1| (Adw.Breakpoint (unset button :child :child))
                                         ^^^^^^
+
+
+-- TRANSLATION IN A VECTOR ------------------------------------------ window.rsm
+
+I found a translatable string inside a vector:
+
+1| (Gtk.StringList :strings ["Violin" (_ "Harp")])
+                                      ^^^^^^^^^^
+
+GTK cannot translate the items of a vector one by one. In a `Gtk.StringList`, use the `strings` form instead, like `(strings "Violin" (_ "Harp"))`.
 
 
 -- MAPS ARE NOT USED YET -------------------------------------------- window.rsm

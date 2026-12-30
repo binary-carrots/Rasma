@@ -417,7 +417,8 @@ fn a_lookup_as_the_value_of_a_property() {
     let broken = error("(Gtk.DropDown :expression (lookup))");
     assert_eq!(broken.kind, ErrorKind::MalformedForm(Form::Lookup));
     let nested = error(&format!("(Gtk.DropDown :expression [{lookup}])"));
-    assert_eq!(nested.kind, ErrorKind::MisplacedForm(Form::Lookup));
+    let (found, place) = (Found::List, Place::Vector);
+    assert_eq!(nested.kind, ErrorKind::UnexpectedForm { found, place });
 }
 
 #[test]
@@ -801,7 +802,7 @@ fn unexpected_forms() {
         ("(Gtk.Box (tag x [a]))", Found::Vector, Place::Tag),
         ("(Gtk.Box (tag x (Gtk.Label)))", Found::List, Place::Tag),
         ("(Gtk.Box (tag x nil))", Found::Nil, Place::Tag),
-        ("(Gtk.Box :b [:c])", Found::Keyword, Place::Value),
+        ("(Gtk.Box :b [:c])", Found::Keyword, Place::Vector),
         ("(Gtk.Box :b (:c))", Found::Relation, Place::Value),
         ("(Gtk.Box (on a f 1))", Found::Integer, Place::Options),
         ("(Gtk.Box (margins 12))", Found::Integer, Place::Options),
@@ -1378,6 +1379,45 @@ fn strings_become_an_items_tag() {
     let expected = [Found::Symbol, Found::Integer, Found::Vector]
         .map(|found| ErrorKind::UnexpectedForm { found, place });
     assert_eq!(kinds, expected);
+}
+
+#[test]
+fn a_vector_only_holds_plain_values() {
+    let place = Place::Vector;
+    for (item, found) in [
+        ("(Gtk.Label)", Found::List),
+        ("(bind a :b)", Found::List),
+        ("(menu)", Found::List),
+        ("()", Found::List),
+        ("[\"a\"]", Found::Vector),
+        (":a", Found::Keyword),
+    ] {
+        let source = format!("(Gtk.Box :a [\"x\" {item} 1])");
+        assert_eq!(
+            error(&source).kind,
+            ErrorKind::UnexpectedForm { found, place },
+            "{source}"
+        );
+    }
+}
+
+#[test]
+fn a_translation_in_a_vector() {
+    for source in [
+        "(Gtk.StringList :strings [\"Violin\" (_ \"Harp\")])",
+        "(Gtk.Label :css-classes [(_ \"title-1\")])",
+    ] {
+        assert_eq!(
+            error(source).kind,
+            ErrorKind::TranslationInVector,
+            "{source}"
+        );
+    }
+    assert_eq!(
+        codes("(Gtk.StringList :strings [(_ \"a\") \"b\" (_ \"c\")])"),
+        ["translation-in-vector"; 2]
+    );
+    object("(Gtk.StringList :strings [\"Violin\" \"Harp\"])");
 }
 
 #[test]

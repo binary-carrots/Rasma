@@ -212,7 +212,7 @@ impl Value {
             Value::Text(text) => text.to_edn(),
             Value::Vector { items, .. } => Edn::Map(vec![
                 ("kind", Edn::Keyword("vector")),
-                ("items", list(items, Value::to_edn)),
+                ("items", list(items, Scalar::to_edn)),
             ]),
             Value::Binding(binding) => Edn::Map(vec![
                 ("kind", Edn::Keyword("binding")),
