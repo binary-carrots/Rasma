@@ -4,7 +4,10 @@
 (template MainWindow
   :extends Adw.ApplicationWindow
   :title "Hello, Rasma!"
-  :default-width 600
+  :default-width 300
+  :default-height 400
+  :width-request 300
+  :height-request 300
 
   (Adw.ToolbarView
     (:top
@@ -17,9 +20,83 @@
       (margins :all 18)
 
       (Gtk.Label
+        :id title
         :label (_ "Hello, Rasma!")
-        :css-classes ["title-1"])
+        (styles "title-1"))
 
-      (Gtk.Button
-        :label (_ "Click Me")
-        (on clicked on_clicked)))))
+      (Gtk.Grid
+        :row-spacing 12
+        :column-spacing 12
+
+        (Gtk.Label
+          :id instrument-label
+          :label (_ "Instrument")
+          :xalign 0
+          (layout :column 0 :row 0))
+
+        (Gtk.DropDown
+          :hexpand true
+          :model (Gtk.StringList
+                   (strings (_ "Violin") (_ "Guitar") (_ "Harp")))
+          (layout :column 1 :row 0)
+          (accessibility :labelled-by instrument-label))
+
+        (Gtk.Label
+          :id balance-label
+          :label (_ "Balance")
+          :xalign 0
+          (layout :column 0 :row 1))
+
+        (Gtk.Scale
+          :adjustment (Gtk.Adjustment :lower -1 :upper 1 :step-increment 0.1)
+          (mark -1 (_ "Left"))
+          (mark 0)
+          (mark 1 (_ "Right"))
+          (layout :column 1 :row 1)
+          (accessibility :labelled-by balance-label))
+
+        (Gtk.LevelBar
+          :value 0.8
+          (offsets :low 0.3 :almost-full 0.9)
+          (layout :column 0 :row 2 :column-span 2)
+          (accessibility :label (_ "Volume"))))
+
+      (Gtk.Box
+        :id buttons
+        :orientation vertical
+        :spacing 12
+        :halign center
+
+        (Gtk.Button
+          :id click-button
+          :label (_ "Click Me")
+          (styles "suggested-action" "pill")
+          (on clicked on_clicked))
+
+        (Gtk.Button
+          :id reset-button
+          :label (_ "Reset")
+          :tooltip-text (_ "Start again")
+          (styles "pill")
+          (on clicked on_reset)))))
+
+  ; when there is room, the buttons are next to each other
+  (Adw.Breakpoint
+    (condition :min-width 500sp)
+    (set buttons :orientation horizontal)
+    (set title :label (_ "Hello, wide Rasma!"))
+    (unset reset-button :tooltip-text)))
+
+; both buttons get the same size
+(Gtk.SizeGroup
+  :mode both
+  (widgets click-button reset-button))
+
+; the application shows this in on_reset
+(Adw.AlertDialog
+  :id reset-dialog
+  :heading (_ "Start again?")
+  :default-response cancel
+  :close-response cancel
+  (response cancel (_ "Cancel"))
+  (response reset (_ "Reset") :appearance destructive))
