@@ -1,6 +1,7 @@
 //! The names GTK knows the types of libraries by.
 
 use crate::model::TypeName;
+use crate::syntax::BasicType;
 
 /// The libraries whose types start with something else than the name of the
 /// library. The GIR files say the same in `c:identifier-prefixes`.
@@ -25,4 +26,14 @@ pub fn class_name(name: &TypeName) -> String {
         .find(|(known, _)| *known == library)
         .map_or(library, |(_, prefix)| prefix);
     format!("{prefix}{}", name.name)
+}
+
+/// The name GTK has for a type that is not a class.
+pub fn basic_type_name(basic: BasicType) -> &'static str {
+    match basic {
+        BasicType::String => "gchararray",
+        BasicType::Int => "gint",
+        BasicType::Bool => "gboolean",
+        BasicType::Double => "gdouble",
+    }
 }

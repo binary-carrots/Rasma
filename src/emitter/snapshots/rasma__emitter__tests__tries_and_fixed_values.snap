@@ -1,0 +1,36 @@
+---
+source: src/emitter/tests.rs
+expression: xml(source)
+---
+<object class="GtkLabel" id="a">
+  <binding name="label">
+    <try>
+      <lookup name="name">a</lookup>
+      <constant type="gchararray" translatable="yes" context="contact">Nobody</constant>
+    </try>
+  </binding>
+  <binding name="tooltip-text">
+    <try>
+      <lookup name="name">a</lookup>
+      <constant type="gchararray">Nobody</constant>
+    </try>
+  </binding>
+  <binding name="margin-top">
+    <try>
+      <lookup name="margin-bottom">a</lookup>
+      <constant type="gint">5</constant>
+    </try>
+  </binding>
+  <binding name="opacity">
+    <try>
+      <lookup name="opacity">a</lookup>
+      <constant type="gdouble">0.5</constant>
+    </try>
+  </binding>
+  <binding name="visible">
+    <try>
+      <lookup name="visible">a</lookup>
+      <constant type="gboolean">false</constant>
+    </try>
+  </binding>
+</object>

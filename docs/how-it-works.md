@@ -215,7 +215,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `emitter/expression.rs` | Expressions as XML. |
 | `emitter/menu.rs` | Menus as XML. |
 | `emitter/target.rs` | Action targets as the GVariant text GTK reads. |
-| `emitter/names.rs` | `Gtk.Box` to `GtkBox`. |
+| `emitter/names.rs` | The names GTK has for types: `Gtk.Box` to `GtkBox`. |
 | `xml.rs` | XML elements, escaping and indentation. |
 | `output.rs` | Where the result goes, without destroying what people wrote. |
 | `render.rs` | Errors to readable sentences, with the source line and caret. |

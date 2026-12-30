@@ -256,12 +256,30 @@ fn lookups() {
 }
 
 #[test]
+fn tries_and_fixed_values() {
+    let source = "(Gtk.Label :id a
+          :label (bind (try (lookup a :name) (_ \"Nobody\" :context \"contact\")))
+          :tooltip-text (bind (try (lookup a :name) \"Nobody\"))
+          :margin-top (bind (try (lookup a :margin-bottom) 5))
+          :opacity (bind (try (lookup a :opacity) 0.5))
+          :visible (bind (try (lookup a :visible) false)))";
+    insta::assert_snapshot!(xml(source));
+}
+
+#[test]
+fn closures() {
+    let source = "(Gtk.Label :id a
+          :label (bind (closure join (lookup a :name) \"-\" 2 :returns string))
+          :visible (bind (closure is_ready :returns bool))
+          :margin-top (bind (closure size :returns int))
+          :opacity (bind (closure fade :returns double))
+          :layout-manager (bind (closure layout :returns Gtk.BoxLayout))
+          :tooltip-text (bind (lookup (closure find (lookup a :name) :returns app/Song) :title)))";
+    insta::assert_snapshot!(xml(source));
+}
+
+#[test]
 fn nothing_is_left_out_silently() {
-    for source in [
-        "(Gtk.Label :id a :label (bind (try (lookup a :name) 1)))",
-        "(Gtk.Label :label (bind (closure f :returns string)))",
-        "(Gtk.BuilderListItemFactory (template Gtk.ListItem))",
-    ] {
-        assert!(emitted(source).is_err(), "{source}");
-    }
+    let source = "(Gtk.BuilderListItemFactory (template Gtk.ListItem))";
+    assert!(emitted(source).is_err());
 }

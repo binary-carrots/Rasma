@@ -1,0 +1,32 @@
+---
+source: src/emitter/tests.rs
+expression: xml(source)
+---
+<object class="GtkLabel" id="a">
+  <binding name="label">
+    <closure type="gchararray" function="join">
+      <lookup name="name">a</lookup>
+      <constant type="gchararray">-</constant>
+      <constant type="gint">2</constant>
+    </closure>
+  </binding>
+  <binding name="visible">
+    <closure type="gboolean" function="is_ready"/>
+  </binding>
+  <binding name="margin-top">
+    <closure type="gint" function="size"/>
+  </binding>
+  <binding name="opacity">
+    <closure type="gdouble" function="fade"/>
+  </binding>
+  <binding name="layout-manager">
+    <closure type="GtkBoxLayout" function="layout"/>
+  </binding>
+  <binding name="tooltip-text">
+    <lookup name="title">
+      <closure type="Song" function="find">
+        <lookup name="name">a</lookup>
+      </closure>
+    </lookup>
+  </binding>
+</object>
