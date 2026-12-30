@@ -103,7 +103,10 @@ fn run_file(args: &Args) -> Outcome {
         }
     };
 
-    let result = compiler::compile(&source);
+    let mut result = compiler::compile(&source);
+    if let (Err(errors), Some(forms), false) = (&mut result.model, &result.forms, args.no_gir) {
+        compiler::explain(errors, forms, &source, &gir::search_path());
+    }
     let mut parts = trees(&result, args);
     let file = args.file.display().to_string();
     let options = |more| RenderOptions {

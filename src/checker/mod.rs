@@ -7,7 +7,10 @@
 
 mod expression;
 mod ids;
+mod type_names;
 mod value;
+
+pub use type_names::suggest_types;
 
 use std::collections::BTreeMap;
 

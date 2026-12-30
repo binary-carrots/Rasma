@@ -221,6 +221,8 @@ pub enum ErrorKind {
     },
     InvalidTypeName {
         name: String,
+        /// Types that may be meant. Only the checker knows any.
+        suggestions: Vec<String>,
     },
     InvalidTemplateName {
         name: String,

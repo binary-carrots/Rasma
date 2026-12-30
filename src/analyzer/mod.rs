@@ -28,7 +28,9 @@ mod value;
 
 use crate::ast::{Node, NodeKind, Span};
 use crate::error::{AttributeOwner, Error, ErrorKind, Expected, Found, Place};
-use crate::model::{Attribute, Body, Model, Scalar, ScalarKind, Tag, TagContent, Text, TypeName};
+use crate::model::{
+    Attribute, Body, Model, Scalar, ScalarKind, Tag, TagContent, Text, TypeName, Using,
+};
 use crate::suggest;
 use crate::syntax::{Form, TEMPLATE_ID};
 use condition::CONDITION_FORMS;
@@ -39,14 +41,7 @@ use std::collections::BTreeMap;
 /// Analyzes the forms the reader produced from `source`. Returns the model,
 /// or every error in source order.
 pub fn analyze(forms: &[Node], source: &str) -> Result<Model, Vec<Error>> {
-    let mut analyzer = Analyzer {
-        source,
-        errors: Vec::new(),
-        documents: vec![Document::default()],
-        current: 0,
-        libraries: BTreeMap::new(),
-        using_failed: false,
-    };
+    let mut analyzer = Analyzer::new(source);
     let mut model = analyzer.top_level(forms);
     for using in &mut model.usings {
         using.is_used = analyzer.libraries.contains_key(&using.library);
@@ -64,6 +59,20 @@ pub fn analyze(forms: &[Node], source: &str) -> Result<Model, Vec<Error>> {
         errors.sort_by_key(|error| error.span.start.offset);
         Err(errors)
     }
+}
+
+/// The libraries that `forms` declare, for a file with errors, which has no
+/// model.
+pub fn declared_libraries(forms: &[Node], source: &str) -> Vec<Using> {
+    let mut analyzer = Analyzer::new(source);
+    let lists = forms.iter().filter_map(|node| match &node.kind {
+        NodeKind::List(items) => Some((node, items)),
+        _ => None,
+    });
+    lists
+        .filter(|(_, items)| matches!(head(items), Head::Special(Form::Using)))
+        .filter_map(|(node, items)| analyzer.using(node, &items[1..]))
+        .collect()
 }
 
 struct Analyzer<'a> {
@@ -168,6 +177,17 @@ fn shared_tag<'b>(body: &'b mut Body, name: &str, span: Span) -> &'b mut Vec<Tag
 // --- Reporting and ids -----------------------------------------------------
 
 impl<'a> Analyzer<'a> {
+    fn new(source: &'a str) -> Analyzer<'a> {
+        Analyzer {
+            source,
+            errors: Vec::new(),
+            documents: vec![Document::default()],
+            current: 0,
+            libraries: BTreeMap::new(),
+            using_failed: false,
+        }
+    }
+
     fn report(&mut self, kind: ErrorKind, span: Span) {
         self.errors.push(Error { kind, span });
     }
@@ -213,7 +233,8 @@ impl<'a> Analyzer<'a> {
             Some(type_name) => self.need_library_of(type_name),
             None => {
                 let name = name.to_string();
-                self.report(ErrorKind::InvalidTypeName { name }, span);
+                let suggestions = Vec::new();
+                self.report(ErrorKind::InvalidTypeName { name, suggestions }, span);
             }
         }
         type_name

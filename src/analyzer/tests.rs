@@ -507,7 +507,13 @@ fn invalid_type_names() {
         let error = error(&format!("({name})"));
         let name = name.to_string();
         assert_eq!(location(error.span), [1, 2, 1, 2 + name.len()]);
-        assert_eq!(error.kind, ErrorKind::InvalidTypeName { name });
+        assert_eq!(
+            error.kind,
+            ErrorKind::InvalidTypeName {
+                name,
+                suggestions: vec![]
+            }
+        );
     }
     for source in ["(Gtk.Box :child (Label))", "(Gtk.Box (:top (Label)))"] {
         assert_eq!(codes(source), ["invalid-type-name"], "{source}");
@@ -529,6 +535,27 @@ fn a_bad_type_name_does_not_hide_the_problems_inside() {
     ] {
         assert_eq!(codes(source), expected, "{source}");
     }
+}
+
+/// The form belongs to the type that was meant, so it is not a mistake too.
+#[test]
+fn forms_inside_a_type_without_its_library() {
+    let source = "(SizeGroup (widgets a))\n(StringList (strings \"a\"))";
+    assert_eq!(codes(source), ["invalid-type-name"; 2]);
+    assert_eq!(
+        codes("(SizeGroup (widgets))"),
+        ["invalid-type-name"],
+        "nothing is known about it"
+    );
+    assert_eq!(codes("(Box (bind a :b))")[1], "misplaced-form");
+}
+
+#[test]
+fn libraries_declared_in_a_file_with_errors() {
+    let source = "(using Gtk 4.0)\n(Box)\n(using)\n(using Adw 1)";
+    let usings = declared_libraries(&read_all(source).unwrap(), source);
+    let found: Vec<_> = usings.iter().map(|u| (&*u.library, &*u.version)).collect();
+    assert_eq!(found, [("Gtk", "4.0"), ("Adw", "1")]);
 }
 
 // --- Templates -------------------------------------------------------------
@@ -590,6 +617,7 @@ fn extends_uses_the_spellings_of_existing_types() {
         "(template T :extends Window)",
         ErrorKind::InvalidTypeName {
             name: "Window".to_string(),
+            suggestions: vec![],
         },
     )]);
 }

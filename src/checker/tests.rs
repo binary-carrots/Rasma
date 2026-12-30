@@ -311,3 +311,28 @@ fn signals() {
         "(app/Button (on clickd f))",
     ]);
 }
+
+#[test]
+fn a_type_without_its_library() {
+    let suggestions = |name: &str| {
+        // the version of `Base` that `Gtk` uses too
+        let source = format!("(using Gtk 4.0)\n(using Widgets 1.0)\n({name})");
+        let compiled = compile(&source);
+        let mut errors = compiled.model.unwrap_err();
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/gir");
+        compiler::explain(&mut errors, &compiled.forms.unwrap(), &source, &[path]);
+        match errors.remove(0).kind {
+            ErrorKind::InvalidTypeName { suggestions, .. } => suggestions,
+            other => panic!("{other:?}"),
+        }
+    };
+    assert_eq!(suggestions("Label"), ["Gtk.Label"]);
+    assert_eq!(suggestions("label"), ["Gtk.Label"]);
+    assert_eq!(suggestions("GtkLabel"), ["Gtk.Label"]);
+    assert_eq!(suggestions("Lable"), ["Gtk.Label"]);
+    // two libraries have one
+    assert_eq!(suggestions("Button"), ["Gtk.Button", "Widgets.Button"]);
+    // a library that is not declared
+    assert_eq!(suggestions("Named"), [""; 0]);
+    assert_eq!(suggestions("Zzzzzz"), [""; 0]);
+}

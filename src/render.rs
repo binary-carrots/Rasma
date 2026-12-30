@@ -680,13 +680,24 @@ fn describe(error: &Error) -> Message {
                 "A `Gtk.ColumnViewRow` only has properties. What it shows comes from the \
                  factories of the columns."
             }),
-        ErrorKind::InvalidTypeName { name } => Message::new("UNKNOWN TYPE NAME")
-            .text(format!("I do not recognize the type name `{name}`:"))
-            .excerpt(span)
-            .text(format!(
-                "A type from a library is written `Namespace.Class`, like `Gtk.Box`. \
-                 Your own widget is written `app/Name`, like `app/{name}`."
-            )),
+        ErrorKind::InvalidTypeName { name, suggestions } => {
+            let message = Message::new("UNKNOWN TYPE NAME")
+                .text(format!("I do not recognize the type name `{name}`:"))
+                .excerpt(span);
+            if suggestions.is_empty() {
+                return message.text(format!(
+                    "A type from a library is written `Namespace.Class`, like `Gtk.Box`. \
+                     Your own widget is written `app/Name`, like `app/{name}`."
+                ));
+            }
+            let types: Vec<String> = suggestions.iter().map(|t| format!("`{t}`")).collect();
+            message
+                .text(format!("Did you mean {}?", join(&types, "or")))
+                .text(format!(
+                    "A type from a library starts with the name of the library. Your own \
+                     widget is written `app/Name`, like `app/{name}`."
+                ))
+        }
         ErrorKind::InvalidTemplateName { name } => Message::new("INVALID TEMPLATE NAME")
             .text(format!("I do not recognize the template name `{name}`:"))
             .excerpt(span)
@@ -1112,12 +1123,17 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
     }
 }
 
-/// Joins `items` as a list in prose: "a", "a and b", "a, b and c".
+/// "a", "a and b" or "a, b and c".
 fn join_and(items: &[String]) -> String {
+    join(items, "and")
+}
+
+/// Joins `items` as a list in prose, with `word` before the last one.
+fn join(items: &[String], word: &str) -> String {
     match items {
         [] => String::new(),
         [only] => only.clone(),
-        [first @ .., last] => format!("{} and {last}", first.join(", ")),
+        [first @ .., last] => format!("{} {word} {last}", first.join(", ")),
     }
 }
 

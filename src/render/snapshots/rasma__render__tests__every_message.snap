@@ -1730,7 +1730,19 @@ I do not recognize the type name `Label`:
 2|   (Label :label "Hi"))
       ^^^^^
 
-A type from a library is written `Namespace.Class`, like `Gtk.Box`. Your own widget is written `app/Name`, like `app/Label`.
+Did you mean `Gtk.Label`?
+
+A type from a library starts with the name of the library. Your own widget is written `app/Name`, like `app/Label`.
+
+
+-- UNKNOWN TYPE NAME ------------------------------------------------ window.rsm
+
+I do not recognize the type name `Zzzzzz`:
+
+1| (Zzzzzz)
+    ^^^^^^
+
+A type from a library is written `Namespace.Class`, like `Gtk.Box`. Your own widget is written `app/Name`, like `app/Zzzzzz`.
 
 
 -- UNKNOWN TYPE NAME ------------------------------------------------ window.rsm

@@ -229,6 +229,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `checker/mod.rs` | Compares the types, properties and signals in the model with those of the libraries. The only stage that knows about GIR. |
 | `checker/ids.rs` | Finds the type of every object with an id. |
 | `checker/expression.rs` | Follows the types through an expression, one step at a time. |
+| `checker/type_names.rs` | Which type is meant by a name without its library. |
 | `checker/value.rs` | Whether a property can hold the kind of value it gets. |
 | `linter/mod.rs` | The entry point of the linter, which finds what could be better in a file without errors. |
 | `linter/translation.rs` | Text for people that cannot be translated, and the names of the properties that hold it. |

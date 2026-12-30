@@ -1,16 +1,19 @@
 use super::*;
-use crate::compiler::{check, compile};
+use crate::compiler::{check, compile, explain};
 use std::path::PathBuf;
 
 /// The errors in `source`, checked against the GIR files in `tests/gir` if there
 /// are no others.
 fn errors(source: &str) -> Vec<Error> {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/gir");
     let errors = match compile(source).model {
-        Ok(model) => {
-            let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/gir");
-            check(&model, &[path]).unwrap()
+        Ok(model) => check(&model, &[path]).unwrap(),
+        Err(mut errors) => {
+            if let Ok(forms) = crate::reader::read_all(source) {
+                explain(&mut errors, &forms, source, &[path]);
+            }
+            errors
         }
-        Err(errors) => errors,
     };
     assert!(!errors.is_empty(), "{source:?} has no errors");
     errors
@@ -309,6 +312,7 @@ fn every_message() {
         "(Gtk.Label :id this)",
         "(Gtk.Box (tag a/b))",
         "(Gtk.Box\n  (Label :label \"Hi\"))",
+        "(Zzzzzz)",
         "(template T :extends Window)",
         "(template app/X)",
         "(Gtk.Label :label (bind nobody :x))",

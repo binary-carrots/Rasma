@@ -24,6 +24,8 @@ struct Contents {
 #[derive(Clone, Copy)]
 enum Owner<'a> {
     Object(&'a TypeName),
+    /// An object with a name that was reported as invalid.
+    Invalid,
     /// A template, with the type it extends.
     Template(Option<&'a TypeName>),
 }
@@ -45,7 +47,7 @@ impl Owner<'_> {
         property == "expression"
             || match self {
                 Owner::Object(owner) => owner.library.is_none(),
-                Owner::Template(_) => true,
+                Owner::Template(_) | Owner::Invalid => true,
             }
     }
 }
@@ -79,10 +81,10 @@ impl Analyzer<'_> {
                 span: node.span,
             };
         }
-        let type_name = self
-            .existing_type(name, name_node.span)
-            .unwrap_or_else(|| invalid_name(name, name_node.span));
-        let body = self.contents(args, Owner::Object(&type_name)).body;
+        let known = self.existing_type(name, name_node.span);
+        let owner = known.as_ref().map_or(Owner::Invalid, Owner::Object);
+        let body = self.contents(args, owner).body;
+        let type_name = known.unwrap_or_else(|| invalid_name(name, name_node.span));
         Object {
             type_name,
             body,
@@ -317,6 +319,8 @@ impl Analyzer<'_> {
             }
             Head::Special(Form::Mark) if owner.is("Gtk", "Scale") => self.mark(body, node, args),
             Head::Special(Form::Styles) => self.styles(body, node, args),
+            // it may belong to the type that was meant
+            Head::Special(form) if matches!(owner, Owner::Invalid) && form.is_part_of_object() => {}
             Head::Special(
                 form @ (Form::Using
                 | Form::TranslationDomain

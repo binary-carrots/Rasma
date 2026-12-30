@@ -71,7 +71,7 @@ impl Analyzer<'_> {
         }
     }
 
-    fn using(&mut self, node: &Node, args: &[Node]) -> Option<Using> {
+    pub(super) fn using(&mut self, node: &Node, args: &[Node]) -> Option<Using> {
         if let [library, version] = args
             && let Some(library) = library.as_symbol()
             && let NodeKind::Integer(_) | NodeKind::Float(_) = version.kind

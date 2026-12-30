@@ -336,3 +336,14 @@ fn hiding_warnings() {
     assert_eq!(unknown.exit, 2);
     assert!(unknown.err.contains("untranslated-text"));
 }
+
+#[test]
+fn a_type_without_its_library_is_suggested() {
+    let path = file("no_library", "(using Gtk 4.0)\n(Label)");
+    let (exit, err) = with_gir(&[&path]);
+    assert_eq!(exit, 1);
+    assert!(err.contains("Did you mean `Gtk.Label`?"));
+    let (exit, err) = with_gir(&["--no-gir", &path]);
+    assert_eq!(exit, 1);
+    assert!(!err.contains("Did you mean"));
+}

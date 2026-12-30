@@ -3,9 +3,9 @@
 use std::path::PathBuf;
 
 use crate::ast::Node;
-use crate::error::Error;
+use crate::error::{Error, ErrorKind};
 use crate::gir::{LoadError, Repository};
-use crate::model::Model;
+use crate::model::{Model, Using};
 use crate::{analyzer, checker, reader};
 
 pub struct Compilation {
@@ -33,11 +33,28 @@ pub fn compile(source: &str) -> Compilation {
 /// Checks `model` against the GIR files of the libraries it uses, which are
 /// looked for in the folders of `path`. Returns every error in source order.
 pub fn check(model: &Model, path: &[PathBuf]) -> Result<Vec<Error>, LoadError> {
-    let libraries: Vec<_> = model
-        .usings
+    let types = load(&model.usings, path)?;
+    Ok(checker::check(model, &types))
+}
+
+/// Adds what the GIR files know to the errors that [`compile`] found in `source`.
+/// They are only read if that helps, and without them the errors stay the same.
+pub fn explain(errors: &mut [Error], forms: &[Node], source: &str, path: &[PathBuf]) {
+    let is_type_name = |error: &Error| matches!(error.kind, ErrorKind::InvalidTypeName { .. });
+    if !errors.iter().any(is_type_name) {
+        return;
+    }
+    let usings = analyzer::declared_libraries(forms, source);
+    if let Ok(types) = load(&usings, path) {
+        let libraries: Vec<&str> = usings.iter().map(|u| u.library.as_str()).collect();
+        checker::suggest_types(errors, &libraries, &types);
+    }
+}
+
+fn load(usings: &[Using], path: &[PathBuf]) -> Result<Repository, LoadError> {
+    let libraries: Vec<_> = usings
         .iter()
         .map(|using| (using.library.as_str(), using.version.as_str()))
         .collect();
-    let types = Repository::load(&libraries, path)?;
-    Ok(checker::check(model, &types))
+    Repository::load(&libraries, path)
 }
