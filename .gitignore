@@ -1,6 +1,10 @@
 # Compiled output
 target/
 
+# Generated interfaces, and Blueprint files to compare with
+*.ui
+*.blp
+
 # IDE and editor
 .idea/
 .vscode/
