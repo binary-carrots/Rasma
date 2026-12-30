@@ -516,6 +516,20 @@ It is written `(closure function argument ... :returns Type)`:
 - The **arguments** are the same as those of a `try`: expressions and fixed values. There can be none.
 - **`:returns`** is the type of the result, and it is required, because GTK cannot know it. It is `string`, `int`, `bool` or `double`, or a class like `Gtk.StringObject` or `app/Song`.
 
+GTK calls the function with one more value at each end: first the object the expression is evaluated for, which is `this`, and last the template. The first is null while that object is being freed. So this is the C function for the example above, in a template called `MainWindow`:
+
+```c
+char *format_size (GObject *this, guint64 size, MainWindow *window);
+```
+
+In Vala, a method needs `[CCode (instance_pos = -1)]` and a first parameter for `this`:
+
+```vala
+[GtkCallback]
+[CCode (instance_pos = -1)]
+private string format_size (Object? widget, uint64 size) { ... }
+```
+
 GTK calls the function again only when one of its arguments changes. So the result should depend on nothing but the arguments.
 
 In GtkBuilder this is a `<closure>` element, and Rasma translates the basic types to the names GTK uses, such as `gchararray` for `string`.
