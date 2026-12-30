@@ -219,9 +219,36 @@ fn action_targets() {
 }
 
 #[test]
+fn bindings() {
+    for (options, flags) in [
+        ("", " bind-flags=\"sync-create\""),
+        (":sync-create false", ""),
+        (
+            ":inverted true",
+            " bind-flags=\"sync-create|invert-boolean\"",
+        ),
+        (
+            ":bidirectional true :sync-create false",
+            " bind-flags=\"bidirectional\"",
+        ),
+        (
+            ":bidirectional true :inverted true",
+            " bind-flags=\"sync-create|invert-boolean|bidirectional\"",
+        ),
+    ] {
+        let expected = format!(
+            "<property name=\"visible\" bind-source=\"a\" bind-property=\"active\"{flags}/>"
+        );
+        let source = format!("(Gtk.Switch :id a :visible (bind a :active {options}))");
+        assert!(xml(&source).contains(&expected), "{options}");
+    }
+    let source = "(template MyWindow :extends Gtk.Window :title (bind template :name))";
+    assert!(xml(source).contains("bind-source=\"MyWindow\" bind-property=\"name\""));
+}
+
+#[test]
 fn nothing_is_left_out_silently() {
     for source in [
-        "(Gtk.Label :id a :label (bind a :name))",
         "(Gtk.Label :id a :label (bind (lookup a :name)))",
         "(Gtk.StringFilter :expression (lookup this :as app/A :name))",
         "(Gtk.BuilderListItemFactory (template Gtk.ListItem))",

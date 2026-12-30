@@ -247,7 +247,7 @@ fn the_examples_have_no_errors() {
         if path.extension().is_none_or(|extension| extension != "rsm") {
             continue;
         }
-        let result = rasma(&["--model", path.to_str().unwrap()]);
+        let result = rasma(&["--print", path.to_str().unwrap()]);
         assert_eq!(result.exit, 0, "{}", result.err);
     }
 }

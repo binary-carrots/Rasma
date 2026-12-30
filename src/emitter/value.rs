@@ -1,6 +1,6 @@
 //! The values of properties, and texts.
 
-use crate::model::{Scalar, ScalarKind, Text, Value};
+use crate::model::{Binding, Scalar, ScalarKind, Text, Value};
 use crate::syntax::TEMPLATE_ID;
 use crate::xml::Element;
 
@@ -20,12 +20,29 @@ impl Emitter {
                 let object = self.object(object);
                 element.child(object)
             }
-            Value::Binding(_) => self.not_yet("`bind`", element),
+            Value::Binding(binding) => self.binding(element, binding),
             Value::ExpressionBinding(_) | Value::Expression(_) => {
                 self.not_yet("expressions", element)
             }
             Value::Menu(menu) => element.child(self.menu(menu)),
         }
+    }
+
+    /// Turns `element` into a binding, which is all in its attributes.
+    fn binding(&self, element: Element, binding: &Binding) -> Element {
+        let flags: Vec<&str> = [
+            (binding.sync_create, "sync-create"),
+            (binding.inverted, "invert-boolean"),
+            (binding.bidirectional, "bidirectional"),
+        ]
+        .into_iter()
+        .filter_map(|(is_set, flag)| is_set.then_some(flag))
+        .collect();
+        let flags = (!flags.is_empty()).then(|| flags.join("|"));
+        element
+            .attribute("bind-source", self.id(&binding.source))
+            .attribute("bind-property", &binding.property)
+            .optional("bind-flags", flags.as_deref())
     }
 
     /// Puts `text` in `element`, with the attributes a translation needs.
