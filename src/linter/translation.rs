@@ -1,26 +1,30 @@
 //! Finds text for people that cannot be translated.
 //!
 //! The GIR files do not say which properties hold such text, so their names are
-//! listed here. A name means the same in every type, also in those of the
-//! application.
+//! listed here. Almost every name means the same in all types, also in those of
+//! the application and of other libraries.
 
 use crate::ast::Span;
 use crate::model::{
     Attribute, Body, Expression, Menu, MenuChild, Model, Scalar, ScalarKind, Tag, TagContent, Text,
-    Value,
+    TypeName, Value,
 };
 use crate::warning::{Warning, WarningKind};
 
 /// The properties in GTK and libadwaita that hold text for people.
-const PROPERTIES: [&str; 34] = [
+const PROPERTIES: [&str; 43] = [
     "accept-label",
+    "accessible-description",
+    "accessible-label",
     "alternative-text",
     "body",
     "button-label",
     "cancel-label",
     "comments",
     "custom-tab-label",
+    "default-text",
     "description",
+    "detail",
     "disabled-text",
     "dropdown-tooltip",
     "heading",
@@ -37,6 +41,7 @@ const PROPERTIES: [&str; 34] = [
     "secondary-icon-tooltip-markup",
     "secondary-icon-tooltip-text",
     "secondary-text",
+    "section-title",
     "subtitle",
     "tab-label",
     "text",
@@ -44,10 +49,21 @@ const PROPERTIES: [&str; 34] = [
     "text-unlock",
     "title",
     "tooltip",
+    "tooltip-lock",
     "tooltip-markup",
+    "tooltip-not-authorized",
     "tooltip-text",
+    "tooltip-unlock",
+    "translator-credits",
     "website-label",
 ];
+
+/// Whether the property `name` of `owner` holds text for people.
+fn is_for_people(owner: Option<&TypeName>, name: &str) -> bool {
+    // the only `name` that is shown, and not for the code of the application
+    let is_filter = || owner.is_some_and(|owner| owner.is("Gtk", "FileFilter"));
+    PROPERTIES.contains(&name) || (name == "name" && is_filter())
+}
 
 /// The names in an `accessibility` form that hold text for people.
 const ACCESSIBILITY: [&str; 6] = [
@@ -63,10 +79,10 @@ const ACCESSIBILITY: [&str; 6] = [
 pub fn untranslated(model: &Model) -> Vec<Warning> {
     let mut finder = Finder::default();
     for object in &model.objects {
-        finder.body(&object.body);
+        finder.body(Some(&object.type_name), &object.body);
     }
     if let Some(template) = &model.template {
-        finder.body(&template.body);
+        finder.body(Some(&template.name), &template.body);
     }
     for menu in &model.menus {
         finder.menu(menu);
@@ -85,9 +101,9 @@ pub fn untranslated(model: &Model) -> Vec<Warning> {
 struct Finder(Vec<Span>);
 
 impl Finder {
-    fn body(&mut self, body: &Body) {
+    fn body(&mut self, owner: Option<&TypeName>, body: &Body) {
         for property in &body.properties {
-            let is_for_people = PROPERTIES.contains(&property.name.as_str());
+            let is_for_people = is_for_people(owner, &property.name);
             match &property.value {
                 Value::Text(text) if is_for_people => self.text(text),
                 Value::ExpressionBinding(expression) if is_for_people => {
@@ -101,10 +117,10 @@ impl Finder {
             self.tag(tag);
         }
         for object in body.objects() {
-            self.body(&object.body);
+            self.body(Some(&object.type_name), &object.body);
         }
         for template in &body.templates {
-            self.body(&template.body);
+            self.body(Some(&template.name), &template.body);
         }
     }
 

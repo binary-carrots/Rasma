@@ -16,6 +16,8 @@ fn found(source: &str) -> Vec<(&'static str, String)> {
 fn text_that_cannot_be_translated() {
     for source in [
         "(Gtk.Label :label \"a\")",
+        "(Gtk.FileFilter :name \"a\")",
+        "(Gtk.ListItem :accessible-label \"a\")",
         "(app/Row :title \"a\")",
         "(template T :extends Gtk.Window :title \"a\")",
         "(Gtk.Box (:top (Gtk.Label :label \"a\")))",
@@ -46,6 +48,7 @@ fn text_that_is_fine() {
         "(Gtk.Label :label \"\")",
         "(Gtk.Label :label 12)",
         // not for people
+        "(Gtk.Label :name \"a\")",
         "(Gtk.Image :icon-name \"a\")",
         "(Gtk.Box (styles \"a\"))",
         "(Gtk.Box (accessibility :key-shortcuts \"a\"))",
