@@ -659,7 +659,7 @@ When you are stuck, ask "what is the smallest input that shows this?" and put it
 | A library that is declared but never used is accepted | Waiting for warnings: Rasma only has errors, and an unused library should not stop a file from compiling |
 | The version of any library other than GTK is not checked, so `(using Adw 1.9)` is accepted | Open: check it against the installed GIR files |
 | `:inverted` in a `bind` is accepted for properties that are not booleans | Open: needs the types from the GIR files |
-| The command line prints `OK:` for a file that is only *structurally* valid | Open: the wording should say so, since GTK-level checks come later |
+| Names of properties and signals, and the types of values, are not checked, so a misspelt one is only reported by GTK | Open: needs the GIR files |
 
 ---
 

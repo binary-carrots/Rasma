@@ -4,7 +4,7 @@
 
 Rasma is an EDN-inspired language for describing GTK interfaces using a concise, expressive syntax. It aims to provide a developer-friendly alternative to writing GtkBuilder XML directly, while retaining compatibility with the GTK ecosystem.
 
-Rasma source files (`.rsm`) are intended to be compiled into standard GtkBuilder `.ui` XML files.
+Rasma source files (`.rsm`) are compiled into standard GtkBuilder `.ui` XML files.
 
 ## Goals
 
@@ -18,8 +18,6 @@ Rasma aims to provide:
 - **Developer tooling:** Eventually provide formatting, import capabilities, and a graphical editor.
 
 ## Example
-
-The following illustrates the intended Rasma syntax:
 
 ```clojure
 (using Gtk 4.0)
@@ -41,13 +39,13 @@ The following illustrates the intended Rasma syntax:
           :label "Hello, Rasma!"))))
 ```
 
-*This is a design example. The complete parser and compiler are still under development.*
+The [examples](examples) folder has more, and [docs/spec.md](docs/spec.md) describes the whole language.
 
 ## Design
 
 Rasma takes inspiration from EDN and Clojure's data-oriented approach to syntax, but it is designed specifically for GTK interface descriptions rather than general-purpose programming.
 
-Its intended compilation pipeline is:
+A file goes through these steps:
 
 ```text
 .rsm source
@@ -109,7 +107,29 @@ cargo run -- --model examples/hello.rsm     # print the analyzer's model
 cargo run -- --max-errors 10 file.rsm       # show more than 3 errors
 ```
 
-The `examples/` folder has a few files to try. The language is described in [docs/spec.md](docs/spec.md).
+### Using it with Meson
+
+Install Rasma with `cargo install --path .`, and add a target for each file. A mistake in a `.rsm` file then stops the build with a message.
+
+```meson
+gnome = import('gnome')
+rasma = find_program('rasma')
+
+ui_files = []
+foreach name : ['window', 'dialog']
+  ui_files += custom_target(name + '-ui',
+    input: name + '.rsm',
+    output: name + '.ui',
+    command: [rasma, '@INPUT@', '-o', '@OUTPUT@'],
+  )
+endforeach
+
+resources = gnome.compile_resources('app-resources', 'app.gresource.xml',
+  dependencies: ui_files,
+)
+```
+
+The `.gresource.xml` file lists the `.ui` files by name, as `window.ui` and `dialog.ui`.
 
 New to the code? Start with [docs/how-it-works.md](docs/how-it-works.md), a guided tour with real traces, a Rust primer and exercises. Before you change something, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -123,7 +143,7 @@ cargo test
 
 <mark>Early development</mark>
 
-Rasma is actively being developed. What works:
+Rasma compiles whole interfaces, but the language can still change. What works:
 
 - **Reader:** strings with escapes, lists, vectors, maps, keywords, numbers with range checks, comments, and source spans on everything.
 - **Analyzer:** objects, properties, children, relations, templates, signals, bindings, expressions, translatable strings, the translation domain, custom tags, the shorthand forms (`margins`, `layout`, `accessibility`, `styles`, `strings`, `widgets`, `offsets`, `mark`, `response`, `condition`, `set`, `unset`), menus, ids and references. It collects every error it finds.
@@ -131,7 +151,10 @@ Rasma is actively being developed. What works:
 - **Emitter:** writes objects, templates, properties, children, relations, signals, translatable strings, custom tags, the shorthand forms, menus, action targets, bindings, expressions and the templates of list items as GtkBuilder XML.
 - **Command line:** compiles a file or reports its errors, or prints the tree or the model.
 
-Validation against GIR metadata has not been implemented yet.
+What does not work yet:
+
+- **Validation against GIR metadata.** Rasma does not know which properties and signals a type has, so GTK reports a misspelt one when the interface is loaded.
+- **Finding translatable strings.** `xgettext` does not see the strings in the templates of list items in a `.ui` file.
 
 ## Roadmap
 
@@ -142,7 +165,8 @@ Validation against GIR metadata has not been implemented yet.
 - [x] Analyze the structure of a file: forms, ids, references, shorthand, menus.
 - [ ] Add GIR-based GTK API validation.
 - [x] Generate GtkBuilder XML.
-- [ ] Integrate with Meson.
+- [x] Work with Meson, through a custom target.
+- [ ] Extract translatable strings into a `.pot` file.
 - [x] Support expressions in bindings.
 - [ ] Implement formatting and `.ui` import.
 - [ ] Explore graphical editor tooling.

@@ -2,7 +2,7 @@
 
 Rasma is a declarative language for describing GTK interfaces. It is inspired by EDN and Clojure syntax and compiles to standard GtkBuilder `.ui` XML.
 
-This document describes the current syntax design and intended initial scope. Some examples illustrate planned syntax and do not imply that every feature is already implemented.
+This document describes the language. Everything in it works, except for the checks that need GIR metadata, which are described in section 16, and the ideas in section 17.
 
 ## 1. Basic structure
 
@@ -236,7 +236,7 @@ A file that contains objects, a template or a menu must declare GTK with `(using
 
 Every object names its type. There are two kinds of type name, and the spelling tells them apart.
 
-**Library types** are written `Namespace.Class`, like `Gtk.Label` or `Adw.HeaderBar`. The namespace must have been declared with `using`. The analyzer checks the type against the GIR metadata of that library.
+**Library types** are written `Namespace.Class`, like `Gtk.Label` or `Adw.HeaderBar`. The namespace must have been declared with `using`. The type itself is not checked yet, because that needs the GIR metadata of that library (see section 16).
 
 **Application types** are written `app/Name`, where `Name` is the type name exactly as the application registers it with GTK:
 
@@ -1039,9 +1039,9 @@ Rasma distinguishes between names that belong to GTK and names that belong to th
 
 ### Names owned by GTK
 
-Property names, signal names and signal detail names (as in `notify::default-width`) come from GTK, GObject or libadwaita. The analyzer checks them against the GIR metadata of the imported namespaces.
+Property names, signal names and signal detail names (as in `notify::default-width`) come from GTK, GObject or libadwaita. The analyzer will check them against the GIR metadata of the imported namespaces. It does not do so yet, so for now GTK reports a wrong name when the interface is loaded.
 
-Names are compared exactly as they are spelled in the metadata. Rasma does not normalize `-` and `_`. GObject accepts either separator, but `-` is its canonical form and the one used by GTK and libadwaita, so `:margin-bottom` is correct and `:margin_bottom` is an error, with a message that suggests the correct spelling. If a library registers a name with `_`, that spelling is the correct one.
+Names will be compared exactly as they are spelled in the metadata. Rasma does not normalize `-` and `_`. GObject accepts either separator, but `-` is its canonical form and the one used by GTK and libadwaita, so `:margin-bottom` is correct and `:margin_bottom` is an error, with a message that suggests the correct spelling. If a library registers a name with `_`, that spelling is the correct one.
 
 ### Names owned by the application
 
