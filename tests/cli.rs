@@ -269,7 +269,7 @@ fn examples() -> Vec<String> {
 fn the_examples_have_no_errors() {
     for path in examples() {
         let result = rasma(&["--print", &path]);
-        assert_eq!(result.exit, 0, "{}", result.err);
+        assert_eq!((result.exit, result.err.as_str()), (0, ""));
     }
 }
 
@@ -304,4 +304,39 @@ fn the_examples_have_no_errors_with_installed_libraries() {
         let result = run(["rasma", "--print", &path]);
         assert_eq!(result.exit, 0, "{}", result.err);
     }
+}
+
+#[test]
+fn warnings_do_not_stop_a_file_from_compiling() {
+    let source = "(using Gtk 4.0)\n(using Adw 1)\n(Gtk.Label :label \"a\")";
+    let path = file("warnings", source);
+    let ui = generated(&path);
+    let result = rasma(&[&path]);
+    assert_eq!((result.exit, result.out), (0, format!("Wrote {ui}")));
+    assert!(result.err.contains("UNUSED LIBRARY"));
+    assert!(result.err.contains("TEXT WITHOUT A TRANSLATION"));
+    assert!(std::fs::exists(&ui).unwrap());
+
+    // printed separately from the result
+    let printed = rasma(&["--print", &path]);
+    assert!(printed.out.ends_with("</interface>") && printed.err == result.err);
+    // the trees are for finding out what Rasma made of a file
+    assert_eq!(rasma(&["--model", &path]).err, "");
+}
+
+#[test]
+fn hiding_warnings() {
+    let source = "(using Gtk 4.0)\n(using Adw 1)\n(Gtk.Label :label \"a\")";
+    let path = file("hidden_warnings", source);
+    let warnings = |options: &[&str]| rasma(&[&["--print", path.as_str()], options].concat()).err;
+
+    let one = warnings(&["--hide", "untranslated-text"]);
+    assert!(one.contains("UNUSED LIBRARY") && !one.contains("TRANSLATION"));
+    let both = ["--hide", "untranslated-text", "--hide", "unused-library"];
+    assert_eq!(warnings(&both), "");
+    assert_eq!(warnings(&["--no-warnings"]), "");
+
+    let unknown = rasma(&[&path, "--hide", "nothing"]);
+    assert_eq!(unknown.exit, 2);
+    assert!(unknown.err.contains("untranslated-text"));
 }

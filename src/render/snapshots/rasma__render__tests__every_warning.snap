@@ -1,0 +1,25 @@
+---
+source: src/render/tests.rs
+expression: "render_warnings(&warnings, source, &options)"
+---
+-- WARNING: UNUSED LIBRARY ------------------------------------------ window.rsm
+
+Nothing in this file is from Adw:
+
+2| (using Adw 1)
+   ^^^^^^^^^^^^^
+
+You can remove this line.
+
+-- WARNING: TEXT WITHOUT A TRANSLATION ------------------------------ window.rsm
+
+People will read this text, but it cannot be translated:
+
+3| (Gtk.Label :label "Say \"hi\"")
+                     ^^^^^^^^^^^^
+
+Write it as `(_ "Say \"hi\"")`.
+
+... and 1 more warning not shown. Use --max-errors.
+
+The file was compiled. To hide these warnings, use `--hide untranslated-text` and `--hide unused-library`.

@@ -5,15 +5,18 @@ use std::num::NonZeroUsize;
 use std::path::PathBuf;
 
 use clap::Parser;
+use clap::builder::PossibleValuesParser;
 
 use crate::ast;
 use crate::compiler::{self, Compilation};
 use crate::emitter;
 use crate::error::Error;
 use crate::gir;
+use crate::linter;
 use crate::model::Model;
 use crate::output;
 use crate::render::{self, RenderOptions};
+use crate::warning::{Warning, WarningKind};
 
 /// Compile a Rasma file to GtkBuilder XML.
 #[derive(Parser)]
@@ -43,13 +46,21 @@ struct Args {
     #[arg(long)]
     no_gir: bool,
 
-    /// Show at most N errors
+    /// Do not show warnings of this kind. Can be given more than once
+    #[arg(long, value_name = "KIND", value_parser = PossibleValuesParser::new(WarningKind::CODES))]
+    hide: Vec<String>,
+
+    /// Do not show any warnings
+    #[arg(long)]
+    no_warnings: bool,
+
+    /// Show at most N errors, or N warnings
     #[arg(long, value_name = "N", default_value = "3")]
     max_errors: NonZeroUsize,
 }
 
 /// What a run of the program produced. The exit code is 0 for a file without
-/// errors, 1 for a file with errors, and 2 if a file could not be read or
+/// errors, even with warnings, 1 for a file with errors, and 2 if a file could not be read or
 /// written.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Outcome {
@@ -94,23 +105,25 @@ fn run_file(args: &Args) -> Outcome {
 
     let result = compiler::compile(&source);
     let mut parts = trees(&result, args);
-    let wrong = |errors: &[Error], parts: Vec<String>| Outcome {
-        exit: 1,
-        out: parts.join("\n\n"),
-        err: render::render_errors(
-            errors,
-            &source,
-            &RenderOptions {
-                file: Some(&args.file.display().to_string()),
-                max: Some(args.max_errors.get()),
-                more: Some("Fix the ones above first, or use --max-errors to see more."),
-            },
-        ),
+    let file = args.file.display().to_string();
+    let options = |more| RenderOptions {
+        file: Some(&file),
+        max: Some(args.max_errors.get()),
+        more: Some(more),
+    };
+    let wrong = |errors: &[Error], parts: Vec<String>| {
+        let options = options("Fix the ones above first, or use --max-errors to see more.");
+        Outcome {
+            exit: 1,
+            out: parts.join("\n\n"),
+            err: render::render_errors(errors, &source, &options),
+        }
     };
     let model = match &result.model {
         Ok(model) => model,
         Err(errors) => return wrong(errors, parts),
     };
+    let mut warnings = Vec::new();
     if args.print || parts.is_empty() {
         if !args.no_gir {
             match compiler::check(model, &gir::search_path()) {
@@ -123,12 +136,27 @@ fn run_file(args: &Args) -> Outcome {
             Ok(text) => parts.push(text),
             Err(message) => return failure(message),
         }
+        warnings = linter::lint(model);
+        warnings.retain(|warning| !is_hidden(warning, args));
     }
+    let err = if warnings.is_empty() {
+        String::new()
+    } else {
+        render::render_warnings(
+            &warnings,
+            &source,
+            &options("Use --max-errors to see more."),
+        )
+    };
     Outcome {
         exit: 0,
         out: parts.join("\n\n"),
-        err: String::new(),
+        err,
     }
+}
+
+fn is_hidden(warning: &Warning, args: &Args) -> bool {
+    args.no_warnings || args.hide.iter().any(|code| code == warning.kind.code())
 }
 
 fn failure(message: String) -> Outcome {

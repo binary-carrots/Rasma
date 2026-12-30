@@ -106,6 +106,8 @@ cargo run -- --print examples/hello.rsm     # print the result, write nothing
 cargo run -- --ast examples/hello.rsm       # print the syntax tree
 cargo run -- --model examples/hello.rsm     # print the analyzer's model
 cargo run -- --max-errors 10 file.rsm       # show more than 3 errors
+cargo run -- --hide untranslated-text a.rsm # hide one kind of warning
+cargo run -- --no-warnings hello.rsm        # hide all of them
 cargo run -- --no-gir hello.rsm             # skip the checks that need .gir files
 ```
 
@@ -150,6 +152,7 @@ Rasma compiles whole interfaces, but the language can still change. What works:
 - **Reader:** strings with escapes, lists, vectors, maps, keywords, numbers with range checks, comments, and source spans on everything.
 - **Analyzer:** objects, properties, children, relations, templates, signals, bindings, expressions, translatable strings, the translation domain, custom tags, the shorthand forms (`margins`, `layout`, `accessibility`, `styles`, `strings`, `widgets`, `offsets`, `mark`, `response`, `condition`, `set`, `unset`), menus, ids and references. It collects every error it finds.
 - **Checker:** compares types, properties, signals and the kinds of values with the GIR files of the libraries.
+- **Warnings:** text that cannot be translated, and libraries that are not used.
 - **Diagnostics:** errors are data, and a renderer turns them into readable messages with the source line and a caret.
 - **Emitter:** writes objects, templates, properties, children, relations, signals, translatable strings, custom tags, the shorthand forms, menus, action targets, bindings, expressions and the templates of list items as GtkBuilder XML.
 - **Command line:** compiles a file or reports its errors, or prints the tree or the model.

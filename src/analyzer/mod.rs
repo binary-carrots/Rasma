@@ -47,7 +47,10 @@ pub fn analyze(forms: &[Node], source: &str) -> Result<Model, Vec<Error>> {
         libraries: BTreeMap::new(),
         using_failed: false,
     };
-    let model = analyzer.top_level(forms);
+    let mut model = analyzer.top_level(forms);
+    for using in &mut model.usings {
+        using.is_used = analyzer.libraries.contains_key(&using.library);
+    }
     analyzer.check_libraries_are_declared(&model);
     if analyzer.errors.is_empty() {
         analyzer.check_references();

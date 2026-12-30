@@ -3,7 +3,7 @@
 
 (template MainWindow
   :extends Adw.ApplicationWindow
-  :title "Hello, Rasma!"
+  :title (_ "Hello, Rasma!")
   :default-width 300
   :default-height 400
   :width-request 300

@@ -17,7 +17,8 @@ The stages stay apart:
 | What the language accepts or rejects | `analyzer/` |
 | What GTK and other libraries have | `checker/`, which reads it from `gir/` |
 | What can go wrong | `error.rs` |
-| How an error is worded | `render.rs`, and nowhere else |
+| What could be better in a file that compiles | `linter/`, with the kinds in `warning.rs` |
+| How an error or a warning is worded | `render.rs`, and nowhere else |
 | The shape of the model | `model.rs`, printed by `model/print.rs` |
 | The XML that comes out | `emitter/`, written by `xml.rs` |
 

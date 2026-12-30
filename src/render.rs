@@ -1,5 +1,7 @@
 //! Turns errors and the source text into messages for people to read.
 
+use std::collections::BTreeSet;
+
 use crate::ast::Span;
 use crate::error::{
     Error, ErrorKind, Expected, FloatProblem, Found, FoundValue, KeywordProblem, Place,
@@ -7,6 +9,7 @@ use crate::error::{
 };
 use crate::gir::LoadError;
 use crate::syntax::{Collection, Form, TEMPLATE_ID, THIS_ID, Unsupported};
+use crate::warning::{Warning, WarningKind};
 
 const WIDTH: usize = 80;
 
@@ -14,7 +17,7 @@ const WIDTH: usize = 80;
 pub struct RenderOptions<'a> {
     /// A name to show in each header.
     pub file: Option<&'a str>,
-    /// Show at most this many errors. `None` shows all.
+    /// Show at most this many. `None` shows all.
     pub max: Option<usize>,
     /// Extra text for the line that says how many were not shown.
     pub more: Option<&'a str>,
@@ -22,25 +25,50 @@ pub struct RenderOptions<'a> {
 
 /// Renders `errors`, one after the other. `source` is the text they are about.
 pub fn render_errors(errors: &[Error], source: &str, options: &RenderOptions) -> String {
-    let shown = options.max.unwrap_or(errors.len()).min(errors.len());
-    let hidden = errors.len() - shown;
-    let mut parts: Vec<String> = errors[..shown]
+    render_all(errors, "more error", options, |error| {
+        render_error(error, source, options.file)
+    })
+}
+
+/// Like [`render_errors`], and says at the end how to hide the warnings.
+pub fn render_warnings(warnings: &[Warning], source: &str, options: &RenderOptions) -> String {
+    let text = render_all(warnings, "more warning", options, |warning| {
+        let message = describe_warning(warning, source);
+        render_message(message, source, options.file)
+    });
+    let codes: BTreeSet<&str> = warnings.iter().map(|w| w.kind.code()).collect();
+    let codes: Vec<String> = codes
         .iter()
-        .map(|error| render_error(error, source, options.file))
+        .map(|code| format!("`--hide {code}`"))
         .collect();
+    format!(
+        "{text}\n\nThe file was compiled. To hide these warnings, use {}.",
+        join_and(&codes)
+    )
+}
+
+fn render_all<T>(
+    items: &[T],
+    noun: &str,
+    options: &RenderOptions,
+    render: impl Fn(&T) -> String,
+) -> String {
+    let shown = options.max.unwrap_or(items.len()).min(items.len());
+    let hidden = items.len() - shown;
+    let mut parts: Vec<String> = items[..shown].iter().map(render).collect();
     if hidden > 0 {
         let more = options.more.map(|m| format!(" {m}")).unwrap_or_default();
-        parts.push(format!(
-            "... and {} not shown.{more}",
-            plural(hidden, "more error")
-        ));
+        parts.push(format!("... and {} not shown.{more}", plural(hidden, noun)));
     }
     parts.join("\n\n")
 }
 
 pub fn render_error(error: &Error, source: &str, file: Option<&str>) -> String {
+    render_message(describe(error), source, file)
+}
+
+fn render_message(message: Message, source: &str, file: Option<&str>) -> String {
     let lines = source_lines(source);
-    let message = describe(error);
     let mut parts = vec![header(&message.title, file)];
     parts.extend(message.parts.into_iter().map(|part| match part {
         Part::Text(text) => text,
@@ -782,6 +810,20 @@ fn describe(error: &Error) -> Message {
                 _ => message,
             }
         }
+    }
+}
+
+fn describe_warning(warning: &Warning, source: &str) -> Message {
+    let span = warning.span;
+    match &warning.kind {
+        WarningKind::UntranslatedText => Message::new("WARNING: TEXT WITHOUT A TRANSLATION")
+            .text("People will read this text, but it cannot be translated:")
+            .excerpt(span)
+            .text(format!("Write it as `(_ {})`.", span.text(source))),
+        WarningKind::UnusedLibrary { library } => Message::new("WARNING: UNUSED LIBRARY")
+            .text(format!("Nothing in this file is from {library}:"))
+            .excerpt(span)
+            .text("You can remove this line."),
     }
 }
 

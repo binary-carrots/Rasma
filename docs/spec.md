@@ -1080,6 +1080,15 @@ Application type names are written with the `app/` prefix and callback names are
 
 Properties of application-defined types cannot be checked, because Rasma has no metadata for them. A template can set properties of its own and connect to signals of its own, so an unknown name in a template is not an error either. The values of the properties it inherits from a library type are checked.
 
+### Warnings
+
+A file that compiles can still get warnings. They never stop it from compiling. Each kind has a name, and can be hidden with `--hide` and that name, or all of them with `--no-warnings`.
+
+| Name | What it means |
+|---|---|
+| `untranslated-text` | Text for people is a plain string, and not in a `(_ "text")` form. This is checked for properties like `:label` and `:title`, in the forms that hold text, like `strings` and `response`, and in menus. Text without a letter in it is left alone. |
+| `unused-library` | A library is declared with `using`, but nothing in the file is from it. |
+
 ## 17. Syntax intentionally postponed
 
 The initial language scope is deliberately small.

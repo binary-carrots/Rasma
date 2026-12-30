@@ -368,3 +368,15 @@ fn the_article_of_a_type() {
     assert_eq!(type_phrase("Gtk.Box"), "a `Gtk.Box`");
     assert_eq!(type_phrase("Adw.Bin"), "an `Adw.Bin`");
 }
+
+#[test]
+fn every_warning() {
+    let source = "(using Gtk 4.0)\n(using Adw 1)\n(Gtk.Label :label \"Say \\\"hi\\\"\")\n(Gtk.Label :label \"b\")";
+    let warnings = crate::linter::lint(&compile(source).model.unwrap());
+    let options = RenderOptions {
+        file: Some("window.rsm"),
+        max: Some(2),
+        more: Some("Use --max-errors."),
+    };
+    insta::assert_snapshot!(render_warnings(&warnings, source, &options));
+}

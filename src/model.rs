@@ -26,6 +26,8 @@ pub struct Using {
     pub library: String,
     /// The version as it was written, so that 4.0 does not become 4.
     pub version: String,
+    /// Whether anything in the file is from this library.
+    pub is_used: bool,
     pub span: Span,
 }
 

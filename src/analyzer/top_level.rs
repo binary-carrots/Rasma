@@ -79,6 +79,8 @@ impl Analyzer<'_> {
             return Some(Using {
                 library: library.to_string(),
                 version: version.span.text(self.source).to_string(),
+                // known at the end of the file
+                is_used: false,
                 span: node.span,
             });
         }
