@@ -286,3 +286,28 @@ fn a_child_in_the_place_of_a_value() {
     assert_eq!(expected, PropertyType::Integer);
     assert_eq!(found, FoundValue::Object("Gtk.Label".to_string()));
 }
+
+#[test]
+fn signals() {
+    reports(
+        "unknown-signal",
+        &[
+            ("(Gtk.Button (on clickd f))", "clickd"),
+            ("(Gtk.Box (on clicked f))", "clicked"),
+            ("(Gtk.Adjustment (on value_changed f))", "value_changed"),
+            ("(Gtk.Button (on clickd::x f))", "clickd::x"),
+        ],
+    );
+    reports(
+        "unknown-property",
+        &[("(Gtk.Label (on notify::lable f))", "notify::lable")],
+    );
+    accepts(&[
+        "(Gtk.Button (on clicked f))",
+        // inherited, also from another library
+        "(Gtk.Button (on destroy f) (on notify f) (on notify::label f))",
+        // a template can have signals of its own
+        "(template T :extends Gtk.Button (on clickd f) (on notify::own f))",
+        "(app/Button (on clickd f))",
+    ]);
+}

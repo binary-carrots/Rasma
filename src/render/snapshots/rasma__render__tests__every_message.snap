@@ -1811,6 +1811,26 @@ Did you mean `:label`?
                             ^^^^
 
 
+-- UNKNOWN SIGNAL --------------------------------------------------- window.rsm
+
+`Gtk.Button` has no signal called `clickd`:
+
+1| (Gtk.Button (on clickd f))
+                   ^^^^^^
+
+Did you mean `clicked`?
+
+
+-- UNKNOWN PROPERTY ------------------------------------------------- window.rsm
+
+`Gtk.Label` has no property called `:lable`:
+
+1| (Gtk.Label (on notify::lable f))
+                  ^^^^^^^^^^^^^
+
+Did you mean `:label`?
+
+
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
 
 `:spacing` needs a whole number, but I found a string:

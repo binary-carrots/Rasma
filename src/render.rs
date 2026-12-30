@@ -741,6 +741,14 @@ fn describe(error: &Error) -> Message {
                 message.did_you_mean(suggestion.as_ref().map(|name| format!(":{name}")))
             }
         }
+        ErrorKind::UnknownSignal {
+            type_name,
+            signal,
+            suggestion,
+        } => Message::new("UNKNOWN SIGNAL")
+            .text(format!("`{type_name}` has no signal called `{signal}`:"))
+            .excerpt(span)
+            .did_you_mean(suggestion.clone()),
         ErrorKind::WrongPropertyValue {
             property,
             key,

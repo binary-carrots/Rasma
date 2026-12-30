@@ -360,11 +360,11 @@ impl Analyzer<'_> {
     }
 
     fn signal(&mut self, node: &Node, args: &[Node]) -> Option<Signal> {
-        let [name, callback, options @ ..] = args else {
+        let [name_node, callback, options @ ..] = args else {
             self.report(ErrorKind::MalformedForm(Form::On), node.span);
             return None;
         };
-        let (Some(name), Some(callback)) = (name.as_symbol(), callback.as_symbol()) else {
+        let (Some(name), Some(callback)) = (name_node.as_symbol(), callback.as_symbol()) else {
             self.report(ErrorKind::MalformedForm(Form::On), node.span);
             return None;
         };
@@ -385,6 +385,7 @@ impl Analyzer<'_> {
         }
         Some(Signal {
             name: name.to_string(),
+            name_span: name_node.span,
             callback: callback.to_string(),
             after: options.boolean("after"),
             swapped: options.boolean("swapped"),

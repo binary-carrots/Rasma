@@ -244,6 +244,11 @@ pub enum ErrorKind {
         usage: Usage,
         suggestion: Option<String>,
     },
+    UnknownSignal {
+        type_name: String,
+        signal: String,
+        suggestion: Option<String>,
+    },
     WrongPropertyValue {
         property: String,
         /// Where its name is. An object can be there because the value is
@@ -322,6 +327,7 @@ impl ErrorKind {
             ErrorKind::UnknownId { .. } => "unknown-id",
             ErrorKind::UnknownType { .. } => "unknown-type",
             ErrorKind::UnknownProperty { .. } => "unknown-property",
+            ErrorKind::UnknownSignal { .. } => "unknown-signal",
             ErrorKind::WrongPropertyValue { .. } => "wrong-property-value",
         }
     }

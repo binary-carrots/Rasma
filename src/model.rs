@@ -111,6 +111,7 @@ pub struct Relation {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Signal {
     pub name: String,
+    pub name_span: Span,
     pub callback: String,
     pub after: Option<bool>,
     pub swapped: Option<bool>,

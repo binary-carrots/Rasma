@@ -15,7 +15,8 @@ use crate::ast::Span;
 use crate::error::{Error, ErrorKind, Usage};
 use crate::gir::{Property as KnownProperty, Repository};
 use crate::model::{
-    Attribute, Body, Model, Object, Scalar, ScalarKind, Tag, TagContent, Template, TypeName, Value,
+    Attribute, Body, Model, Object, Scalar, ScalarKind, Signal, Tag, TagContent, Template,
+    TypeName, Value,
 };
 use crate::suggest;
 use crate::syntax::Form;
@@ -158,6 +159,9 @@ impl<'a> Checker<'a> {
 
     fn body(&mut self, body: &Body, owner: Option<Owner>) {
         self.properties(body, owner.as_ref());
+        for signal in &body.signals {
+            self.signal(signal, owner.as_ref());
+        }
         for tag in &body.tags {
             self.setter(tag);
         }
@@ -196,6 +200,32 @@ impl<'a> Checker<'a> {
             } else if self.errors.len() > errors_before {
                 broken.extend(property.from);
             }
+        }
+    }
+
+    /// Reports `signal` if `owner` does not have it. The property in
+    /// `notify::title` is checked too.
+    fn signal(&mut self, signal: &Signal, owner: Option<&Owner>) {
+        // what the application adds to a type is not known
+        let Some(owner) = owner.filter(|owner| !owner.is_extended) else {
+            return;
+        };
+        let (name, detail) = match signal.name.split_once("::") {
+            Some((name, detail)) => (name, Some(detail)),
+            None => (signal.name.as_str(), None),
+        };
+        let known = self.types.signals(&owner.type_name);
+        if !known.contains_key(name) {
+            let names: Vec<&str> = known.keys().copied().collect();
+            let kind = ErrorKind::UnknownSignal {
+                type_name: owner.type_name.clone(),
+                signal: name.to_string(),
+                suggestion: suggestion(name, &names),
+            };
+            self.report(kind, signal.name_span);
+        } else if let ("notify", Some(property)) = (name, detail) {
+            let owner = Some(owner.clone());
+            self.property(owner, property, signal.name_span, Usage::Plain);
         }
     }
 
