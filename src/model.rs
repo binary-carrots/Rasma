@@ -90,6 +90,18 @@ pub struct Body {
     pub templates: Vec<Template>,
 }
 
+impl Body {
+    /// The objects directly inside, however they are attached.
+    pub fn objects(&self) -> impl Iterator<Item = &Object> {
+        let related = self.relations.iter().flat_map(|r| &r.children);
+        let values = self.properties.iter().filter_map(|p| match &p.value {
+            Value::Object(object) => Some(&**object),
+            _ => None,
+        });
+        self.children.iter().chain(related).chain(values)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Property {
     pub name: String,
@@ -126,6 +138,17 @@ pub struct Tag {
     pub attributes: Vec<Attribute<Scalar>>,
     pub content: Vec<TagContent>,
     pub span: Span,
+}
+
+impl Tag {
+    /// The attribute called `attribute`, if it holds a name.
+    pub fn name_in(&self, attribute: &str) -> Option<(&Attribute<Scalar>, &str)> {
+        let attribute = self.attributes.iter().find(|a| a.name == attribute)?;
+        match &attribute.value.kind {
+            ScalarKind::Symbol(text) | ScalarKind::String(text) => Some((attribute, text)),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

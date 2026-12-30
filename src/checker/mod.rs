@@ -15,8 +15,7 @@ use crate::ast::Span;
 use crate::error::{Error, ErrorKind, Usage};
 use crate::gir::{Property as KnownProperty, Repository};
 use crate::model::{
-    Attribute, Body, Model, Object, Scalar, ScalarKind, Signal, Tag, TagContent, Template,
-    TypeName, Value,
+    Attribute, Body, Model, Object, Scalar, Signal, Tag, TagContent, Template, TypeName, Value,
 };
 use crate::suggest;
 use crate::syntax::Form;
@@ -81,16 +80,6 @@ fn full_name(name: &TypeName) -> Option<String> {
     Some(format!("{library}.{}", name.name))
 }
 
-/// The objects directly inside `body`, however they are attached.
-fn objects_in(body: &Body) -> impl Iterator<Item = &Object> {
-    let related = body.relations.iter().flat_map(|r| &r.children);
-    let values = body.properties.iter().filter_map(|p| match &p.value {
-        Value::Object(object) => Some(&**object),
-        _ => None,
-    });
-    body.children.iter().chain(related).chain(values)
-}
-
 /// The name closest to `name`. GTK writes names with `-`, so a `_` is the first
 /// thing to correct.
 fn suggestion(name: &str, known: &[&str]) -> Option<String> {
@@ -103,15 +92,8 @@ fn suggestion(name: &str, known: &[&str]) -> Option<String> {
 
 /// The object and the property that a `<setter>` changes.
 fn setter(tag: &Tag) -> Option<(&str, &Attribute<Scalar>, &str)> {
-    let symbol = |name| {
-        let attribute = tag.attributes.iter().find(|a| a.name == name)?;
-        match &attribute.value.kind {
-            ScalarKind::Symbol(text) | ScalarKind::String(text) => Some((attribute, text.as_str())),
-            _ => None,
-        }
-    };
-    let (_, id) = symbol("object").filter(|_| tag.name == "setter")?;
-    let (attribute, property) = symbol("property")?;
+    let (_, id) = tag.name_in("object").filter(|_| tag.name == "setter")?;
+    let (attribute, property) = tag.name_in("property")?;
     Some((id, attribute, property))
 }
 
@@ -165,7 +147,7 @@ impl<'a> Checker<'a> {
         for tag in &body.tags {
             self.setter(tag);
         }
-        for object in objects_in(body) {
+        for object in body.objects() {
             self.object(object);
         }
         for template in &body.templates {

@@ -6,7 +6,7 @@ use crate::gir::Repository;
 use crate::model::{Body, Object, Template};
 use crate::syntax::TEMPLATE_ID;
 
-use super::{Owner, objects_in};
+use super::Owner;
 
 /// The types that are known of the ids in one document. The template of a list
 /// item is a document of its own, so what is in it is left out.
@@ -35,7 +35,7 @@ fn add_object(types: &Repository, object: &Object, found: &mut BTreeMap<String, 
 }
 
 fn add_inside(types: &Repository, body: &Body, found: &mut BTreeMap<String, Owner>) {
-    for object in objects_in(body) {
+    for object in body.objects() {
         add_object(types, object, found);
     }
 }
