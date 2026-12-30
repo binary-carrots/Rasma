@@ -1527,6 +1527,71 @@ fn the_same_widget_twice() {
 }
 
 #[test]
+fn widgets_inside_each_other() {
+    let button = "(Gtk.Button :id b)";
+    for widget in [
+        format!("(Gtk.Box :id a {button})"),
+        format!("(Gtk.Box :id a (Gtk.Box {button}))"),
+        format!("(Gtk.CenterBox :id a (:start {button}))"),
+        format!("(Gtk.Frame :id a :child {button})"),
+        format!("(Gtk.Popover :id a {button})"),
+        format!("(Gtk.ScrolledWindow (Gtk.Box :id a {button}))"),
+    ] {
+        let source = format!("(Gtk.SizeGroup (widgets b a))\n{widget}");
+        let error = error(&source);
+        let (inner, outer) = ("b".to_string(), "a".to_string());
+        let expected = ErrorKind::NestedWidgets { inner, outer };
+        assert_eq!(error.kind, expected, "{source}");
+        assert_eq!(location(error.span), [1, 25, 1, 26], "{source}");
+    }
+    let in_template = error(
+        "(template T :extends Gtk.Box (Gtk.Box :id b))\n(Gtk.SizeGroup (widgets template b))",
+    );
+    let (inner, outer) = ("b".to_string(), "template".to_string());
+    assert_eq!(in_template.kind, ErrorKind::NestedWidgets { inner, outer });
+    // the closest one is named
+    let deep =
+        errors("(Gtk.SizeGroup (widgets a b c))\n(Gtk.Box :id a (Gtk.Box :id b (Gtk.Box :id c)))");
+    let names: Vec<_> = deep
+        .iter()
+        .map(|error| match &error.kind {
+            ErrorKind::NestedWidgets { inner, outer } => (inner.as_str(), outer.as_str()),
+            kind => panic!("unexpected {kind:?}"),
+        })
+        .collect();
+    assert_eq!(names, [("b", "a"), ("c", "b")]);
+    // several forms are still one group, and a list item has its own ids
+    for source in [
+        "(Gtk.SizeGroup (widgets a) (widgets b))\n(Gtk.Box :id a (Gtk.Box :id b))",
+        "(template T :extends Gtk.SizeGroup (widgets a b))\n(Gtk.Box :id a (Gtk.Box :id b))",
+        "(Gtk.BuilderListItemFactory (template Gtk.ListItem
+           :child (Gtk.Box :id a (Gtk.Box :id b))
+           :group (Gtk.SizeGroup (widgets a b))))",
+    ] {
+        assert_eq!(codes(source), ["nested-widgets"], "{source}");
+    }
+}
+
+#[test]
+fn widgets_gtk_measures_apart() {
+    let button = "(Gtk.Button :id b)";
+    for widget in [
+        format!("(Gtk.Box (Gtk.Box :id a) {button})"),
+        format!("(Gtk.MenuButton :id a :popover (Gtk.Popover {button}))"),
+        format!("(Gtk.MenuButton :id a :popover (app/Popover {button}))"),
+        format!("(Gtk.Box :id a (Gtk.PopoverMenu {button}))"),
+        format!("(Gtk.ScrolledWindow :id a {button})"),
+        format!("(Gtk.Box :id a (Gtk.ScrolledWindow {button}))"),
+    ] {
+        model(&format!("(Gtk.SizeGroup (widgets a b))\n{widget}"));
+    }
+    // in different groups
+    model(
+        "(Gtk.SizeGroup (widgets a))\n(Gtk.SizeGroup (widgets b))\n(Gtk.Box :id a (Gtk.Box :id b))",
+    );
+}
+
+#[test]
 fn a_template_can_hold_the_forms_of_the_type_it_extends() {
     for source in [
         "(template T :extends Gtk.SizeGroup (widgets a))\n(Gtk.Box :id a)",

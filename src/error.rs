@@ -140,6 +140,11 @@ pub enum ErrorKind {
         id: String,
         first: Span,
     },
+    /// A size group with a widget and something inside it.
+    NestedWidgets {
+        inner: String,
+        outer: String,
+    },
     /// `nil` as a value, which nothing in Rasma has.
     NilValue,
     /// `(_ "text")` in a vector, which GTK cannot translate item by item.
@@ -263,6 +268,7 @@ impl ErrorKind {
             ErrorKind::UnknownPosition { .. } => "unknown-position",
             ErrorKind::DuplicateResponse { .. } => "duplicate-response",
             ErrorKind::DuplicateWidget { .. } => "duplicate-widget",
+            ErrorKind::NestedWidgets { .. } => "nested-widgets",
             ErrorKind::NilValue => "nil-value",
             ErrorKind::TranslationInVector => "translation-in-vector",
             ErrorKind::MapNotSupported => "map-not-supported",

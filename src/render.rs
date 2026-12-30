@@ -396,6 +396,15 @@ fn describe(error: &Error) -> Message {
             .text("and the second one is here:")
             .excerpt(span)
             .text("A widget only needs to be listed once, so remove one of them."),
+        ErrorKind::NestedWidgets { inner, outer } => Message::new("NESTED WIDGETS")
+            .text(format!(
+                "`{inner}` is inside `{outer}`, so they cannot be in the same size group:"
+            ))
+            .excerpt(span)
+            .text(
+                "The size of a widget depends on what is inside it, so GTK would never finish \
+                 measuring them, and crash. Remove one of the two from the group.",
+            ),
         ErrorKind::NilValue => Message::new("NIL IS NOT A VALUE")
             .text("I found `nil` where a value is needed:")
             .excerpt(span)

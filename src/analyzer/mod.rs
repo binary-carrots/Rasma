@@ -20,6 +20,7 @@ mod object;
 mod options;
 mod response;
 mod shorthand;
+mod size_group;
 mod tag;
 mod target;
 mod top_level;
@@ -49,6 +50,7 @@ pub fn analyze(forms: &[Node], source: &str) -> Result<Model, Vec<Error>> {
     analyzer.check_libraries_are_declared(&model);
     if analyzer.errors.is_empty() {
         analyzer.check_references();
+        analyzer.errors.extend(size_group::nested_widgets(&model));
     }
 
     let mut errors = analyzer.errors;

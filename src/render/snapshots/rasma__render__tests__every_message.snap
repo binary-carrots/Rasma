@@ -1342,6 +1342,16 @@ and the second one is here:
 A widget only needs to be listed once, so remove one of them.
 
 
+-- NESTED WIDGETS --------------------------------------------------- window.rsm
+
+`b` is inside `a`, so they cannot be in the same size group:
+
+1| (Gtk.SizeGroup (widgets a b))
+                             ^
+
+The size of a widget depends on what is inside it, so GTK would never finish measuring them, and crash. Remove one of the two from the group.
+
+
 -- NIL IS NOT A VALUE ----------------------------------------------- window.rsm
 
 I found `nil` where a value is needed:

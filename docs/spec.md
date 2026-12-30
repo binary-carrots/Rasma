@@ -706,7 +706,11 @@ The class also has a `:strings` property, which takes a vector: `:strings ["Viol
 
 `widgets` can only be used directly inside a `Gtk.SizeGroup`.
 
-The analyzer checks that each id exists, and suggests the closest one when it does not. Listing the same widget twice is an error. The analyzer does not check that the id belongs to a widget.
+The analyzer checks that each id exists, and suggests the closest one when it does not. Listing the same widget twice is an error.
+
+Listing a widget together with something inside it is an error too, because GTK crashes on that. The content of a popover does not count as inside the widgets around it. The analyzer does not look inside a `Gtk.ScrolledWindow`, where it depends on the properties of the scrolled window, and does not see a widget that is placed by its id, as in `:child button`.
+
+The analyzer does not check that the id belongs to a widget.
 
 ### offsets
 

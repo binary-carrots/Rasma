@@ -206,6 +206,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `analyzer/condition.rs` | `(condition ...)`, with `and` and `or`: when a breakpoint applies. |
 | `analyzer/mark.rs` | `(mark ...)`: the marks on a scale. |
 | `analyzer/response.rs` | `(response ...)`: the buttons of a dialog. |
+| `analyzer/size_group.rs` | Finds size groups that hold a widget and something inside it. |
 | `analyzer/target.rs` | Action targets, on widgets and in menus. |
 | `analyzer/tag.rs`, `analyzer/menu.rs` | `(tag ...)` and `(menu ...)`. |
 | `emitter/mod.rs` | The entry point of the emitter, and the `<interface>`. |
@@ -414,6 +415,7 @@ pub fn analyze(forms: &[Node], source: &str) -> Result<Model, Vec<Error>> {
     analyzer.check_libraries_are_declared(&model);
     if analyzer.errors.is_empty() {
         analyzer.check_references();
+        analyzer.errors.extend(size_group::nested_widgets(&model));
     }
 
     let mut errors = analyzer.errors;
@@ -428,7 +430,7 @@ pub fn analyze(forms: &[Node], source: &str) -> Result<Model, Vec<Error>> {
 
 1. The **`Analyzer`** collects things as it walks the file: errors, the ids that were defined, the ids that were used, and the libraries the file needs.
 2. **`top_level`**, in `analyzer/top_level.rs`, does the real walk.
-3. **Two phases.** References ("this id does not exist") are only checked when there are no other errors. That avoids a pile of confusing follow-on errors from one mistake.
+3. **Two phases.** References ("this id does not exist") are only checked when there are no other errors. That avoids a pile of confusing follow-on errors from one mistake. Size groups are checked then too, because a group can come before its widgets.
 
 Problems are written down with `report`:
 

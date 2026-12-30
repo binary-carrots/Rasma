@@ -264,6 +264,7 @@ fn every_message() {
         "(Gtk.Scale (mark 0 :position botom))",
         "(Adw.AlertDialog\n  (response ok \"Yes\")\n  (response ok \"No\"))\n(using Adw 1)",
         "(Gtk.SizeGroup (widgets a b a))\n(Gtk.Box :id a)\n(Gtk.Box :id b)",
+        "(Gtk.SizeGroup (widgets a b))\n(Gtk.Box :id a (Gtk.Label :id b))",
         "(Gtk.Box :b nil)",
         "(Adw.Breakpoint (unset button :child 1))\n(using Adw 1)",
         "(Adw.Breakpoint (unset button :child :child))\n(using Adw 1)",
