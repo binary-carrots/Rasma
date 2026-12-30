@@ -54,9 +54,9 @@ struct Args {
     #[arg(long)]
     no_warnings: bool,
 
-    /// Show at most N errors, or N warnings
-    #[arg(long, value_name = "N", default_value = "3")]
-    max_errors: NonZeroUsize,
+    /// Show at most N errors, or N warnings [default: all]
+    #[arg(long, value_name = "N")]
+    max_errors: Option<NonZeroUsize>,
 }
 
 /// What a run of the program produced. The exit code is 0 for a file without
@@ -108,11 +108,11 @@ fn run_file(args: &Args) -> Outcome {
     let file = args.file.display().to_string();
     let options = |more| RenderOptions {
         file: Some(&file),
-        max: Some(args.max_errors.get()),
+        max: args.max_errors.map(NonZeroUsize::get),
         more: Some(more),
     };
     let wrong = |errors: &[Error], parts: Vec<String>| {
-        let options = options("Fix the ones above first, or use --max-errors to see more.");
+        let options = options("Fix the ones above first, or raise --max-errors.");
         Outcome {
             exit: 1,
             out: parts.join("\n\n"),
@@ -145,7 +145,7 @@ fn run_file(args: &Args) -> Outcome {
         render::render_warnings(
             &warnings,
             &source,
-            &options("Use --max-errors to see more."),
+            &options("Raise --max-errors to see them."),
         )
     };
     Outcome {

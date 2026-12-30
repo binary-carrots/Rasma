@@ -105,7 +105,7 @@ cargo run -- hello.rsm -o main.ui           # write to another file
 cargo run -- --print examples/hello.rsm     # print the result, write nothing
 cargo run -- --ast examples/hello.rsm       # print the syntax tree
 cargo run -- --model examples/hello.rsm     # print the analyzer's model
-cargo run -- --max-errors 10 file.rsm       # show more than 3 errors
+cargo run -- --max-errors 3 file.rsm        # show only the first 3 errors
 cargo run -- --hide untranslated-text a.rsm # hide one kind of warning
 cargo run -- --no-warnings hello.rsm        # hide all of them
 cargo run -- --no-gir hello.rsm             # skip the checks that need .gir files

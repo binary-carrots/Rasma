@@ -241,18 +241,14 @@ fn the_number_of_errors_shown() {
     );
     let count = |text: &str| text.matches("-- MISSING VALUE").count();
 
-    let default = rasma(&[&path]).err;
-    assert_eq!(count(&default), 3);
-    assert!(default.contains("... and 1 more error not shown."));
-    assert!(default.contains("--max-errors"));
-
-    let all = rasma(&["--max-errors", "10", &path]).err;
+    let all = rasma(&[&path]).err;
     assert_eq!(count(&all), 4);
     assert!(!all.contains("not shown"));
 
     let one = rasma(&[&path, "--max-errors", "1"]).err;
     assert_eq!(count(&one), 1);
     assert!(one.contains("... and 3 more errors not shown."));
+    assert!(one.contains("--max-errors"));
 }
 
 /// The paths of the examples.
