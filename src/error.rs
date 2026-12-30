@@ -65,8 +65,11 @@ pub enum ErrorKind {
         expected: Expected,
         found: Found,
     },
-    /// An integer as an action target that does not fit in 32 bits.
-    TargetOutOfRange,
+    /// An integer that does not fit in 32 bits, as an action target or a fixed
+    /// value in an expression.
+    NotInt32 {
+        is_target: bool,
+    },
     /// Options on a `bind` that holds an expression, which GTK has none for.
     OptionsOnExpression,
     /// A second step in a `bind` that reads one property.
@@ -235,7 +238,7 @@ impl ErrorKind {
             ErrorKind::InvalidListHead { .. } => "invalid-list-head",
             ErrorKind::MissingValue { .. } => "missing-value",
             ErrorKind::WrongValueType { .. } => "wrong-value-type",
-            ErrorKind::TargetOutOfRange => "target-out-of-range",
+            ErrorKind::NotInt32 { .. } => "not-int32",
             ErrorKind::OptionsOnExpression => "options-on-expression",
             ErrorKind::ChainInBinding => "chain-in-binding",
             ErrorKind::DottedProperty { .. } => "dotted-property",

@@ -1153,7 +1153,17 @@ This number does not fit in the target of an action:
 1| (menu :id m (item :target 3000000000))
                              ^^^^^^^^^^
 
-A whole number is sent as a 32-bit integer, from -2147483648 to 2147483647.
+A whole number here is a 32-bit integer, from -2147483648 to 2147483647.
+
+
+-- NUMBER OUT OF RANGE ---------------------------------------------- window.rsm
+
+This number does not fit in an expression:
+
+1| (Gtk.Box :spacing (bind (try 3000000000 1)))
+                                ^^^^^^^^^^
+
+A whole number here is a 32-bit integer, from -2147483648 to 2147483647.
 
 
 -- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm

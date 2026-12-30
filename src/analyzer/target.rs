@@ -5,8 +5,8 @@
 //! model.
 
 use crate::ast::Node;
-use crate::error::{ErrorKind, Expected};
-use crate::model::{Attribute, Scalar, ScalarKind, Text};
+use crate::error::Expected;
+use crate::model::{Attribute, Scalar, Text};
 
 use super::Analyzer;
 use super::items::Items;
@@ -23,13 +23,7 @@ impl Analyzer<'_> {
             return None;
         }
         let value = Scalar::from_node(node)?;
-        if let ScalarKind::Integer(number) = value.kind
-            && i32::try_from(number).is_err()
-        {
-            self.report(ErrorKind::TargetOutOfRange, node.span);
-            return None;
-        }
-        Some(Text::Target(value))
+        self.fits_int32(&value, true).then_some(Text::Target(value))
     }
 
     /// Reads the target `key` of a menu item or a `set` form, taking its value

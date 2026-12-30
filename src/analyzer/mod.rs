@@ -27,7 +27,7 @@ mod value;
 
 use crate::ast::{Node, NodeKind, Span};
 use crate::error::{AttributeOwner, Error, ErrorKind, Expected, Found, Place};
-use crate::model::{Attribute, Body, Model, Scalar, Tag, TagContent, Text, TypeName};
+use crate::model::{Attribute, Body, Model, Scalar, ScalarKind, Tag, TagContent, Text, TypeName};
 use crate::suggest;
 use crate::syntax::{Form, TEMPLATE_ID};
 use items::Items;
@@ -260,6 +260,19 @@ impl<'a> Analyzer<'a> {
             },
             value.span,
         );
+    }
+
+    /// Reports `value` if it is an integer that does not fit in the 32 bits
+    /// GTK reads it into, which would turn it into another number.
+    fn fits_int32(&mut self, value: &Scalar, is_target: bool) -> bool {
+        let fits = match value.kind {
+            ScalarKind::Integer(number) => i32::try_from(number).is_ok(),
+            _ => true,
+        };
+        if !fits {
+            self.report(ErrorKind::NotInt32 { is_target }, value.span);
+        }
+        fits
     }
 
     /// Reads the attribute `key`, taking its value from the front of `items`.

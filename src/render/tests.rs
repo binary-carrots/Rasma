@@ -248,6 +248,7 @@ fn every_message() {
         "(Gtk.DropDown :expression (lookup this :name))",
         "(Gtk.ToggleButton :action-target light)",
         "(menu :id m (item :target 3000000000))",
+        "(Gtk.Box :spacing (bind (try 3000000000 1)))",
         "(Gtk.Box (accessibility :level 1 :level 2))",
         "(Gtk.Box (accessibility :labeled-by title))",
         "(Gtk.Box (accessibility :tooltip \"Close\"))",

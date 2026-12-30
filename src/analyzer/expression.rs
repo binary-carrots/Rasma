@@ -2,7 +2,7 @@
 
 use crate::ast::{Node, NodeKind};
 use crate::error::{ErrorKind, Expected, Place};
-use crate::model::{Closure, Expression, Lookup, ReturnType, TypeName};
+use crate::model::{Closure, Expression, Lookup, ReturnType, Text, TypeName};
 use crate::syntax::{BasicType, Form, THIS_ID};
 
 use super::items::Items;
@@ -146,7 +146,13 @@ impl Analyzer<'_> {
         if node.as_symbol().is_none()
             && let Some(text) = self.text(node)
         {
-            return text.map(Expression::Constant);
+            let text = text?;
+            if let Text::Scalar(scalar) = &text
+                && !self.fits_int32(scalar, false)
+            {
+                return None;
+            }
+            return Some(Expression::Constant(text));
         }
         self.unexpected(node, place, node.span);
         None

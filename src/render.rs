@@ -421,10 +421,14 @@ fn describe(error: &Error) -> Message {
             .text("and the second one is here:")
             .excerpt(span)
             .text("Ids must be unique within a file."),
-        ErrorKind::TargetOutOfRange => Message::new("NUMBER OUT OF RANGE")
-            .text("This number does not fit in the target of an action:")
+        ErrorKind::NotInt32 { is_target } => Message::new("NUMBER OUT OF RANGE")
+            .text(if *is_target {
+                "This number does not fit in the target of an action:"
+            } else {
+                "This number does not fit in an expression:"
+            })
             .excerpt(span)
-            .text("A whole number is sent as a 32-bit integer, from -2147483648 to 2147483647."),
+            .text("A whole number here is a 32-bit integer, from -2147483648 to 2147483647."),
         ErrorKind::OptionsOnExpression => Message::new("OPTIONS ON AN EXPRESSION")
             .text("A `bind` form that holds an expression takes no options:")
             .excerpt(span)

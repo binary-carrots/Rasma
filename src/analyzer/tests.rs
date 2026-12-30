@@ -711,6 +711,22 @@ fn action_targets() {
 }
 
 #[test]
+fn numbers_in_expressions_have_32_bits() {
+    for form in ["try 1 {}", "closure f {} :returns int"] {
+        let source = |number: &str| {
+            let form = form.replace("{}", number);
+            format!("(Gtk.Box :spacing (bind ({form})))")
+        };
+        for number in ["2147483647", "-2147483648", "3000000000.0"] {
+            model(&source(number));
+        }
+        for number in ["2147483648", "-2147483649"] {
+            assert_eq!(error(&source(number)).kind.code(), "not-int32");
+        }
+    }
+}
+
+#[test]
 fn wrong_action_targets() {
     for (target, code) in [
         ("light", "wrong-value-type"),
@@ -718,7 +734,7 @@ fn wrong_action_targets() {
         ("nil", "nil-value"),
         ("[1 2]", "wrong-value-type"),
         ("(Gtk.Box)", "wrong-value-type"),
-        ("2147483648", "target-out-of-range"),
+        ("2147483648", "not-int32"),
     ] {
         for source in [
             format!("(Gtk.Button :action-target {target})"),

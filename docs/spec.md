@@ -493,7 +493,9 @@ A `try` holds two or more expressions, and its value is that of the first one th
                     (_ "Nobody selected"))))
 ```
 
-Each argument is an expression or a fixed value: a string, a number, a boolean or a translatable string. A symbol is an error, because in an expression it would be the id of an object. A fixed value always has a value, so it is written last.
+Each argument is an expression or a fixed value: a string, a number, a boolean or a translatable string. A symbol is an error, because in an expression it would be the id of an object. A whole number has to fit in 32 bits. A fixed value always has a value, so it is written last.
+
+All of them need the same type as the first one. Otherwise GTK prints a warning and never sets the property, for example when the first is a text and the last is `5`. The analyzer cannot check this yet.
 
 `try` needs GTK 4.22 or later, where GtkBuilder added the `<try>` element. An older version reports an error when the interface is loaded. `(using Gtk 4.0)` names the version of the API and does not check this.
 
