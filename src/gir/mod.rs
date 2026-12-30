@@ -15,6 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Debug, Default)]
 pub struct Repository {
     types: BTreeMap<String, Type>,
+    choices: BTreeMap<String, Choices>,
     /// The version of each library that was loaded.
     versions: BTreeMap<String, String>,
     /// Libraries that another one includes, but that have no GIR file here.
@@ -53,7 +54,28 @@ pub struct Signal {
     pub deprecated: bool,
 }
 
+/// An enum, or a set of flags, of which several can be used at once.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Choices {
+    pub name: String,
+    pub is_flags: bool,
+    pub values: Vec<Choice>,
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Choice {
+    /// The short name, like `vertical`.
+    pub name: String,
+    /// The name in C, like `GTK_ORIENTATION_VERTICAL`.
+    pub c_name: String,
+}
+
 impl Repository {
+    /// The values of the enum or the flags called `name`.
+    pub fn choices(&self, name: &str) -> Option<&Choices> {
+        self.choices.get(name)
+    }
+
     pub fn get(&self, name: &str) -> Option<&Type> {
         self.types.get(name)
     }

@@ -92,6 +92,8 @@ impl Repository {
         self.versions.insert(name.to_string(), version.to_string());
         let types = library.types.into_iter();
         self.types.extend(types.map(|t| (t.name.clone(), t)));
+        let choices = library.choices.into_iter();
+        self.choices.extend(choices.map(|c| (c.name.clone(), c)));
         included.extend(library.includes);
         Ok(true)
     }

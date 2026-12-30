@@ -963,6 +963,15 @@ It is optional. Without it GTK uses the default domain, which an application set
 
 It takes one string, and can only be used at the top level of a file, once. Its place among the other forms does not matter, but it is conventionally written after the `using` forms.
 
+### Plural forms
+
+GtkBuilder has no plural forms, because a number that changes is only known when the application runs. Use a closure, and choose the form in its code with `ngettext`:
+
+```clojure
+(Gtk.Label
+  :label (bind (closure count_text (lookup selection :n-items) :returns string)))
+```
+
 ## 14. Comments
 
 Semicolons introduce comments.
@@ -1070,9 +1079,11 @@ The kind of a value has to fit the type of its property:
 | Floating-point number | An integer or a float |
 | Text | Anything but an object or a menu |
 | Object | An object of that type, an id, or a string that GTK can make one from |
-| Anything else, such as an enum | Anything but an object or a menu |
+| Enum | The name of one of its values, like `vertical` |
+| Flags | One or more names, like `spellcheck` or `spellcheck\|lowercase` |
+| Anything else | Anything but an object or a menu |
 
-The names of enum values are not checked yet. The value of a `bind` is not checked, because GTK can convert it.
+The names of enum values are those that GTK uses, with `-` between words. The value of a `bind` is not checked, because GTK can convert it.
 
 ### Names owned by the application
 

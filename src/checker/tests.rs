@@ -336,3 +336,54 @@ fn a_type_without_its_library() {
     assert_eq!(suggestions("Named"), [""; 0]);
     assert_eq!(suggestions("Zzzzzz"), [""; 0]);
 }
+
+#[test]
+fn enum_values() {
+    reports(
+        "unknown-choice",
+        &[
+            ("(Gtk.Box :halign strat)", "strat"),
+            ("(Gtk.Box :halign \"strat\")", "\"strat\""),
+            ("(Gtk.Box :halign Start)", "Start"),
+            ("(Gtk.Box :halign baseline_fill)", "baseline_fill"),
+            // an enum has one value
+            ("(Gtk.Box :halign start|start)", "start|start"),
+            ("(Gtk.Entry :input-hints spellchek)", "spellchek"),
+            ("(Gtk.Entry :input-hints none|x)", "none|x"),
+            (
+                "(Gtk.Box :id a (tag setter :object a :property halign strat))",
+                "strat",
+            ),
+            ("(template T :extends Gtk.Box :halign strat)", "strat"),
+        ],
+    );
+    reports(
+        "wrong-property-value",
+        &[
+            ("(Gtk.Box :halign 1)", "1"),
+            ("(Gtk.Box :halign true)", "true"),
+            ("(Gtk.Box :halign [start])", "[start]"),
+        ],
+    );
+    accepts(&[
+        "(Gtk.Box :halign start)",
+        "(Gtk.Box :halign \"start\")",
+        "(Gtk.Box :halign baseline-fill)",
+        "(Gtk.Box :halign GTK_ALIGN_START)",
+        "(Gtk.Entry :input-hints spellcheck)",
+        "(Gtk.Entry :input-hints spellcheck|lowercase)",
+        "(Gtk.Entry :input-hints \"spellcheck | lowercase\")",
+        "(app/Box :halign strat)",
+    ]);
+}
+
+#[test]
+fn a_misspelt_enum_value_is_suggested() {
+    for (name, expected) in [("strat", "start"), ("baseline_fill", "baseline-fill")] {
+        let error = errors(&format!("(Gtk.Box :halign {name})")).remove(0);
+        let ErrorKind::UnknownChoice { suggestion, .. } = error.kind else {
+            panic!("{error:?}")
+        };
+        assert_eq!(suggestion.as_deref(), Some(expected));
+    }
+}

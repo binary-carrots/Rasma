@@ -1891,10 +1891,57 @@ Did you mean `:label`?
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
 
-`:halign` needs a value of the type `Gtk.Align`, but I found a menu:
+`:halign` needs a value of `Gtk.Align`, which can be `start` or `baseline-fill`, but I found a menu:
 
 1| (Gtk.Label :halign (menu))
                       ^^^^^^
+
+
+-- UNKNOWN VALUE ---------------------------------------------------- window.rsm
+
+`Gtk.Align` has no value called `strat`:
+
+1| (Gtk.Label :halign strat)
+                      ^^^^^
+
+It can be `start` or `baseline-fill`.
+
+Did you mean `start`?
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:halign` needs a value of `Gtk.Align`, which can be `start` or `baseline-fill`, but I found an integer:
+
+1| (Gtk.Label :halign 1)
+                      ^
+
+
+-- UNKNOWN VALUE ---------------------------------------------------- window.rsm
+
+`Gtk.InputHints` has no value called `lowercas`:
+
+1| (Gtk.Entry :input-hints spellcheck|lowercas)
+                           ^^^^^^^^^^^^^^^^^^^
+
+It can be `none`, `spellcheck` or `lowercase`.
+
+Did you mean `lowercase`?
+
+Several of them are written with a `|` and no spaces, like `a|b`.
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:border` needs a value of the type `Gtk.Border`, but I found a `Gtk.Box`:
+
+1| (Gtk.Entry :border (Gtk.Box))
+                      ^^^^^^^^^
+
+If this `Gtk.Box` is a child, and not meant to be the value, then this property is missing its value:
+
+1| (Gtk.Entry :border (Gtk.Box))
+              ^^^^^^^
 
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm

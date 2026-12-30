@@ -3,7 +3,7 @@
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::{Error, Reader};
 
-use super::{Property, Signal, Type};
+use super::{Choice, Choices, Property, Signal, Type};
 
 /// What one GIR file says.
 #[derive(Debug, Default)]
@@ -11,6 +11,7 @@ pub struct Library {
     /// The name and version of each library this one uses.
     pub includes: Vec<(String, String)>,
     pub types: Vec<Type>,
+    pub choices: Vec<Choices>,
 }
 
 pub fn parse(text: &str) -> Result<Library, Error> {
@@ -53,6 +54,20 @@ pub fn parse(text: &str) -> Result<Library, Error> {
                         current = Some(this);
                     }
                 }
+                "enumeration" | "bitfield" => {
+                    let name = attribute(element, "name")?.unwrap_or_default();
+                    library.choices.push(Choices {
+                        name: full_name(name, &namespace),
+                        is_flags: tag == "bitfield",
+                        values: Vec::new(),
+                    });
+                }
+                // only the two above have these
+                "member" => {
+                    if let Some(choices) = library.choices.last_mut() {
+                        choices.values.push(read_choice(element)?);
+                    }
+                }
                 _ => {}
             }
             continue;
@@ -93,6 +108,15 @@ fn read_type(element: &BytesStart, is_interface: bool, namespace: &str) -> Resul
         is_interface,
         parent: parent.map(|parent| full_name(parent, namespace)),
         ..Type::default()
+    })
+}
+
+fn read_choice(element: &BytesStart) -> Result<Choice, Error> {
+    let name = attribute(element, "name")?.unwrap_or_default();
+    Ok(Choice {
+        // what GTK reads, which is not always the name with other separators
+        name: attribute(element, "glib:nick")?.unwrap_or_else(|| name.replace('_', "-")),
+        c_name: attribute(element, "c:identifier")?.unwrap_or_default(),
     })
 }
 

@@ -119,3 +119,21 @@ fn the_installed_libraries() {
     );
     assert!(gtk.signals("Gtk.Button").contains_key("clicked"));
 }
+
+#[test]
+fn enums_and_flags() {
+    let gtk = Repository::load(&[("Gtk", "4.0")], &path()).unwrap();
+    let names = |name| {
+        let choices = gtk.choices(name).unwrap();
+        let names = choices.values.iter().map(|value| value.name.as_str());
+        (choices.is_flags, names.collect::<Vec<_>>())
+    };
+    assert_eq!(names("Gtk.Align"), (false, vec!["start", "baseline-fill"]));
+    assert_eq!(
+        names("Gtk.InputHints"),
+        (true, vec!["none", "spellcheck", "lowercase"])
+    );
+    let align = gtk.choices("Gtk.Align").unwrap();
+    assert_eq!(align.values[0].c_name, "GTK_ALIGN_START");
+    assert!(gtk.choices("Gtk.Box").is_none() && gtk.get("Gtk.Align").is_none());
+}

@@ -677,7 +677,6 @@ When you are stuck, ask "what is the smallest input that shows this?" and put it
 | Gap | Status |
 |---|---|
 | `:inverted` in a `bind` is accepted for properties that are not booleans | Open: needs the types from the GIR files |
-| The names of enum values are not checked, so `:orientation vertcal` is accepted | Open: the GIR reader does not read enums yet |
 | A misspelt property or signal of a template itself is accepted, because it could be one of the application | Open: needs a way to declare them |
 | The properties in `layout` are not checked | Open: they depend on the parent |
 

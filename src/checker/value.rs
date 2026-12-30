@@ -5,10 +5,10 @@
 
 use crate::ast::Span;
 use crate::error::{ErrorKind, FoundValue, PropertyType};
-use crate::gir::{Property as KnownProperty, Repository};
+use crate::gir::{Choices, Property as KnownProperty, Repository};
 use crate::model::{Property, Scalar, ScalarKind, Text, Value};
 
-use super::{Checker, full_name};
+use super::{Checker, full_name, suggestion};
 
 impl Checker<'_> {
     /// Reports the value of `property` if `known`, the property of the library,
@@ -62,15 +62,45 @@ impl Checker<'_> {
                 found,
             };
             self.report(kind, span);
+        } else if let FoundValue::Symbol(text) | FoundValue::String(text) = &found
+            && let Some(choices) = known.type_name.as_ref().and_then(|t| self.types.choices(t))
+        {
+            self.choice(choices, text, span);
+        }
+    }
+
+    /// Reports each name in `text` that `choices` does not have.
+    fn choice(&mut self, choices: &Choices, text: &str, span: Span) {
+        let names: Vec<&str> = if choices.is_flags {
+            text.split('|').map(str::trim).collect()
+        } else {
+            vec![text]
+        };
+        let known: Vec<&str> = choices.values.iter().map(|v| v.name.as_str()).collect();
+        for name in names {
+            // GTK reads the names in C too
+            if choices
+                .values
+                .iter()
+                .any(|v| v.name == name || v.c_name == name)
+            {
+                continue;
+            }
+            let kind = ErrorKind::UnknownChoice {
+                type_name: choices.name.clone(),
+                name: name.to_string(),
+                is_flags: choices.is_flags,
+                known: known.iter().map(|name| name.to_string()).collect(),
+                suggestion: suggestion(name, &known),
+            };
+            self.report(kind, span);
         }
     }
 }
 
 fn scalar_value(scalar: &Scalar) -> FoundValue {
     match &scalar.kind {
-        ScalarKind::String(text) => FoundValue::String {
-            is_character: text.chars().count() == 1,
-        },
+        ScalarKind::String(text) => FoundValue::String(text.clone()),
         ScalarKind::Integer(_) => FoundValue::Integer,
         ScalarKind::Float(_) => FoundValue::Float,
         ScalarKind::Boolean(_) => FoundValue::Boolean,
@@ -91,10 +121,16 @@ fn property_type(types: &Repository, property: &KnownProperty) -> Option<Propert
         _ if types.is_complete(name) => Some(PropertyType::Object(name.to_string())),
         // a class that inherits from what is not loaded
         _ if types.get(name).is_some() => None,
-        // an enum, for example, or a type of a library that is not loaded
+        // a record, for example, or a type of a library that is not loaded
         _ => {
             let (library, _) = name.split_once('.')?;
             let is_loaded = types.names_in(library).next().is_some();
+            if let Some(choices) = types.choices(name) {
+                return Some(PropertyType::Choice {
+                    type_name: name.to_string(),
+                    known: choices.values.iter().map(|v| v.name.clone()).collect(),
+                });
+            }
             is_loaded.then(|| PropertyType::Other(name.to_string()))
         }
     }
@@ -107,7 +143,8 @@ fn accepts(types: &Repository, expected: &PropertyType, found: &FoundValue) -> b
         PropertyType::Integer => matches!(found, F::Integer),
         // the GIR files do not tell a character from a number
         PropertyType::IntegerOrCharacter => {
-            matches!(found, F::Integer | F::String { is_character: true })
+            matches!(found, F::Integer)
+                || matches!(found, F::String(text) if text.chars().count() == 1)
         }
         PropertyType::Number => matches!(found, F::Integer | F::Float),
         PropertyType::Text => !matches!(found, F::Object(_) | F::Menu),
@@ -116,9 +153,11 @@ fn accepts(types: &Repository, expected: &PropertyType, found: &FoundValue) -> b
             F::Menu => !types.is_complete("Gio.Menu") || types.is_a("Gio.Menu", expected),
             // the id of an object, or text that GTK makes one from, like the
             // path of an image
-            F::Symbol(_) | F::String { .. } | F::Translatable => true,
+            F::Symbol(_) | F::String(_) | F::Translatable => true,
             F::Integer | F::Float | F::Boolean | F::Vector => false,
         },
+        // whether it is one of them is checked on its own
+        PropertyType::Choice { .. } => matches!(found, F::Symbol(_) | F::String(_)),
         PropertyType::Other(_) => !matches!(found, F::Object(_) | F::Menu),
     }
 }

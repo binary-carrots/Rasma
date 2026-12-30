@@ -256,6 +256,14 @@ pub enum ErrorKind {
         signal: String,
         suggestion: Option<String>,
     },
+    /// A name that is not a value of an enum or a set of flags.
+    UnknownChoice {
+        type_name: String,
+        name: String,
+        is_flags: bool,
+        known: Vec<String>,
+        suggestion: Option<String>,
+    },
     WrongPropertyValue {
         property: String,
         /// Where its name is. An object can be there because the value is
@@ -336,6 +344,7 @@ impl ErrorKind {
             ErrorKind::UnknownType { .. } => "unknown-type",
             ErrorKind::UnknownProperty { .. } => "unknown-property",
             ErrorKind::UnknownSignal { .. } => "unknown-signal",
+            ErrorKind::UnknownChoice { .. } => "unknown-choice",
             ErrorKind::WrongPropertyValue { .. } => "wrong-property-value",
         }
     }
@@ -352,17 +361,19 @@ pub enum PropertyType {
     Text,
     /// An object of this class, or with this interface.
     Object(String),
-    /// Something else, like a choice from `Gtk.Align`.
+    /// One of the values of an enum, like `Gtk.Align`, or several flags.
+    Choice {
+        type_name: String,
+        known: Vec<String>,
+    },
+    /// Something else, like a `Pango.AttrList`.
     Other(String),
 }
 
 /// The value that a property was given.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FoundValue {
-    String {
-        /// Whether it is one character long.
-        is_character: bool,
-    },
+    String(String),
     Integer,
     Float,
     Boolean,

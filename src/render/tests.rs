@@ -332,6 +332,10 @@ fn every_message() {
         "(Gtk.Box :spacing 12.5.3)",
         "(Gtk.Label :visible 1)",
         "(Gtk.Label :halign (menu))",
+        "(Gtk.Label :halign strat)",
+        "(Gtk.Label :halign 1)",
+        "(Gtk.Entry :input-hints spellcheck|lowercas)",
+        "(Gtk.Entry :border (Gtk.Box))",
         "(Gtk.Label :label (Gtk.Box))",
         "(Gtk.Box\n  :spacing\n  (Gtk.Label :label \"a\"))",
         "(Gtk.Scale :adjustment 1)",
@@ -383,4 +387,12 @@ fn every_warning() {
         more: Some("Use --max-errors."),
     };
     insta::assert_snapshot!(render_warnings(&warnings, source, &options));
+}
+
+#[test]
+fn a_long_list_of_values_is_cut_off() {
+    let known = |count| (0..count).map(|n| n.to_string()).collect::<Vec<_>>();
+    assert!(choices(&known(12)).ends_with("`10` or `11`"));
+    assert!(choices(&known(13)).ends_with("`11` and 1 other"));
+    assert!(choices(&known(14)).ends_with("`11` and 2 others"));
 }

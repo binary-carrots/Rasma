@@ -21,6 +21,8 @@
       <property name="xalign" writable="1"><type name="gfloat"/></property>
     </class>
     <class name="Entry" parent="Widget">
+      <property name="border" writable="1"><type name="Border"/></property>
+      <property name="input-hints" writable="1"><type name="InputHints"/></property>
       <property name="invisible-char" writable="1"><type name="guint"/></property>
     </class>
     <class name="Button" parent="Widget">
@@ -52,6 +54,15 @@
     </class>
     <class name="Expression"/>
     <class name="Unloaded" parent="Nowhere.Thing"/>
-    <enumeration name="Align"><member name="start" value="0"/></enumeration>
+    <enumeration name="Align">
+      <member name="start" value="1" c:identifier="GTK_ALIGN_START" glib:nick="start"/>
+      <member name="baseline_fill" value="4" c:identifier="GTK_ALIGN_BASELINE_FILL" glib:nick="baseline-fill"/>
+    </enumeration>
+    <bitfield name="InputHints">
+      <member name="none" value="0" c:identifier="GTK_INPUT_HINT_NONE" glib:nick="none"/>
+      <member name="spellcheck" value="1" c:identifier="GTK_INPUT_HINT_SPELLCHECK" glib:nick="spellcheck"/>
+      <member name="lowercase" value="8" c:identifier="GTK_INPUT_HINT_LOWERCASE" glib:nick="lowercase"/>
+    </bitfield>
+    <record name="Border"/>
   </namespace>
 </repository>

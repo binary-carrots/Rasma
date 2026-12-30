@@ -798,6 +798,25 @@ fn describe(error: &Error) -> Message {
             .text(format!("`{type_name}` has no signal called `{signal}`:"))
             .excerpt(span)
             .did_you_mean(suggestion.clone()),
+        ErrorKind::UnknownChoice {
+            type_name,
+            name,
+            is_flags,
+            known,
+            suggestion,
+        } => {
+            let message = Message::new("UNKNOWN VALUE")
+                .text(format!("`{type_name}` has no value called `{name}`:"))
+                .excerpt(span)
+                .text(format!("It can be {}.", choices(known)))
+                .did_you_mean(suggestion.clone());
+            // each side of a `|` is checked on its own
+            if *is_flags {
+                message.text("Several of them are written with a `|` and no spaces, like `a|b`.")
+            } else {
+                message
+            }
+        }
         ErrorKind::WrongPropertyValue {
             property,
             key,
@@ -983,6 +1002,18 @@ fn type_phrase(name: &str) -> String {
     format!("{} `{name}`", article(&name.to_lowercase()))
 }
 
+/// The names of the values of an enum, unless there are too many to read.
+fn choices(known: &[String]) -> String {
+    const MOST: usize = 12;
+    let names = known.iter().take(MOST).map(|name| format!("`{name}`"));
+    let mut names: Vec<String> = names.collect();
+    if known.len() > MOST {
+        names.push(plural(known.len() - MOST, "other"));
+        return join_and(&names);
+    }
+    join(&names, "or")
+}
+
 fn property_phrase(expected: &PropertyType) -> String {
     match expected {
         PropertyType::Boolean => "`true` or `false`".to_string(),
@@ -990,13 +1021,16 @@ fn property_phrase(expected: &PropertyType) -> String {
         PropertyType::Number => "a number".to_string(),
         PropertyType::Text => "text".to_string(),
         PropertyType::Object(name) => type_phrase(name),
+        PropertyType::Choice { type_name, known } => {
+            format!("a value of `{type_name}`, which can be {}", choices(known))
+        }
         PropertyType::Other(name) => format!("a value of the type `{name}`"),
     }
 }
 
 fn value_phrase(found: &FoundValue) -> String {
     match found {
-        FoundValue::String { .. } => phrase(Found::String).to_string(),
+        FoundValue::String(_) => phrase(Found::String).to_string(),
         FoundValue::Integer => phrase(Found::Integer).to_string(),
         FoundValue::Float => phrase(Found::Float).to_string(),
         FoundValue::Boolean => phrase(Found::Boolean).to_string(),
