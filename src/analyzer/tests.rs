@@ -893,6 +893,9 @@ fn forms_in_the_wrong_place() {
         ("(Gtk.SizeGroup :a (widgets a))", Form::Widgets),
         ("(app/SizeGroup (widgets a))", Form::Widgets),
         ("(Gtk.SizeGroup (strings \"a\"))", Form::Strings),
+        ("(offsets :a 1)", Form::Offsets),
+        ("(Gtk.Box (offsets :a 1))", Form::Offsets),
+        ("(Gtk.Box :a (offsets :a 1))", Form::Offsets),
         ("(styles \"a\")", Form::Styles),
         ("(Gtk.Box (tag x (styles \"a\")))", Form::Styles),
         ("(set a :b 1)", Form::Set),
@@ -968,6 +971,7 @@ fn malformed_forms() {
         ("(Gtk.StringList (strings))", Form::Strings),
         ("(Gtk.StringList (strings (_ 1)))", Form::Translate),
         ("(Gtk.SizeGroup (widgets))", Form::Widgets),
+        ("(Gtk.LevelBar (offsets))", Form::Offsets),
         ("(Gtk.Label (styles))", Form::Styles),
     ] {
         let expected = ErrorKind::MalformedForm(form);
@@ -1179,6 +1183,10 @@ fn the_same_attribute_or_option_twice() {
     for (source, expected_owner) in [
         ("(Gtk.Box (tag x :a 1 :a 2))", AttributeOwner::Tag),
         ("(Gtk.Box (layout :a 1 :a 2))", AttributeOwner::Layout),
+        (
+            "(Gtk.LevelBar (offsets :a 1 :a 2))",
+            AttributeOwner::Offsets,
+        ),
         ("(menu :id m (item :a 1 :a 2))", AttributeOwner::MenuItem),
         ("(menu :id m (section :a 1 :a 2))", AttributeOwner::Section),
         ("(menu :id m (submenu :a 1 :a 2))", AttributeOwner::Submenu),
@@ -1418,6 +1426,31 @@ fn a_translation_in_a_vector() {
         ["translation-in-vector"; 2]
     );
     object("(Gtk.StringList :strings [\"Violin\" \"Harp\"])");
+}
+
+#[test]
+fn offsets_become_an_offsets_tag() {
+    let bar = object("(Gtk.LevelBar (offsets :low 0 :almost-full 0.9))");
+    insta::assert_snapshot!(bar.body.tags[0].to_edn().to_string());
+    model("(template T :extends Gtk.LevelBar (offsets :low 0.3))");
+}
+
+#[test]
+fn offsets_errors() {
+    for (offsets, code, start, end) in [
+        ("1", "unexpected-form", 24, 25),
+        ("\"low\" 0.3", "unexpected-form", 24, 29),
+        (":low", "missing-value", 24, 28),
+        (":low nil", "nil-value", 29, 32),
+        (":low \"1\"", "wrong-value-type", 29, 32),
+        (":low -1", "wrong-value-type", 29, 31),
+        (":low -0.5", "wrong-value-type", 29, 33),
+    ] {
+        let source = format!("(Gtk.LevelBar (offsets {offsets}))");
+        let error = errors(&source).remove(0);
+        assert_eq!(error.kind.code(), code, "{source}");
+        assert_eq!(location(error.span), [1, start, 1, end], "{source}");
+    }
 }
 
 #[test]

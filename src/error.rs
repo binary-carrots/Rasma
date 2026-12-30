@@ -353,6 +353,8 @@ pub enum Expected {
     String,
     Boolean,
     Integer,
+    /// A number that is not negative.
+    Amount,
     Scalar,
     /// Anything that becomes plain text: a scalar or a `(_ "text")` form.
     Text,
@@ -370,6 +372,7 @@ pub enum AttributeOwner {
     Set,
     Unset,
     Layout,
+    Offsets,
     Accessibility,
 }
 
@@ -383,6 +386,7 @@ impl AttributeOwner {
             AttributeOwner::Set => "`set` form",
             AttributeOwner::Unset => "`unset` form",
             AttributeOwner::Layout => "`layout` form",
+            AttributeOwner::Offsets => "`offsets` form",
             AttributeOwner::Accessibility => "`accessibility` form",
         }
     }

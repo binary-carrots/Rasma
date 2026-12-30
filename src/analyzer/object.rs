@@ -285,6 +285,9 @@ impl Analyzer<'_> {
             Head::Special(Form::Strings) if owner.is("Gtk", "StringList") => {
                 self.strings(body, node, args)
             }
+            Head::Special(Form::Offsets) if owner.is("Gtk", "LevelBar") => {
+                self.offsets(body, node, args)
+            }
             Head::Special(Form::Styles) => self.styles(body, node, args),
             Head::Special(
                 form @ (Form::Using
@@ -303,7 +306,8 @@ impl Analyzer<'_> {
                 | Form::And
                 | Form::Or
                 | Form::Widgets
-                | Form::Strings),
+                | Form::Strings
+                | Form::Offsets),
             ) => {
                 self.report(ErrorKind::MisplacedForm(form), node.span);
             }

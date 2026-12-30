@@ -18,6 +18,11 @@ impl Expected {
             Expected::String => matches!(node.kind, NodeKind::String(_)),
             Expected::Boolean => matches!(node.kind, NodeKind::Boolean(_)),
             Expected::Integer => matches!(node.kind, NodeKind::Integer(_)),
+            Expected::Amount => match node.kind {
+                NodeKind::Integer(value) => value >= 0,
+                NodeKind::Float(value) => value >= 0.0,
+                _ => false,
+            },
             Expected::Scalar => is_scalar(),
             Expected::Target => is_scalar() && !matches!(node.kind, NodeKind::Symbol(_)),
             Expected::Text => is_scalar() || node.head_symbol() == Some(Form::Translate.name()),

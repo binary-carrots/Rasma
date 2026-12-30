@@ -59,6 +59,7 @@ impl Analyzer<'_> {
                 | Form::Or
                 | Form::Widgets
                 | Form::Strings
+                | Form::Offsets
                 | Form::Styles),
             ) => self.report(ErrorKind::MisplacedForm(form), node.span),
             Head::Name(name_node, name) => {

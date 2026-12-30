@@ -706,6 +706,23 @@ The class also has a `:strings` property, which takes a vector: `:strings ["Viol
 
 The analyzer checks that each id exists, and suggests the closest one when it does not. It does not check that the id belongs to a widget.
 
+### offsets
+
+```clojure
+(Gtk.LevelBar
+  (offsets :low 0.3 :almost-full 0.9))
+```
+
+`offsets` names the levels of a `Gtk.LevelBar`, so that CSS can style each one. It takes names with numbers, and expands to `(tag offsets (tag offset :name low :value 0.3) (tag offset :name almost-full :value 0.9))`.
+
+Each number is the top of its level. The filled part of the bar gets the name of the lowest offset that is not below the value, as a CSS class.
+
+GTK starts with `low` at 0.25, `high` at 0.75 and `full` at 1, and using one of these names moves it. They stay where they are when `:max-value` changes. On a bar that goes to 10, set all three, or a value of 1 counts as `full`.
+
+A negative number is an error, and so is the same name twice. The analyzer does not compare the numbers with `:min-value` and `:max-value`. GTK ignores an offset outside of them, with a warning.
+
+`offsets` can only be used directly inside a `Gtk.LevelBar`.
+
 ### response
 
 ```clojure

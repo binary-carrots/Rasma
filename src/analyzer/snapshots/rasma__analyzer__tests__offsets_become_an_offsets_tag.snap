@@ -1,0 +1,18 @@
+---
+source: src/analyzer/tests.rs
+expression: "bar.body.tags[0].to_edn().to_string()"
+---
+{:kind :tag
+ :name "offsets"
+ :attributes []
+ :content [{:kind :tag
+            :name "offset"
+            :attributes [{:name "name", :value {:kind :symbol, :value low}}
+                         {:name "value", :value {:kind :integer, :value 0}}]
+            :content []}
+           {:kind :tag
+            :name "offset"
+            :attributes [{:name "name"
+                          :value {:kind :symbol, :value almost-full}}
+                         {:name "value", :value {:kind :float, :value 0.9}}]
+            :content []}]}

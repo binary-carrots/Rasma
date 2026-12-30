@@ -113,6 +113,7 @@ pub enum Form {
     Or,
     Widgets,
     Strings,
+    Offsets,
     Styles,
 }
 
@@ -141,6 +142,7 @@ impl Form {
             "or" => Some(Form::Or),
             "widgets" => Some(Form::Widgets),
             "strings" => Some(Form::Strings),
+            "offsets" => Some(Form::Offsets),
             "styles" => Some(Form::Styles),
             _ => None,
         }
@@ -170,6 +172,7 @@ impl Form {
             Form::Or => "or",
             Form::Widgets => "widgets",
             Form::Strings => "strings",
+            Form::Offsets => "offsets",
             Form::Styles => "styles",
         }
     }
@@ -199,6 +202,7 @@ impl Form {
             Form::Or => "(or :max-width 400sp :max-height 300sp)",
             Form::Widgets => "(widgets button1 button2)",
             Form::Strings => "(strings \"Violin\" \"Guitar\" (_ \"Harp\"))",
+            Form::Offsets => "(offsets :low 0.3 :almost-full 0.9)",
             Form::Styles => "(styles \"suggested-action\" \"pill\")",
         }
     }

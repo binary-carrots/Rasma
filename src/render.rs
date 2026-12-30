@@ -291,11 +291,16 @@ fn describe(error: &Error) -> Message {
             expected,
             found,
         } => {
+            let found = match (expected, found) {
+                // the only numbers it does not accept
+                (Expected::Amount, Found::Integer | Found::Float) => "a negative number",
+                _ => phrase(*found),
+            };
             let message = Message::new("WRONG KIND OF VALUE")
                 .text(format!(
                     "`:{keyword}` needs {}, but I found {}:",
                     expected_phrase(*expected),
-                    phrase(*found)
+                    found
                 ))
                 .excerpt(span);
             if *expected == Expected::Target {
@@ -716,6 +721,7 @@ fn allowed_place(form: Form) -> &'static str {
         | Form::Styles => "directly inside an object or a template.",
         Form::Widgets => "directly inside a `Gtk.SizeGroup`.",
         Form::Strings => "directly inside a `Gtk.StringList`.",
+        Form::Offsets => "directly inside a `Gtk.LevelBar`.",
         Form::Response => "directly inside an `Adw.AlertDialog` or an `Adw.MessageDialog`.",
         Form::Set | Form::Unset | Form::Condition => "directly inside an `Adw.Breakpoint`.",
         Form::And | Form::Or => {
@@ -762,6 +768,7 @@ fn expected_phrase(expected: Expected) -> &'static str {
         Expected::String => "a string",
         Expected::Boolean => "`true` or `false`",
         Expected::Integer => "an integer",
+        Expected::Amount => "a number that is 0 or higher",
         Expected::Target => "a string, a number, `true` or `false`",
         Expected::Scalar => "a string, a number, `true`, `false` or a symbol",
         Expected::Text => "a string, a number, `true`, `false`, a symbol or `(_ \"text\")`",
