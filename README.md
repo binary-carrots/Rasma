@@ -94,12 +94,16 @@ cd Rasma
 Run the project:
 
 ```bash
-cargo run -- examples/hello.rsm
+cargo run -- examples/hello.rsm             # writes examples/hello.ui
 ```
+
+The result is written next to the source. An existing `.ui` file is only replaced if Rasma generated it, unless you name it with `-o`.
 
 Options:
 
 ```bash
+cargo run -- hello.rsm -o main.ui           # write to another file
+cargo run -- --print examples/hello.rsm     # print the result, write nothing
 cargo run -- --ast examples/hello.rsm       # print the syntax tree
 cargo run -- --model examples/hello.rsm     # print the analyzer's model
 cargo run -- --max-errors 10 file.rsm       # show more than 3 errors
@@ -119,14 +123,15 @@ cargo test
 
 <mark>Early development</mark>
 
-Rasma is actively being developed. The front half of the compiler works:
+Rasma is actively being developed. What works:
 
 - **Reader:** strings with escapes, lists, vectors, maps, keywords, numbers with range checks, comments, and source spans on everything.
 - **Analyzer:** objects, properties, children, relations, templates, signals, bindings, expressions, translatable strings, the translation domain, custom tags, the shorthand forms (`margins`, `layout`, `accessibility`, `styles`, `strings`, `widgets`, `offsets`, `mark`, `response`, `condition`, `set`, `unset`), menus, ids and references. It collects every error it finds.
 - **Diagnostics:** errors are data, and a renderer turns them into readable messages with the source line and a caret.
-- **Command line:** reads a file and reports errors, or prints the tree or the model.
+- **Emitter:** writes objects, templates, properties, children, relations, signals and translatable strings as GtkBuilder XML. Tags and the forms that become tags, menus, bindings, expressions, action targets and the templates of list items are not written yet, and a file that uses them is refused.
+- **Command line:** compiles a file or reports its errors, or prints the tree or the model.
 
-Validation against GIR metadata and the GtkBuilder XML emitter have not been implemented yet.
+Validation against GIR metadata has not been implemented yet.
 
 ## Roadmap
 

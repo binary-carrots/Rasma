@@ -1,0 +1,28 @@
+---
+source: src/emitter/tests.rs
+expression: xml(source)
+---
+<object class="GtkLabel" id="first"/>
+<template class="T" parent="AdwBin"/>
+<object class="GtkBox" id="last">
+  <child>
+    <object class="GtkLabel">
+      <property name="name">1</property>
+    </object>
+  </child>
+  <child type="start">
+    <object class="GtkLabel">
+      <property name="name">2</property>
+    </object>
+  </child>
+  <child type="start">
+    <object class="GtkLabel">
+      <property name="name">3</property>
+    </object>
+  </child>
+  <child>
+    <object class="GtkLabel">
+      <property name="name">4</property>
+    </object>
+  </child>
+</object>

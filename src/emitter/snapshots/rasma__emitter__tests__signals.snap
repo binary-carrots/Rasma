@@ -1,0 +1,9 @@
+---
+source: src/emitter/tests.rs
+expression: xml(source)
+---
+<object class="GtkButton" id="b">
+  <signal name="clicked" handler="f"/>
+  <signal name="clicked" handler="g" object="b" after="yes" swapped="no"/>
+  <signal name="notify::label" handler="h"/>
+</object>

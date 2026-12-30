@@ -2,15 +2,18 @@
 
 use std::ffi::OsString;
 use std::num::NonZeroUsize;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use clap::Parser;
 
 use crate::ast;
 use crate::compiler::{self, Compilation};
+use crate::emitter::{self, NotYet};
+use crate::model::Model;
+use crate::output;
 use crate::render::{self, RenderOptions};
 
-/// Check a Rasma file and report its errors.
+/// Compile a Rasma file to GtkBuilder XML.
 #[derive(Parser)]
 #[command(name = "rasma", version)]
 struct Args {
@@ -18,12 +21,20 @@ struct Args {
     #[arg(value_name = "FILE.rsm")]
     file: PathBuf,
 
-    /// Print the syntax tree
-    #[arg(long)]
+    /// Write the result here, instead of to FILE.ui
+    #[arg(short, long, value_name = "FILE")]
+    output: Option<PathBuf>,
+
+    /// Print the result instead of writing it
+    #[arg(long, conflicts_with = "output")]
+    print: bool,
+
+    /// Print the syntax tree, and write nothing
+    #[arg(long, conflicts_with = "output")]
     ast: bool,
 
-    /// Print the model the analyzer builds
-    #[arg(long)]
+    /// Print the model the analyzer builds, and write nothing
+    #[arg(long, conflicts_with = "output")]
     model: bool,
 
     /// Show at most N errors
@@ -32,7 +43,8 @@ struct Args {
 }
 
 /// What a run of the program produced. The exit code is 0 for a file without
-/// errors, 1 for a file with errors, and 2 if there was nothing to check.
+/// errors, 1 for a file with errors, and 2 if a file could not be read or
+/// written.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Outcome {
     pub exit: u8,
@@ -70,41 +82,53 @@ fn run_file(args: &Args) -> Outcome {
     let source = match std::fs::read_to_string(&args.file) {
         Ok(source) => source,
         Err(error) => {
-            return Outcome {
-                exit: 2,
-                out: String::new(),
-                err: format!("Could not read {}: {error}", args.file.display()),
-            };
+            return failure(format!("Could not read {}: {error}", args.file.display()));
         }
     };
 
     let result = compiler::compile(&source);
-    let out = output(&result, args);
-    match &result.model {
-        Ok(_) => Outcome {
-            exit: 0,
-            out,
-            err: String::new(),
-        },
-        Err(errors) => Outcome {
-            exit: 1,
-            out,
-            err: render::render_errors(
-                errors,
-                &source,
-                &RenderOptions {
-                    file: Some(&args.file.display().to_string()),
-                    max: Some(args.max_errors.get()),
-                    more: Some("Fix the ones above first, or use --max-errors to see more."),
-                },
-            ),
-        },
+    let mut parts = trees(&result, args);
+    let model = match &result.model {
+        Ok(model) => model,
+        Err(errors) => {
+            return Outcome {
+                exit: 1,
+                out: parts.join("\n\n"),
+                err: render::render_errors(
+                    errors,
+                    &source,
+                    &RenderOptions {
+                        file: Some(&args.file.display().to_string()),
+                        max: Some(args.max_errors.get()),
+                        more: Some("Fix the ones above first, or use --max-errors to see more."),
+                    },
+                ),
+            };
+        }
+    };
+    if args.print || parts.is_empty() {
+        match xml(model, args) {
+            Ok(text) => parts.push(text),
+            Err(message) => return failure(message),
+        }
+    }
+    Outcome {
+        exit: 0,
+        out: parts.join("\n\n"),
+        err: String::new(),
     }
 }
 
-/// The trees that were asked for, or a one-line summary when the source is
-/// fine and nothing was asked for.
-fn output(result: &Compilation, args: &Args) -> String {
+fn failure(message: String) -> Outcome {
+    Outcome {
+        exit: 2,
+        out: String::new(),
+        err: message,
+    }
+}
+
+/// The trees that were asked for.
+fn trees(result: &Compilation, args: &Args) -> Vec<String> {
     let mut parts = Vec::new();
     if let (true, Some(forms)) = (args.ast, &result.forms) {
         let trees: Vec<String> = forms.iter().map(ast::format_tree).collect();
@@ -113,19 +137,18 @@ fn output(result: &Compilation, args: &Args) -> String {
     if let (true, Ok(model)) = (args.model, &result.model) {
         parts.push(model.to_edn_text());
     }
-    if parts.is_empty() && result.model.is_ok() {
-        parts.push(summary(
-            &args.file,
-            result.forms.as_ref().map_or(0, Vec::len),
-        ));
-    }
-    parts.join("\n\n")
+    parts
 }
 
-fn summary(file: &Path, count: usize) -> String {
-    format!(
-        "OK: {} ({})",
-        file.display(),
-        render::plural(count, "top-level form")
-    )
+/// The XML if it should be printed. Otherwise writes it to a file, and says
+/// which one.
+fn xml(model: &Model, args: &Args) -> Result<String, String> {
+    let name = args.file.file_name().unwrap_or_default();
+    let xml = emitter::emit(model, &name.to_string_lossy())
+        .map_err(|NotYet(what)| format!("Rasma cannot write {what} yet, so I wrote nothing."))?;
+    if args.print {
+        return Ok(xml.trim_end().to_string());
+    }
+    let path = output::write(&xml, &args.file, args.output.as_deref())?;
+    Ok(format!("Wrote {}", path.display()))
 }

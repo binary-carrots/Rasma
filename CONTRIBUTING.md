@@ -17,7 +17,8 @@ The stages stay apart:
 | What the language accepts or rejects | `analyzer/` |
 | What can go wrong | `error.rs` |
 | How an error is worded | `render.rs`, and nowhere else |
-| The shape of the result | `model.rs`, printed by `model/print.rs` |
+| The shape of the model | `model.rs`, printed by `model/print.rs` |
+| The XML that comes out | `emitter/`, written by `xml.rs` |
 
 The analyzer reports every error it finds, and reports each mistake once.
 

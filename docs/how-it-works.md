@@ -10,7 +10,7 @@ The outputs come from running the real program, and the code excerpts are copied
 
 ## 1. The 60-second version
 
-Rasma takes a text file, checks it, and produces either a **model** (a tidy description of the interface) or a **list of errors**. Later it will turn the model into GtkBuilder XML.
+Rasma takes a text file, checks it, and produces either **GtkBuilder XML** or a **list of errors**. In between it builds a **model**, a tidy description of the interface.
 
 ```
  text file
@@ -22,11 +22,15 @@ Rasma takes a text file, checks it, and produces either a **model** (a tidy desc
     |   analyzer        (the analyzer/ folder)
     v
  model: objects, properties, children, menus, ...
-        or: errors (plain data, not sentences)
-              |
-              |   render   (render.rs)
-              v
-         sentences for people, with the source line and a caret
+    |   or: errors (plain data, not sentences)
+    |         |
+    |         |   render   (render.rs)
+    |         v
+    |    sentences for people, with the source line and a caret
+    |
+    |   emitter         (the emitter/ folder)
+    v
+ GtkBuilder XML
 ```
 
 Five ideas explain most of the design:
@@ -204,6 +208,12 @@ That separation is the heart of the design. You can improve the wording without 
 | `analyzer/response.rs` | `(response ...)`: the buttons of a dialog. |
 | `analyzer/target.rs` | Action targets, on widgets and in menus. |
 | `analyzer/tag.rs`, `analyzer/menu.rs` | `(tag ...)` and `(menu ...)`. |
+| `emitter/mod.rs` | The entry point of the emitter, and the `<interface>`. |
+| `emitter/object.rs` | Objects, templates, children and signals as XML. |
+| `emitter/value.rs` | The values of properties as XML. |
+| `emitter/names.rs` | `Gtk.Box` to `GtkBox`. |
+| `xml.rs` | XML elements, escaping and indentation. |
+| `output.rs` | Where the result goes, without destroying what people wrote. |
 | `render.rs` | Errors to readable sentences, with the source line and caret. |
 | `suggest.rs` | "Did you mean ...?": finds the closest name to a typo. |
 | `compiler.rs` | Runs the stages in order. |
@@ -651,7 +661,7 @@ When you are stuck, ask "what is the smallest input that shows this?" and put it
 - **Node:** one item in that tree.
 - **Span:** where something starts and ends in the source.
 - **Model:** what the analyzer builds: objects, properties, menus.
-- **Stage:** one step of the pipeline: read, then analyze, and later emit.
+- **Stage:** one step of the pipeline: read, then analyze, then emit.
 - **Shorthand:** a form that stands for ordinary properties or tags.
 - **Variant:** one of the possibilities of an enum.
 - **Snapshot test:** a test that compares a whole output with a saved copy.

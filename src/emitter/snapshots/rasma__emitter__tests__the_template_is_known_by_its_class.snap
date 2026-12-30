@@ -1,0 +1,13 @@
+---
+source: src/emitter/tests.rs
+expression: xml(source)
+---
+<template class="MyWindow" parent="GtkWindow">
+  <signal name="close-request" handler="f" object="MyWindow"/>
+  <child>
+    <object class="GtkSearchBar">
+      <property name="key-capture-widget">MyWindow</property>
+      <property name="name">template</property>
+    </object>
+  </child>
+</template>
