@@ -35,7 +35,7 @@ impl Owner<'_> {
         let (Owner::Object(owner) | Owner::Template(Some(owner))) = self else {
             return false;
         };
-        owner.library.as_deref() == Some(library) && owner.name == name
+        owner.is(library, name)
     }
 
     /// Whether `property` can hold an expression. In GTK and libadwaita every

@@ -47,6 +47,13 @@ pub struct TypeName {
     pub span: Span,
 }
 
+impl TypeName {
+    /// Whether this is the type `library.name`.
+    pub fn is(&self, library: &str, name: &str) -> bool {
+        self.library.as_deref() == Some(library) && self.name == name
+    }
+}
+
 /// An id that is being defined.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Id {
