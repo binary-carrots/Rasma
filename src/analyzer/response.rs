@@ -9,7 +9,7 @@ use crate::model::{Body, Scalar, ScalarKind, Tag, TagContent};
 use crate::suggest;
 use crate::syntax::Form;
 
-use super::{Analyzer, attribute};
+use super::{Analyzer, attribute, shared_tag};
 
 const APPEARANCES: [&str; 3] = ["default", "suggested", "destructive"];
 
@@ -69,17 +69,7 @@ impl Analyzer<'_> {
             );
         }
 
-        let position = body.tags.iter().position(|tag| tag.name == RESPONSES);
-        let position = position.unwrap_or_else(|| {
-            body.tags.push(Tag {
-                name: RESPONSES.to_string(),
-                attributes: vec![],
-                content: vec![],
-                span: node.span,
-            });
-            body.tags.len() - 1
-        });
-        let responses = &mut body.tags[position].content;
+        let responses = shared_tag(body, RESPONSES, node.span);
         if let Some(TagContent::Tag(first)) = responses.iter().find(|r| is_response(r, id)) {
             let id = id.to_string();
             let first = first.span;

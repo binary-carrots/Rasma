@@ -26,7 +26,7 @@ mod value;
 
 use crate::ast::{Node, NodeKind, Span};
 use crate::error::{AttributeOwner, Error, ErrorKind, Expected, Found, Place};
-use crate::model::{Attribute, Model, Scalar, Tag, TagContent, Text, TypeName};
+use crate::model::{Attribute, Body, Model, Scalar, Tag, TagContent, Text, TypeName};
 use crate::suggest;
 use crate::syntax::{Form, TEMPLATE_ID};
 use items::Items;
@@ -125,6 +125,22 @@ fn named_tag(element: &str, named: Attribute<Text>) -> Tag {
         content: vec![TagContent::Text(named.value)],
         span: named.span,
     }
+}
+
+/// The content of the tag `name`, which several forms of one object add to. The
+/// first of them, at `span`, creates it.
+fn shared_tag<'b>(body: &'b mut Body, name: &str, span: Span) -> &'b mut Vec<TagContent> {
+    let position = body.tags.iter().position(|tag| tag.name == name);
+    let position = position.unwrap_or_else(|| {
+        body.tags.push(Tag {
+            name: name.to_string(),
+            attributes: vec![],
+            content: vec![],
+            span,
+        });
+        body.tags.len() - 1
+    });
+    &mut body.tags[position].content
 }
 
 // --- Reporting and ids -----------------------------------------------------
