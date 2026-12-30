@@ -11,7 +11,8 @@ use super::{Analyzer, Head, head};
 
 impl Analyzer<'_> {
     /// A `lookup`, `try` or `closure` form. Returns `None` without reporting
-    /// anything if `node` is none of them; `Some(None)` if it is broken.
+    /// anything if `node` is none of them; `Some(None)` if it is broken, or
+    /// a misspelt form.
     pub(super) fn expression(&mut self, node: &Node) -> Option<Option<Expression>> {
         let NodeKind::List(items) = &node.kind else {
             return None;
@@ -20,6 +21,7 @@ impl Analyzer<'_> {
             Head::Special(Form::Lookup) => Some(self.lookup(node, &items[1..])),
             Head::Special(Form::Try) => Some(self.try_form(node, &items[1..])),
             Head::Special(Form::Closure) => Some(self.closure(node, &items[1..])),
+            Head::Name(..) if self.reject_misspelt_form(items) => Some(None),
             _ => None,
         }
     }

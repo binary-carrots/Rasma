@@ -70,6 +70,15 @@ impl Analyzer<'_> {
         name: &str,
         args: &[Node],
     ) -> Object {
+        if let NodeKind::List(items) = &node.kind
+            && self.reject_misspelt_form(items)
+        {
+            return Object {
+                type_name: invalid_name(name, name_node.span),
+                body: Body::default(),
+                span: node.span,
+            };
+        }
         let type_name = self
             .existing_type(name, name_node.span)
             .unwrap_or_else(|| invalid_name(name, name_node.span));

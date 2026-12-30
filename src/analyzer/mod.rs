@@ -31,6 +31,7 @@ use crate::error::{AttributeOwner, Error, ErrorKind, Expected, Found, Place};
 use crate::model::{Attribute, Body, Model, Scalar, ScalarKind, Tag, TagContent, Text, TypeName};
 use crate::suggest;
 use crate::syntax::{Form, TEMPLATE_ID};
+use condition::CONDITION_FORMS;
 use items::Items;
 use names::{split_property, type_name};
 use std::collections::BTreeMap;
@@ -213,6 +214,38 @@ impl<'a> Analyzer<'a> {
             }
         }
         type_name
+    }
+
+    /// Reports a list that starts with a misspelt form, like `(string "a")`.
+    /// `forms` are those that can be meant here. Returns whether it did. What is
+    /// in the list belongs to the form that was meant, so there is nothing else
+    /// to say about it.
+    fn reject_misspelt(&mut self, items: &[Node], forms: &[&'static str]) -> bool {
+        let Head::Name(node, name) = head(items) else {
+            return false;
+        };
+        // a type has a dot or a slash, and the name of a class a capital letter
+        let is_form = name.starts_with(|c: char| c.is_ascii_lowercase() || c == '_')
+            && !name.contains(['.', '/']);
+        let suggestion = suggest::closest(name, forms.iter().copied());
+        let Some(suggestion) = suggestion.filter(|_| is_form) else {
+            return false;
+        };
+        // the libraries it declares are not known
+        self.using_failed |= suggestion == Form::Using.name();
+        let name = name.to_string();
+        self.report(ErrorKind::UnknownForm { name, suggestion }, node.span);
+        true
+    }
+
+    /// Like [`Analyzer::reject_misspelt`], outside of menus and conditions, which
+    /// have forms of their own.
+    fn reject_misspelt_form(&mut self, items: &[Node]) -> bool {
+        let forms = Form::ALL
+            .into_iter()
+            .filter(|form| !CONDITION_FORMS.contains(form));
+        let names: Vec<&str> = forms.map(Form::name).collect();
+        self.reject_misspelt(items, &names)
     }
 
     /// Reports `object.property`, which other languages use for a property of an

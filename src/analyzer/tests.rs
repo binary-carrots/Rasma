@@ -523,10 +523,6 @@ fn a_bad_type_name_does_not_hide_the_problems_inside() {
         ("(callback f)", ["invalid-type-name", "unexpected-form"]),
         ("(type MyWidget)", ["invalid-type-name", "unexpected-form"]),
         (
-            "(Gtk.Box (sett a))",
-            ["invalid-type-name", "unexpected-form"],
-        ),
-        (
             "(section {:a 1})",
             ["invalid-type-name", "map-not-supported"],
         ),
@@ -951,6 +947,51 @@ fn a_form_where_a_value_should_be() {
         };
         assert_eq!((found, keyword.as_str()), (form, "a"), "{source}");
         assert_eq!(key.text(source), ":a");
+    }
+}
+
+/// The contents belong to the form that was meant, so there is one error.
+#[test]
+fn misspelt_forms() {
+    for (source, name, suggestion) in [
+        (
+            "(Gtk.StringList (string \"this\" \"and\" \"that\"))",
+            "string",
+            "strings",
+        ),
+        ("(Gtk.Box (sett a))", "sett", "set"),
+        ("(Gtk.Box (:top (style \"a\")))", "style", "styles"),
+        ("(Gtk.Label :label (bnd a :b))", "bnd", "bind"),
+        ("(Gtk.Label :label (bind (lokup a :b)))", "lokup", "lookup"),
+        (
+            "(Gtk.Label :label (bind (try (lokup a :b) 1)))",
+            "lokup",
+            "lookup",
+        ),
+        ("(Gtk.DropDown :expression (lokup a :b))", "lokup", "lookup"),
+        ("(menu :id m (itm :label \"a\"))", "itm", "item"),
+        (
+            "(menu :id m (section (submeun :label \"a\")))",
+            "submeun",
+            "submenu",
+        ),
+        (
+            "(Adw.Breakpoint (condition (adn :max-width 1 :max-height 2)))",
+            "adn",
+            "and",
+        ),
+        ("(Gtk.Box (tag x (tga y)))", "tga", "tag"),
+        ("(templat T :extends Gtk.Box)", "templat", "template"),
+        ("(usng Gio 2.0)\n(Gio.ListStore)", "usng", "using"),
+    ] {
+        let error = error(source);
+        assert_eq!(error.span.text(source), name);
+        let name = name.to_string();
+        assert_eq!(error.kind, ErrorKind::UnknownForm { name, suggestion });
+    }
+    // these are meant to be types
+    for source in ["(Menu)", "(app.menus)", "(Foo/menu)"] {
+        assert_ne!(codes(source), ["unknown-form"], "{source}");
     }
 }
 

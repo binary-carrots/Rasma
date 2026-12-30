@@ -119,35 +119,36 @@ pub enum Form {
 }
 
 impl Form {
+    pub const ALL: [Form; 25] = [
+        Form::Using,
+        Form::TranslationDomain,
+        Form::Template,
+        Form::On,
+        Form::Tag,
+        Form::Translate,
+        Form::Bind,
+        Form::Lookup,
+        Form::Try,
+        Form::Closure,
+        Form::Menu,
+        Form::Margins,
+        Form::Layout,
+        Form::Accessibility,
+        Form::Set,
+        Form::Unset,
+        Form::Response,
+        Form::Condition,
+        Form::And,
+        Form::Or,
+        Form::Widgets,
+        Form::Strings,
+        Form::Offsets,
+        Form::Mark,
+        Form::Styles,
+    ];
+
     pub fn from_name(name: &str) -> Option<Form> {
-        match name {
-            "using" => Some(Form::Using),
-            "translation-domain" => Some(Form::TranslationDomain),
-            "template" => Some(Form::Template),
-            "on" => Some(Form::On),
-            "tag" => Some(Form::Tag),
-            "_" => Some(Form::Translate),
-            "bind" => Some(Form::Bind),
-            "lookup" => Some(Form::Lookup),
-            "try" => Some(Form::Try),
-            "closure" => Some(Form::Closure),
-            "menu" => Some(Form::Menu),
-            "margins" => Some(Form::Margins),
-            "layout" => Some(Form::Layout),
-            "accessibility" => Some(Form::Accessibility),
-            "set" => Some(Form::Set),
-            "unset" => Some(Form::Unset),
-            "response" => Some(Form::Response),
-            "condition" => Some(Form::Condition),
-            "and" => Some(Form::And),
-            "or" => Some(Form::Or),
-            "widgets" => Some(Form::Widgets),
-            "strings" => Some(Form::Strings),
-            "offsets" => Some(Form::Offsets),
-            "mark" => Some(Form::Mark),
-            "styles" => Some(Form::Styles),
-            _ => None,
-        }
+        Form::ALL.into_iter().find(|form| form.name() == name)
     }
 
     pub fn name(self) -> &'static str {
@@ -243,6 +244,9 @@ impl Form {
         }
     }
 }
+
+/// The forms that only mean something inside a menu.
+pub const MENU_FORMS: [&str; 3] = ["item", "section", "submenu"];
 
 /// The types that are not classes. They are written in lowercase, to tell them
 /// apart from classes, and GTK has other names for them.

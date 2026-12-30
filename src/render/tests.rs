@@ -224,6 +224,9 @@ fn every_message() {
         "(Gtk.Label :label (lookup song :title))",
         "(Gtk.Label :label (try (lookup song :title) \"Untitled\"))",
         "(Gtk.Label :label (closure now :returns string))",
+        // misspelt forms
+        "(Gtk.StringList (string \"this\" \"and\" \"that\"))",
+        "(menu :id m (itm :label \"Open\"))",
         // values and options
         "()",
         "(\"a\")",

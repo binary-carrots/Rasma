@@ -270,6 +270,16 @@ fn describe(error: &Error) -> Message {
                 form.name(),
                 allowed_place(*form)
             )),
+        ErrorKind::UnknownForm { name, suggestion } => {
+            let message = Message::new("UNKNOWN FORM")
+                .text(format!("I do not know a form called `{name}`:"))
+                .excerpt(span)
+                .did_you_mean(Some(suggestion.to_string()));
+            match Form::from_name(suggestion) {
+                Some(form) => message.text(format!("It is written like `{}`.", form.usage())),
+                None => message,
+            }
+        }
         ErrorKind::UnexpectedForm { found, place } => {
             let (place, hint) = describe_place(*place);
             Message::new("UNEXPECTED FORM")

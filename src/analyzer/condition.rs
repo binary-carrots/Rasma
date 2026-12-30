@@ -16,6 +16,9 @@ use super::{Analyzer, Head, head};
 /// The name of the element, and of the property that cannot be used instead.
 pub const CONDITION: &str = "condition";
 
+/// The forms that only mean something inside a condition.
+pub const CONDITION_FORMS: [Form; 2] = [Form::And, Form::Or];
+
 const LENGTHS: [&str; 4] = ["min-width", "max-width", "min-height", "max-height"];
 const RATIOS: [&str; 2] = ["min-aspect-ratio", "max-aspect-ratio"];
 const UNITS: [&str; 3] = ["sp", "px", "pt"];
@@ -187,13 +190,15 @@ impl Analyzer<'_> {
     /// Reads `(and ...)` or `(or ...)`, which hold two or more tests.
     fn group(&mut self, node: &Node, list: &[Node]) -> Option<String> {
         let form = match head(list) {
-            Head::Special(form @ (Form::And | Form::Or)) => form,
+            Head::Special(form) if CONDITION_FORMS.contains(&form) => form,
             Head::Special(form) => {
                 self.report(ErrorKind::MisplacedForm(form), node.span);
                 return None;
             }
             _ => {
-                self.unexpected(node, Place::Condition, node.span);
+                if !self.reject_misspelt(list, &CONDITION_FORMS.map(Form::name)) {
+                    self.unexpected(node, Place::Condition, node.span);
+                }
                 return None;
             }
         };

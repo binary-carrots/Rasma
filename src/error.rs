@@ -47,6 +47,11 @@ pub enum ErrorKind {
     /// A menu at the top level has no id.
     MissingMenuId,
     MisplacedForm(Form),
+    /// A list that starts with a name very close to that of a form.
+    UnknownForm {
+        name: String,
+        suggestion: &'static str,
+    },
     UnexpectedForm {
         found: Found,
         place: Place,
@@ -277,6 +282,7 @@ impl ErrorKind {
             ErrorKind::EmptyMenuItem => "empty-menu-item",
             ErrorKind::MissingMenuId => "missing-menu-id",
             ErrorKind::MisplacedForm(_) => "misplaced-form",
+            ErrorKind::UnknownForm { .. } => "unknown-form",
             ErrorKind::UnexpectedForm { .. } => "unexpected-form",
             ErrorKind::EmptyList => "empty-list",
             ErrorKind::InvalidListHead { .. } => "invalid-list-head",

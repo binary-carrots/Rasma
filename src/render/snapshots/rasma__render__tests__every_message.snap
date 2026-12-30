@@ -852,6 +852,28 @@ I found a `closure` form where it is not allowed:
 The `closure` form can only be used inside a `bind` form, like `(bind (closure ...))`, or as the value of an `:expression` property.
 
 
+-- UNKNOWN FORM ----------------------------------------------------- window.rsm
+
+I do not know a form called `string`:
+
+1| (Gtk.StringList (string "this" "and" "that"))
+                    ^^^^^^
+
+Did you mean `strings`?
+
+It is written like `(strings "Violin" "Guitar" (_ "Harp"))`.
+
+
+-- UNKNOWN FORM ----------------------------------------------------- window.rsm
+
+I do not know a form called `itm`:
+
+1| (menu :id m (itm :label "Open"))
+                ^^^
+
+Did you mean `item`?
+
+
 -- INVALID LIST ----------------------------------------------------- window.rsm
 
 I found an empty list:

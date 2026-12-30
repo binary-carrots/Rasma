@@ -74,6 +74,7 @@ impl Analyzer<'_> {
                     return self.tag(node, &items[1..]).map(TagContent::Tag);
                 }
                 Head::Special(form) => self.report(ErrorKind::MisplacedForm(form), node.span),
+                _ if self.reject_misspelt_form(items) => {}
                 _ => self.unexpected(node, Place::Tag, node.span),
             },
             _ => self.unexpected(node, Place::Tag, node.span),

@@ -12,6 +12,7 @@
 use crate::ast::{Node, NodeKind};
 use crate::error::{AttributeOwner, ErrorKind, Expected, Place};
 use crate::model::{Menu, MenuChild, MenuGroup, MenuItem};
+use crate::syntax::MENU_FORMS;
 
 use super::Analyzer;
 use super::items::Items;
@@ -68,6 +69,7 @@ impl Analyzer<'_> {
                     let group = self.menu_group(node, &items[1..], AttributeOwner::Submenu);
                     return Some(MenuChild::Submenu(group));
                 }
+                _ if self.reject_misspelt(items, &MENU_FORMS) => return None,
                 _ => {}
             }
         }
