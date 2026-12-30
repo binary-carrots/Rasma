@@ -2,7 +2,7 @@
 
 Rasma is a declarative language for describing GTK interfaces. It is inspired by EDN and Clojure syntax and compiles to standard GtkBuilder `.ui` XML.
 
-This document describes the language. Everything in it works, except for the checks that need GIR metadata, which are described in section 16, and the ideas in section 17.
+This document describes the language. Everything in it works, except for the ideas in section 17.
 
 ## 1. Basic structure
 
@@ -236,7 +236,7 @@ A file that contains objects, a template or a menu must declare GTK with `(using
 
 Every object names its type. There are two kinds of type name, and the spelling tells them apart.
 
-**Library types** are written `Namespace.Class`, like `Gtk.Label` or `Adw.HeaderBar`. The namespace must have been declared with `using`. The type itself is not checked yet, because that needs the GIR metadata of that library (see section 16).
+**Library types** are written `Namespace.Class`, like `Gtk.Label` or `Adw.HeaderBar`. The namespace must have been declared with `using`. The type is checked against the GIR metadata of that library (see section 16).
 
 **Application types** are written `app/Name`, where `Name` is the type name exactly as the application registers it with GTK:
 
@@ -456,7 +456,7 @@ A lookup is written `(lookup start step ...)`:
   :city)
 ```
 
-GTK knows the type of an object with an id, and of most properties, so most steps need no `:as`. It is needed after a property that can hold any object, such as `selected-item` of a selection or `item` of a list item. The analyzer cannot tell yet when it is missing, so GTK reports that when the interface is loaded.
+GTK knows the type of an object with an id, and of most properties, so most steps need no `:as`. It is needed after a property that can hold any object, such as `selected-item` of a selection or `item` of a list item. Without it, a property that the declared type does not have is an error.
 
 The value is kept in sync in one direction, and it is also set when the interface is loaded. If a step has no value, for example because nothing is selected, the property keeps the value it had. A `try` can give it another one, as described below.
 
@@ -1053,15 +1053,32 @@ Rasma distinguishes between names that belong to GTK and names that belong to th
 
 ### Names owned by GTK
 
-Property names, signal names and signal detail names (as in `notify::default-width`) come from GTK, GObject or libadwaita. The analyzer will check them against the GIR metadata of the imported namespaces. It does not do so yet, so for now GTK reports a wrong name when the interface is loaded.
+Type names, property names, signal names and the property in `notify::default-width` come from GTK, GObject or libadwaita. They are checked against the GIR metadata of the imported namespaces. This includes the properties in `bind`, `lookup`, `set` and `unset`, when the type of the object is known.
 
-Names will be compared exactly as they are spelled in the metadata. Rasma does not normalize `-` and `_`. GObject accepts either separator, but `-` is its canonical form and the one used by GTK and libadwaita, so `:margin-bottom` is correct and `:margin_bottom` is an error, with a message that suggests the correct spelling. If a library registers a name with `_`, that spelling is the correct one.
+The metadata is in files like `Gtk-4.0.gir`, which come with the development packages of the libraries. `(using Gtk 4.0)` names the file. They are looked for in the folders of `GI_GIR_PATH`, and then in `gir-1.0` in the data folders of the system. A missing file is an error. The option `--no-gir` compiles without these checks.
+
+Names are compared exactly as they are spelled in the metadata. Rasma does not normalize `-` and `_`. GObject accepts either separator, but `-` is its canonical form and the one used by GTK and libadwaita, so `:margin-bottom` is correct and `:margin_bottom` is an error, with a message that suggests the correct spelling. If a library registers a name with `_`, that spelling is the correct one.
+
+### Values
+
+The kind of a value has to fit the type of its property:
+
+| Type of the property | Value |
+|---|---|
+| Boolean | `true` or `false` |
+| Whole number | An integer, or for some unsigned properties, such as `:invisible-char`, a string of one character |
+| Floating-point number | An integer or a float |
+| Text | Anything but an object or a menu |
+| Object | An object of that type, an id, or a string that GTK can make one from |
+| Anything else, such as an enum | Anything but an object or a menu |
+
+The names of enum values are not checked yet. The value of a `bind` is not checked, because GTK can convert it.
 
 ### Names owned by the application
 
 Application type names are written with the `app/` prefix and callback names are written in `on` forms. Both are used exactly as the application registers them. Rasma does not convert them, check their style or register them.
 
-Properties of application-defined types cannot be checked, because Rasma has no metadata for them. The properties a template inherits from its parent type can be checked, because the parent is a library type.
+Properties of application-defined types cannot be checked, because Rasma has no metadata for them. A template can set properties of its own and connect to signals of its own, so an unknown name in a template is not an error either. The values of the properties it inherits from a library type are checked.
 
 ## 17. Syntax intentionally postponed
 

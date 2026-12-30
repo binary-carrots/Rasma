@@ -28,6 +28,11 @@ Rasma takes a text file, checks it, and produces either **GtkBuilder XML** or a 
     |         v
     |    sentences for people, with the source line and a caret
     |
+    |   checker         (the checker/ folder)
+    v
+ the same model, compared with what the types of GTK have
+    |   or: errors, as above
+    |
     |   emitter         (the emitter/ folder)
     v
  GtkBuilder XML
@@ -218,7 +223,11 @@ That separation is the heart of the design. You can improve the wording without 
 | `emitter/menu.rs` | Menus as XML. |
 | `emitter/target.rs` | Action targets as the GVariant text GTK reads. |
 | `emitter/names.rs` | The names GTK has for types: `Gtk.Box` to `GtkBox`. |
-| `gir/mod.rs` | What the types of GTK and other libraries have. It uses nothing else from Rasma, and no stage uses it yet. |
+| `checker/mod.rs` | Compares the types, properties and signals in the model with those of the libraries. The only stage that knows about GIR. |
+| `checker/ids.rs` | Finds the type of every object with an id. |
+| `checker/expression.rs` | Follows the types through an expression, one step at a time. |
+| `checker/value.rs` | Whether a property can hold the kind of value it gets. |
+| `gir/mod.rs` | What the types of GTK and other libraries have. It uses nothing else from Rasma. |
 | `gir/load.rs` | Finds the GIR files of the libraries. |
 | `gir/parse.rs` | Reads one GIR file. |
 | `xml.rs` | XML elements, escaping and indentation. |
@@ -233,6 +242,7 @@ A rule of thumb for finding things:
 
 - *"The text is read wrongly"* is `reader.rs`.
 - *"The language should accept or reject X"* is the `analyzer/` folder.
+- *"GTK has or does not have X"* is the `checker/` folder.
 - *"The message says the wrong thing"* is `render.rs`.
 
 ### A suggested reading order
@@ -660,9 +670,10 @@ When you are stuck, ask "what is the smallest input that shows this?" and put it
 | Gap | Status |
 |---|---|
 | A library that is declared but never used is accepted | Waiting for warnings: Rasma only has errors, and an unused library should not stop a file from compiling |
-| The version of any library other than GTK is not checked, so `(using Adw 1.9)` is accepted | Open: check it against the installed GIR files |
 | `:inverted` in a `bind` is accepted for properties that are not booleans | Open: needs the types from the GIR files |
-| Names of properties and signals, and the types of values, are not checked, so a misspelt one is only reported by GTK | Open: needs the GIR files |
+| The names of enum values are not checked, so `:orientation vertcal` is accepted | Open: the GIR reader does not read enums yet |
+| A misspelt property or signal of a template itself is accepted, because it could be one of the application | Open: needs a way to declare them |
+| The properties in `layout` are not checked | Open: they depend on the parent |
 
 ---
 
@@ -673,7 +684,7 @@ When you are stuck, ask "what is the smallest input that shows this?" and put it
 - **Node:** one item in that tree.
 - **Span:** where something starts and ends in the source.
 - **Model:** what the analyzer builds: objects, properties, menus.
-- **Stage:** one step of the pipeline: read, then analyze, then emit.
+- **Stage:** one step of the pipeline: read, analyze, check, then emit.
 - **Shorthand:** a form that stands for ordinary properties or tags.
 - **Variant:** one of the possibilities of an enum.
 - **Snapshot test:** a test that compares a whole output with a saved copy.

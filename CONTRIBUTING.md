@@ -15,6 +15,7 @@ The stages stay apart:
 | What | Where |
 |---|---|
 | What the language accepts or rejects | `analyzer/` |
+| What GTK and other libraries have | `checker/`, which reads it from `gir/` |
 | What can go wrong | `error.rs` |
 | How an error is worded | `render.rs`, and nowhere else |
 | The shape of the model | `model.rs`, printed by `model/print.rs` |

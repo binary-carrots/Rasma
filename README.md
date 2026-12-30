@@ -66,7 +66,7 @@ GtkBuilder XML Emitter
 .ui output
 ```
 
-GTK API metadata, primarily sourced from GObject Introspection (GIR), will eventually allow Rasma to validate interface definitions against the actual GTK ecosystem.
+GTK API metadata, primarily sourced from GObject Introspection (GIR), allows Rasma to validate interface definitions against the actual GTK ecosystem.
 
 ## Implementation
 
@@ -79,6 +79,7 @@ The project is structured around a reusable compiler library and a command-line 
 ### Requirements
 
 - [Rust](https://rustup.rs) 1.88 or later
+- The development packages of GTK and the other libraries an interface uses. They have the `.gir` files that Rasma checks it against.
 
 ### Running
 
@@ -105,6 +106,7 @@ cargo run -- --print examples/hello.rsm     # print the result, write nothing
 cargo run -- --ast examples/hello.rsm       # print the syntax tree
 cargo run -- --model examples/hello.rsm     # print the analyzer's model
 cargo run -- --max-errors 10 file.rsm       # show more than 3 errors
+cargo run -- --no-gir hello.rsm             # skip the checks that need .gir files
 ```
 
 ### Using it with Meson
@@ -147,13 +149,14 @@ Rasma compiles whole interfaces, but the language can still change. What works:
 
 - **Reader:** strings with escapes, lists, vectors, maps, keywords, numbers with range checks, comments, and source spans on everything.
 - **Analyzer:** objects, properties, children, relations, templates, signals, bindings, expressions, translatable strings, the translation domain, custom tags, the shorthand forms (`margins`, `layout`, `accessibility`, `styles`, `strings`, `widgets`, `offsets`, `mark`, `response`, `condition`, `set`, `unset`), menus, ids and references. It collects every error it finds.
+- **Checker:** compares types, properties, signals and the kinds of values with the GIR files of the libraries.
 - **Diagnostics:** errors are data, and a renderer turns them into readable messages with the source line and a caret.
 - **Emitter:** writes objects, templates, properties, children, relations, signals, translatable strings, custom tags, the shorthand forms, menus, action targets, bindings, expressions and the templates of list items as GtkBuilder XML.
 - **Command line:** compiles a file or reports its errors, or prints the tree or the model.
 
 What does not work yet:
 
-- **Validation against GIR metadata.** Rasma does not know which properties and signals a type has, so GTK reports a misspelt one when the interface is loaded.
+- **Checking enum values.** Rasma does not know the values of an enum, so GTK warns about a misspelt one when the interface is loaded.
 - **Finding translatable strings.** `xgettext` does not see the strings in the templates of list items in a `.ui` file.
 
 ## Roadmap
@@ -163,7 +166,8 @@ What does not work yet:
 - [x] Introduce AST nodes and source spans.
 - [x] Report errors as data, with readable messages.
 - [x] Analyze the structure of a file: forms, ids, references, shorthand, menus.
-- [ ] Add GIR-based GTK API validation.
+- [x] Check types, properties, signals and values against GIR files.
+- [ ] Check enum values.
 - [x] Generate GtkBuilder XML.
 - [x] Work with Meson, through a custom target.
 - [ ] Extract translatable strings into a `.pot` file.
