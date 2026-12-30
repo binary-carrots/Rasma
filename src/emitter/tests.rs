@@ -247,10 +247,19 @@ fn bindings() {
 }
 
 #[test]
+fn lookups() {
+    let source = "(template T :extends Gtk.Box
+        (Gtk.Label :id a :label (bind (lookup a :name)))
+        (Gtk.Label :label (bind (lookup template :item :as app/Song :title)))
+        (Gtk.StringFilter :expression (lookup this :as app/Song :title)))";
+    insta::assert_snapshot!(xml(source));
+}
+
+#[test]
 fn nothing_is_left_out_silently() {
     for source in [
-        "(Gtk.Label :id a :label (bind (lookup a :name)))",
-        "(Gtk.StringFilter :expression (lookup this :as app/A :name))",
+        "(Gtk.Label :id a :label (bind (try (lookup a :name) 1)))",
+        "(Gtk.Label :label (bind (closure f :returns string)))",
         "(Gtk.BuilderListItemFactory (template Gtk.ListItem))",
     ] {
         assert!(emitted(source).is_err(), "{source}");

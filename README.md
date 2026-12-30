@@ -128,7 +128,7 @@ Rasma is actively being developed. What works:
 - **Reader:** strings with escapes, lists, vectors, maps, keywords, numbers with range checks, comments, and source spans on everything.
 - **Analyzer:** objects, properties, children, relations, templates, signals, bindings, expressions, translatable strings, the translation domain, custom tags, the shorthand forms (`margins`, `layout`, `accessibility`, `styles`, `strings`, `widgets`, `offsets`, `mark`, `response`, `condition`, `set`, `unset`), menus, ids and references. It collects every error it finds.
 - **Diagnostics:** errors are data, and a renderer turns them into readable messages with the source line and a caret.
-- **Emitter:** writes objects, templates, properties, children, relations, signals, translatable strings, custom tags, the shorthand forms, menus, action targets and bindings to one property as GtkBuilder XML. Expressions and the templates of list items are not written yet, and a file that uses them is refused.
+- **Emitter:** writes objects, templates, properties, children, relations, signals, translatable strings, custom tags, the shorthand forms, menus, action targets, bindings to one property and lookups as GtkBuilder XML. `try`, `closure` and the templates of list items are not written yet, and a file that uses them is refused.
 - **Command line:** compiles a file or reports its errors, or prints the tree or the model.
 
 Validation against GIR metadata has not been implemented yet.

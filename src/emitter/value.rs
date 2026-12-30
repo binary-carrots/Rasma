@@ -21,8 +21,8 @@ impl Emitter {
                 element.child(object)
             }
             Value::Binding(binding) => self.binding(element, binding),
-            Value::ExpressionBinding(_) | Value::Expression(_) => {
-                self.not_yet("expressions", element)
+            Value::ExpressionBinding(expression) | Value::Expression(expression) => {
+                self.expression(element, expression)
             }
             Value::Menu(menu) => element.child(self.menu(menu)),
         }

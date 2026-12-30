@@ -1,6 +1,7 @@
 //! Turns a model into GtkBuilder XML. The analyzer has found every mistake by
 //! now, so nothing here reports one.
 
+mod expression;
 mod menu;
 mod names;
 mod object;

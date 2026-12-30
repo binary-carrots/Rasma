@@ -1,0 +1,29 @@
+---
+source: src/emitter/tests.rs
+expression: xml(source)
+---
+<template class="T" parent="GtkBox">
+  <child>
+    <object class="GtkLabel" id="a">
+      <binding name="label">
+        <lookup name="name">a</lookup>
+      </binding>
+    </object>
+  </child>
+  <child>
+    <object class="GtkLabel">
+      <binding name="label">
+        <lookup name="title" type="Song">
+          <lookup name="item">T</lookup>
+        </lookup>
+      </binding>
+    </object>
+  </child>
+  <child>
+    <object class="GtkStringFilter">
+      <property name="expression">
+        <lookup name="title" type="Song"/>
+      </property>
+    </object>
+  </child>
+</template>

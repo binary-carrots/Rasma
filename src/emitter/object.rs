@@ -1,6 +1,6 @@
 //! Objects and templates, with their children and signals.
 
-use crate::model::{Body, Object, Property, Signal, Template};
+use crate::model::{Body, Object, Property, Signal, Template, Value};
 use crate::xml::Element;
 
 use super::Emitter;
@@ -45,7 +45,11 @@ impl Emitter {
     }
 
     fn property(&mut self, property: &Property) -> Element {
-        let element = Element::new("property").attribute("name", &property.name);
+        let tag = match property.value {
+            Value::ExpressionBinding(_) => "binding",
+            _ => "property",
+        };
+        let element = Element::new(tag).attribute("name", &property.name);
         self.value(element, &property.value)
     }
 
