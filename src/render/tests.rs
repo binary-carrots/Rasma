@@ -327,6 +327,7 @@ fn every_message() {
         "(Gtk.Label :lable \"Hi\")",
         "(Gtk.Adjustment (margins :all 12))",
         "(Gtk.Adjustment (styles \"pill\"))",
+        "(Gtk.SingleSelection :selected-item song)",
         "(Gtk.Button (on clickd f))",
         "(Gtk.Label (on notify::lable f))",
         "(Gtk.Box :spacing \"twelve\")",

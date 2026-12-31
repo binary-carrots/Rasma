@@ -790,6 +790,10 @@ fn describe(error: &Error) -> Message {
                 message.did_you_mean(suggestion.as_ref().map(|name| format!(":{name}")))
             }
         }
+        ErrorKind::ReadOnlyProperty { property } => Message::new("READ-ONLY PROPERTY")
+            .text(format!("`:{property}` cannot be set:"))
+            .excerpt(span)
+            .text("Only GTK can change it. You can read it, in a `bind` or a `lookup`."),
         ErrorKind::UnknownSignal {
             type_name,
             signal,

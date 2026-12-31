@@ -1855,6 +1855,16 @@ I found a `styles` form in a `Gtk.Adjustment`, which is not a widget:
 GTK only allows this form in a widget.
 
 
+-- READ-ONLY PROPERTY ----------------------------------------------- window.rsm
+
+`:selected-item` cannot be set:
+
+1| (Gtk.SingleSelection :selected-item song)
+                        ^^^^^^^^^^^^^^
+
+Only GTK can change it. You can read it, in a `bind` or a `lookup`.
+
+
 -- UNKNOWN SIGNAL --------------------------------------------------- window.rsm
 
 `Gtk.Button` has no signal called `clickd`:

@@ -207,7 +207,9 @@ impl<'a> Checker<'a> {
             let errors_before = self.errors.len();
             let owner = owner.cloned();
             if let Some(known) = self.property(owner, &property.name, property.name_span, usage) {
-                self.value(property, known);
+                if self.is_writable(known, property.name_span) {
+                    self.value(property, known);
+                }
             } else if self.errors.len() > errors_before {
                 broken.extend(property.from);
             }
@@ -245,12 +247,23 @@ impl<'a> Checker<'a> {
         if let Some((id, attribute, property)) = setter(tag) {
             let owner = self.ids.owner(id).cloned();
             let span = attribute.value.span;
-            let known = self.property(owner, property, span, Usage::Plain);
+            let known = self
+                .property(owner, property, span, Usage::Plain)
+                .filter(|known| self.is_writable(known, span));
             // `unset` makes one without a value
             if let (Some(known), [TagContent::Text(text)]) = (known, tag.content.as_slice()) {
                 self.text(text, property, span, known);
             }
         }
+    }
+
+    /// Whether `known` can be set. Reports it if not.
+    fn is_writable(&mut self, known: &KnownProperty, span: Span) -> bool {
+        if !known.writable {
+            let property = known.name.clone();
+            self.report(ErrorKind::ReadOnlyProperty { property }, span);
+        }
+        known.writable
     }
 
     /// Reports a tag that only a widget can have, if `owner` is not one. GTK

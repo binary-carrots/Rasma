@@ -333,6 +333,31 @@ fn a_child_in_the_place_of_a_value() {
 }
 
 #[test]
+fn read_only_properties() {
+    reports(
+        "read-only-property",
+        &[
+            ("(Gtk.StringObject :string \"a\")", ":string"),
+            ("(Gtk.StringObject :string 1.5)", ":string"),
+            (
+                "(Gtk.Label :id l)\n(Gtk.StringObject :string (bind l :label))",
+                ":string",
+            ),
+            (
+                "(Gtk.StringObject :id a)\n(Gtk.Box (tag setter :object a :property string \"b\"))",
+                "string",
+            ),
+            (
+                "(Gtk.StringObject :id a)\n(Gtk.Box (tag setter :object a :property string))",
+                "string",
+            ),
+        ],
+    );
+    // reading is fine
+    accepts(&["(Gtk.StringObject :id a)\n(Gtk.Label :label (bind a :string))"]);
+}
+
+#[test]
 fn forms_that_only_a_widget_can_have() {
     reports(
         "not-a-widget",

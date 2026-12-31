@@ -1068,6 +1068,8 @@ Type names, property names, signal names and the property in `notify::default-wi
 
 The metadata is in files like `Gtk-4.0.gir`, which come with the development packages of the libraries. `(using Gtk 4.0)` names the file. They are looked for in the folders of `GI_GIR_PATH`, and then in `gir-1.0` in the data folders of the system. A missing file is an error. The option `--no-gir` compiles without these checks.
 
+A property that can only be read is an error where it is set, also in `set` and `unset`. It can be used in a `bind` or a `lookup`.
+
 Names are compared exactly as they are spelled in the metadata. Rasma does not normalize `-` and `_`. GObject accepts either separator, but `-` is its canonical form and the one used by GTK and libadwaita, so `:margin-bottom` is correct and `:margin_bottom` is an error, with a message that suggests the correct spelling. If a library registers a name with `_`, that spelling is the correct one.
 
 ### Values

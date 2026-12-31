@@ -251,6 +251,10 @@ pub enum ErrorKind {
         usage: Usage,
         suggestion: Option<String>,
     },
+    /// A property that can be read, and not set.
+    ReadOnlyProperty {
+        property: String,
+    },
     UnknownSignal {
         type_name: String,
         signal: String,
@@ -348,6 +352,7 @@ impl ErrorKind {
             ErrorKind::UnknownId { .. } => "unknown-id",
             ErrorKind::UnknownType { .. } => "unknown-type",
             ErrorKind::UnknownProperty { .. } => "unknown-property",
+            ErrorKind::ReadOnlyProperty { .. } => "read-only-property",
             ErrorKind::UnknownSignal { .. } => "unknown-signal",
             ErrorKind::NotAWidget { .. } => "not-a-widget",
             ErrorKind::UnknownChoice { .. } => "unknown-choice",
