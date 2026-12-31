@@ -4,8 +4,8 @@ use std::collections::BTreeSet;
 
 use crate::ast::Span;
 use crate::error::{
-    Error, ErrorKind, Expected, FloatProblem, Found, FoundValue, KeywordProblem, Place,
-    PropertyType, Suspect, Usage,
+    AttributeOwner, Error, ErrorKind, Expected, FloatProblem, Found, FoundValue, KeywordProblem,
+    Place, PropertyType, Suspect, Usage,
 };
 use crate::gir::LoadError;
 use crate::syntax::{Collection, Form, TEMPLATE_ID, THIS_ID, Unsupported};
@@ -632,7 +632,7 @@ fn describe(error: &Error) -> Message {
             .text(format!(
                 "I found the attribute `:{name}` twice in the same {}. \
                      The first one is here:",
-                owner.name()
+                owner_name(*owner)
             ))
             .excerpt(*first)
             .text("and the second one is here:")
@@ -1090,6 +1090,21 @@ fn expected_phrase(expected: Expected) -> &'static str {
         Expected::Target => "a string, a number, `true` or `false`",
         Expected::Scalar => "a string, a number, `true`, `false` or a symbol",
         Expected::Text => "a string, a number, `true`, `false`, a symbol or `(_ \"text\")`",
+    }
+}
+
+/// What a duplicate attribute is in.
+fn owner_name(owner: AttributeOwner) -> &'static str {
+    match owner {
+        AttributeOwner::Tag => "tag",
+        AttributeOwner::MenuItem => "menu item",
+        AttributeOwner::Section => "section",
+        AttributeOwner::Submenu => "submenu",
+        AttributeOwner::Set => "`set` form",
+        AttributeOwner::Unset => "`unset` form",
+        AttributeOwner::Layout => "`layout` form",
+        AttributeOwner::Offsets => "`offsets` form",
+        AttributeOwner::Accessibility => "`accessibility` form",
     }
 }
 

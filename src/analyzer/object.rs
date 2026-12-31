@@ -2,10 +2,8 @@
 
 use crate::ast::{Node, NodeKind, Span};
 use crate::error::{ErrorKind, Expected, Found, Place};
-use crate::model::{
-    Body, Id, Object, Property, Relation, ScalarKind, Signal, Template, Text, TypeName, Value,
-};
-use crate::syntax::{Form, TEMPLATE_ID, THIS_ID};
+use crate::model::{Body, Object, Property, Relation, Signal, Template, TypeName, Value};
+use crate::syntax::Form;
 
 use super::condition::CONDITION;
 use super::items::Items;
@@ -154,47 +152,6 @@ impl Analyzer<'_> {
         contents
     }
 
-    /// Takes the value of a keyword that needs a symbol. `expected` says what
-    /// the symbol stands for.
-    pub(super) fn symbol_value<'n>(
-        &mut self,
-        key: &Node,
-        name: &str,
-        expected: Expected,
-        items: &mut Items<'n>,
-    ) -> Option<(&'n str, Span)> {
-        let value = self.value_of(key, name, Some(expected), items)?;
-        let symbol = value.as_symbol();
-        if symbol.is_none() {
-            self.wrong_value(name, expected, value);
-        }
-        Some((symbol?, value.span))
-    }
-
-    /// Defines `id` and stores it in `slot`, the id of an object or a menu.
-    pub(super) fn set_id(&mut self, slot: &mut Option<Id>, id: &str, span: Span) {
-        if let Some(existing) = slot {
-            self.report(
-                ErrorKind::DuplicateProperty {
-                    name: "id".to_string(),
-                    first: existing.span,
-                    from: None,
-                    first_from: None,
-                },
-                span,
-            );
-        } else if id == TEMPLATE_ID || id == THIS_ID {
-            let name = id.to_string();
-            self.report(ErrorKind::ReservedId { name }, span);
-        } else {
-            self.define_id(id, span);
-            *slot = Some(Id {
-                name: id.to_string(),
-                span,
-            });
-        }
-    }
-
     fn set_extends(&mut self, contents: &mut Contents, parent: &str, span: Span, key: &Node) {
         if let Some(existing) = &contents.extends {
             self.report(
@@ -251,16 +208,6 @@ impl Analyzer<'_> {
             name_span: key.span,
             span: key.span.to(value_node.span),
         })
-    }
-
-    /// A symbol as the value of a property that holds a menu is an id.
-    pub(super) fn refer_to_menu(&mut self, property: &str, value: &Text) {
-        if matches!(property, "menu-model" | "extra-menu")
-            && let Text::Scalar(value) = value
-            && let ScalarKind::Symbol(id) = &value.kind
-        {
-            self.refer_to_id(id, value.span);
-        }
     }
 
     pub(super) fn add_property(&mut self, body: &mut Body, property: Property) {

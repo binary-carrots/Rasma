@@ -11,20 +11,25 @@
 mod accessibility;
 mod condition;
 mod expression;
+mod ids;
 mod items;
 mod list_item;
 mod mark;
 mod menu;
 mod names;
 mod object;
+mod offsets;
 mod options;
 mod response;
+mod setter;
 mod shorthand;
 mod size_group;
+mod strings;
 mod tag;
 mod target;
 mod top_level;
 mod value;
+mod widgets;
 
 use crate::ast::{Node, NodeKind, Span};
 use crate::error::{AttributeOwner, Error, ErrorKind, Expected, Found, Place};
@@ -32,11 +37,13 @@ use crate::model::{
     Attribute, Body, Model, Scalar, ScalarKind, Tag, TagContent, Text, TypeName, Using,
 };
 use crate::suggest;
-use crate::syntax::{Form, TEMPLATE_ID};
+use crate::syntax::Form;
 use condition::CONDITION_FORMS;
+use ids::Document;
 use items::Items;
 use names::{split_property, type_name};
 use std::collections::BTreeMap;
+use target::TARGET_PROPERTY;
 
 /// Analyzes the forms the reader produced from `source`. Returns the model,
 /// or every error in source order.
@@ -85,14 +92,6 @@ struct Analyzer<'a> {
     /// at if it was not declared.
     libraries: BTreeMap<String, Span>,
     using_failed: bool,
-}
-
-/// A set of ids. The file is one document; so is each nested template.
-#[derive(Default)]
-struct Document {
-    ids: BTreeMap<String, Span>,
-    references: Vec<(String, Span)>,
-    is_template: bool,
 }
 
 /// The parts of a list form: its first item and the rest.
@@ -174,7 +173,7 @@ fn shared_tag<'b>(body: &'b mut Body, name: &str, span: Span) -> &'b mut Vec<Tag
     &mut body.tags[position].content
 }
 
-// --- Reporting and ids -----------------------------------------------------
+// --- Reporting -------------------------------------------------------------
 
 impl<'a> Analyzer<'a> {
     fn new(source: &'a str) -> Analyzer<'a> {
@@ -195,22 +194,6 @@ impl<'a> Analyzer<'a> {
     fn unexpected(&mut self, found: impl Into<Found>, place: Place, span: Span) {
         let found = found.into();
         self.report(ErrorKind::UnexpectedForm { found, place }, span);
-    }
-
-    fn define_id(&mut self, id: &str, span: Span) {
-        let ids = &mut self.documents[self.current].ids;
-        if let Some(&first) = ids.get(id) {
-            let id = id.to_string();
-            self.report(ErrorKind::DuplicateId { id, first }, span);
-        } else {
-            ids.insert(id.to_string(), span);
-        }
-    }
-
-    fn refer_to_id(&mut self, id: &str, span: Span) {
-        self.documents[self.current]
-            .references
-            .push((id.to_string(), span));
     }
 
     /// Notes that the file needs `library`. Only the first place is kept.
@@ -321,6 +304,23 @@ impl<'a> Analyzer<'a> {
         );
     }
 
+    /// Takes the value of a keyword that needs a symbol. `expected` says what
+    /// the symbol stands for.
+    fn symbol_value<'n>(
+        &mut self,
+        key: &Node,
+        name: &str,
+        expected: Expected,
+        items: &mut Items<'n>,
+    ) -> Option<(&'n str, Span)> {
+        let value = self.value_of(key, name, Some(expected), items)?;
+        let symbol = value.as_symbol();
+        if symbol.is_none() {
+            self.wrong_value(name, expected, value);
+        }
+        Some((symbol?, value.span))
+    }
+
     /// Reports `value` if it is an integer that does not fit in the 32 bits
     /// GTK reads it into, which would turn it into another number.
     fn fits_int32(&mut self, value: &Scalar, is_target: bool) -> bool {
@@ -353,6 +353,28 @@ impl<'a> Analyzer<'a> {
             name_span: key.span,
             span: key.span.to(value_node.span),
         })
+    }
+
+    /// Reads the `:property value` pairs of a form that sets properties.
+    fn property_list(&mut self, args: &[Node], owner: AttributeOwner) -> Vec<Attribute<Text>> {
+        let mut attributes = Vec::new();
+        let mut items = Items::new(args);
+        while let Some(item) = items.next() {
+            match item.as_keyword() {
+                Some(name) => {
+                    let attribute = if name == TARGET_PROPERTY {
+                        self.target_attribute(item, name, &mut items)
+                    } else {
+                        self.text_attribute(item, name, &mut items)
+                    };
+                    if let Some(attribute) = attribute {
+                        self.add_attribute(&mut attributes, attribute, owner);
+                    }
+                }
+                None => self.unexpected(item, Place::Options, item.span),
+            }
+        }
+        attributes
     }
 
     /// Adds `attribute`, or reports it if there already is one of that name.
@@ -394,27 +416,6 @@ impl<'a> Analyzer<'a> {
                     },
                     span,
                 });
-            }
-        }
-    }
-
-    /// Checks that the ids that are used have been defined.
-    fn check_references(&mut self) {
-        for document in &self.documents {
-            let known = || {
-                let template = document.is_template.then_some(TEMPLATE_ID);
-                document.ids.keys().map(String::as_str).chain(template)
-            };
-            for (name, span) in &document.references {
-                if !known().any(|id| id == name) {
-                    self.errors.push(Error {
-                        kind: ErrorKind::UnknownId {
-                            name: name.clone(),
-                            suggestion: suggest::closest(name, known()).map(str::to_string),
-                        },
-                        span: *span,
-                    });
-                }
             }
         }
     }

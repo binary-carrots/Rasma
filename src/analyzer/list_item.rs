@@ -4,8 +4,9 @@ use crate::ast::Node;
 use crate::error::ErrorKind;
 use crate::model::{Body, Template};
 
+use super::Analyzer;
+use super::ids::Document;
 use super::names::template_name;
-use super::{Analyzer, Document};
 
 /// The types a `Gtk.BuilderListItemFactory` can make, and whether each has a
 /// `child` property.
@@ -52,10 +53,7 @@ impl Analyzer<'_> {
     fn nested_template(&mut self, node: &Node, args: &[Node]) -> Option<Template> {
         let outer = self.current;
         self.current = self.documents.len();
-        self.documents.push(Document {
-            is_template: true,
-            ..Document::default()
-        });
+        self.documents.push(Document::template());
         let template = self.template(node, args);
         self.current = outer;
         template

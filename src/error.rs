@@ -533,19 +533,3 @@ pub enum AttributeOwner {
     Offsets,
     Accessibility,
 }
-
-impl AttributeOwner {
-    pub fn name(self) -> &'static str {
-        match self {
-            AttributeOwner::Tag => "tag",
-            AttributeOwner::MenuItem => "menu item",
-            AttributeOwner::Section => "section",
-            AttributeOwner::Submenu => "submenu",
-            AttributeOwner::Set => "`set` form",
-            AttributeOwner::Unset => "`unset` form",
-            AttributeOwner::Layout => "`layout` form",
-            AttributeOwner::Offsets => "`offsets` form",
-            AttributeOwner::Accessibility => "`accessibility` form",
-        }
-    }
-}

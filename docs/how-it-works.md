@@ -200,14 +200,19 @@ That separation is the heart of the design. You can improve the wording without 
 | `reader.rs` | Text to forms. Strings, numbers, brackets, comments. |
 | `model.rs` | The shape of the model. |
 | `model/print.rs` | Prints the model for `--model`. |
-| `analyzer/mod.rs` | The entry point, ids, and what the other analyzer files share. |
+| `analyzer/mod.rs` | The entry point, and what the other analyzer files share. |
+| `analyzer/ids.rs` | The ids that are defined and the ones that are used. |
 | `analyzer/top_level.rs` | The top level of a file, `using` and `translation-domain`. |
 | `analyzer/object.rs` | **The heart:** objects, templates, properties, relations and signals. |
 | `analyzer/value.rs` | Property values, `(_ ...)` and `(bind ...)`. |
 | `analyzer/names.rs` | The rules for the names of types, templates and tags, and spotting `object.property`, which is an error. |
 | `analyzer/options.rs` | Reads `:keyword value` options from a form. |
 | `analyzer/items.rs` | A small helper for walking through the arguments of a form. |
-| `analyzer/shorthand.rs` | `margins`, `layout`, `styles`, `strings`, `widgets`, `offsets`, `set` and `unset`. |
+| `analyzer/shorthand.rs` | The shorthand forms for any widget: `margins`, `layout` and `styles`. |
+| `analyzer/setter.rs` | `(set ...)` and `(unset ...)`: what a breakpoint changes. |
+| `analyzer/strings.rs` | `(strings ...)`: the items of a list of strings. |
+| `analyzer/widgets.rs` | `(widgets ...)`: the widgets of a size group. |
+| `analyzer/offsets.rs` | `(offsets ...)`: the named levels of a level bar. |
 | `analyzer/expression.rs` | Expressions: `(lookup ...)`, `(try ...)` and `(closure ...)`. |
 | `analyzer/list_item.rs` | The templates of list items, inside a factory. |
 | `analyzer/accessibility.rs` | `(accessibility ...)`, and the names GTK has for it. |
@@ -227,7 +232,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `emitter/target.rs` | Action targets as the GVariant text GTK reads. |
 | `emitter/names.rs` | The names GTK has for types: `Gtk.Box` to `GtkBox`. |
 | `checker/mod.rs` | Compares the types, properties and signals in the model with those of the libraries. The only stage that knows about GIR. |
-| `checker/ids.rs` | Finds the type of every object with an id. |
+| `checker/ids.rs` | Finds every id, with the type of what it names. |
 | `checker/expression.rs` | Follows the types through an expression, one step at a time. |
 | `checker/type_names.rs` | Which type is meant by a name without its library. |
 | `checker/value.rs` | Whether a property can hold the kind of value it gets. |
@@ -241,7 +246,7 @@ That separation is the heart of the design. You can improve the wording without 
 | `output.rs` | Where the result goes, without destroying what people wrote. |
 | `render.rs` | Errors and warnings to readable sentences, with the source line and caret. |
 | `suggest.rs` | "Did you mean ...?": finds the closest name to a typo. |
-| `compiler.rs` | Runs the stages in order. |
+| `compiler.rs` | Runs the stages in order. The command line and other programs start here. |
 | `cli.rs`, `main.rs` | The command line. `cli.rs` reads the file, and only `main.rs` prints. |
 | `edn.rs` | Prints data for the debugging output. |
 
