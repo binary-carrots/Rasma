@@ -108,11 +108,13 @@ These rules describe how the reader turns text into values.
 
 **Keywords.** A keyword is a single `:` followed by a name. The name starts with an ASCII letter and continues with ASCII letters, digits, `-` and `_`. A second colon, a dot or any other character is an error.
 
-**Symbols.** Any other word is a symbol. Symbols may contain dots (`Gtk.Label`), slashes (`4/3`) and other characters, but cannot start with `#`, `\` or `^`.
+**Symbols.** Any other word is a symbol. Symbols may contain dots (`Gtk.Label`), slashes (`4/3`) and other characters, but cannot start with `#`, `\`, `^` or `'`.
+
+**Brackets.** A name right before a `(` is an error, because other languages call functions like that: write `(_ "Hello")`, and not `_("Hello")`.
 
 **Nesting.** At most 128 brackets can be open at once.
 
-**Unsupported syntax.** Sets (`#{}`), tagged literals, discard forms (`#_`), character literals and metadata (`^`) are not part of the language. The reader reports them as errors.
+**Unsupported syntax.** Sets (`#{}`), tagged literals, discard forms (`#_`), character literals, metadata (`^`) and quoting (`'`) are not part of the language. The reader reports them as errors.
 
 ## 3. Properties and children
 

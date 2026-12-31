@@ -45,6 +45,12 @@ fn application_type(text: &str, span: Span) -> Option<TypeName> {
     })
 }
 
+/// Whether `text` is written like the name of a property, a signal or a form. A
+/// type has a dot, and the name of a class a capital letter.
+pub fn is_lowercase_name(text: &str) -> bool {
+    text.starts_with(|c: char| c.is_ascii_lowercase()) && is_name(text, &['-'])
+}
+
 /// The name of an XML element.
 pub fn is_tag_name(text: &str) -> bool {
     is_name(text, &['-'])

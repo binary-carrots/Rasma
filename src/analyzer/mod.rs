@@ -41,7 +41,7 @@ use crate::syntax::Form;
 use condition::CONDITION_FORMS;
 use ids::Document;
 use items::Items;
-use names::{split_property, type_name, with_dot};
+use names::{is_lowercase_name, split_property, type_name, with_dot};
 use std::collections::BTreeMap;
 use target::TARGET_PROPERTY;
 
@@ -220,7 +220,12 @@ impl<'a> Analyzer<'a> {
             None => {
                 let suggestions = with_dot(name, span).into_iter().collect();
                 let name = name.to_string();
-                self.report(ErrorKind::InvalidTypeName { name, suggestions }, span);
+                let kind = ErrorKind::InvalidTypeName {
+                    name,
+                    suggestions,
+                    guess: None,
+                };
+                self.report(kind, span);
             }
         }
         type_name
@@ -234,9 +239,7 @@ impl<'a> Analyzer<'a> {
         let Head::Name(node, name) = head(items) else {
             return false;
         };
-        // a type has a dot or a slash, and the name of a class a capital letter
-        let is_form = name.starts_with(|c: char| c.is_ascii_lowercase() || c == '_')
-            && !name.contains(['.', '/']);
+        let is_form = name == Form::Translate.name() || is_lowercase_name(name);
         let suggestion = suggest::closest(name, forms.iter().copied());
         let Some(suggestion) = suggestion.filter(|_| is_form) else {
             return false;
@@ -287,7 +290,19 @@ impl<'a> Analyzer<'a> {
         let value = items.next_value();
         if value.is_none() {
             let keyword = name.to_string();
-            self.report(ErrorKind::MissingValue { keyword, expected }, key.span);
+            // a type or a number is not written like a keyword by mistake
+            let is_name = matches!(
+                expected,
+                None | Some(Expected::Symbol | Expected::Scalar | Expected::Text)
+            );
+            let kind = match items.next_lone_keyword().filter(|_| is_name) {
+                Some(found) => ErrorKind::KeywordAsValue {
+                    keyword,
+                    found: found.to_string(),
+                },
+                None => ErrorKind::MissingValue { keyword, expected },
+            };
+            self.report(kind, key.span);
         }
         if let Some(nil) = value.filter(|value| value.kind == NodeKind::Nil) {
             self.report(ErrorKind::NilValue, nil.span);
@@ -412,14 +427,19 @@ impl<'a> Analyzer<'a> {
             return;
         }
         for (library, &span) in &self.libraries {
-            if !model.usings.iter().any(|using| using.library == *library) {
-                self.errors.push(Error {
-                    kind: ErrorKind::MissingUsing {
-                        library: library.clone(),
-                    },
-                    span,
-                });
+            let mut declared = model.usings.iter().map(|using| &using.library);
+            if declared.clone().any(|declared| declared == library) {
+                continue;
             }
+            let library = library.clone();
+            let kind = match declared.find(|declared| declared.eq_ignore_ascii_case(&library)) {
+                Some(declared) => ErrorKind::MisspeltLibrary {
+                    library,
+                    declared: declared.clone(),
+                },
+                None => ErrorKind::MissingUsing { library },
+            };
+            self.errors.push(Error { kind, span });
         }
     }
 }

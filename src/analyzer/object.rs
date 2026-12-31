@@ -1,13 +1,13 @@
 //! Objects and templates, and the forms directly inside them.
 
 use crate::ast::{Node, NodeKind, Span};
-use crate::error::{ErrorKind, Expected, Found, Place};
+use crate::error::{ErrorKind, Expected, Found, Guess, Place};
 use crate::model::{Body, Object, Property, Relation, Signal, Template, TypeName, Value};
 use crate::syntax::Form;
 
 use super::condition::CONDITION;
 use super::items::Items;
-use super::names::{invalid_name, template_name, type_name};
+use super::names::{invalid_name, is_lowercase_name, template_name, type_name};
 use super::target::TARGET_PROPERTY;
 use super::{Analyzer, Head, head};
 
@@ -47,6 +47,19 @@ impl Owner<'_> {
                 Owner::Object(owner) => owner.library.is_none(),
                 Owner::Template(_) | Owner::Invalid => true,
             }
+    }
+}
+
+/// What the list `(name args ...)` in an object looks like, if not an object.
+fn guess(name: &str, args: &[Node]) -> Option<Guess> {
+    if !is_lowercase_name(name) {
+        return None;
+    }
+    let is_list = |arg: &Node| matches!(arg.kind, NodeKind::List(_));
+    match args {
+        [callback, ..] if callback.as_symbol().is_some() => Some(Guess::Signal),
+        [_, ..] if args.iter().all(is_list) => Some(Guess::Relation),
+        _ => None,
     }
 }
 
@@ -146,6 +159,12 @@ impl Analyzer<'_> {
                 }
                 NodeKind::List(list) => self.list_in_object(&mut contents.body, owner, item, list),
                 NodeKind::Map(_) => self.report(ErrorKind::MapNotSupported, item.span),
+                NodeKind::Symbol(name)
+                    if is_lowercase_name(name) && items.next_value().is_some() =>
+                {
+                    let name = name.to_string();
+                    self.report(ErrorKind::PropertyWithoutColon { name }, item.span);
+                }
                 _ => self.unexpected(item, Place::Object, item.span),
             }
         }
@@ -292,6 +311,22 @@ impl Analyzer<'_> {
                 self.report(ErrorKind::MisplacedForm(form), node.span);
             }
             Head::Name(name_node, name) => {
+                if let Some(guess) = guess(name, args) {
+                    if self.reject_misspelt_form(items) {
+                        return;
+                    }
+                    let kind = ErrorKind::InvalidTypeName {
+                        name: name.to_string(),
+                        suggestions: Vec::new(),
+                        guess: Some(guess),
+                    };
+                    self.report(kind, name_node.span);
+                    if guess == Guess::Relation {
+                        let relation = self.relation(node, name, args);
+                        body.relations.push(relation);
+                    }
+                    return;
+                }
                 let object = self.object(node, name_node, name, args);
                 body.children.push(object);
             }

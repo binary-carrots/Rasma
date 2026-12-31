@@ -128,6 +128,21 @@ fn suggestions() {
     assert_eq!(suggestion.as_deref(), Some("Gtk.Box"));
 }
 
+#[test]
+fn signals_written_as_properties() {
+    for (name, expected) in [
+        ("clicked", Some("clicked")),
+        ("on-clicked", Some("clicked")),
+        ("on-lable", None),
+    ] {
+        let error = errors(&format!("(Gtk.Button :{name} save)")).remove(0);
+        let ErrorKind::UnknownProperty { signal, .. } = error.kind else {
+            panic!("{error:?}")
+        };
+        assert_eq!(signal.as_deref(), expected);
+    }
+}
+
 /// `margins` sets four properties, but it is one mistake.
 #[test]
 fn a_shorthand_form_is_reported_once() {
@@ -140,6 +155,7 @@ fn a_shorthand_form_is_reported_once() {
             property: "margin-top".to_string(),
             usage: Usage::Shorthand(Form::Margins),
             suggestion: None,
+            signal: None,
         }
     );
 }
@@ -189,6 +205,7 @@ fn a_lookup_uses_the_declared_type() {
             property: "string".to_string(),
             usage: Usage::Lookup,
             suggestion: None,
+            signal: None,
         }
     );
     accepts(&[

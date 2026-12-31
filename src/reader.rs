@@ -152,6 +152,10 @@ impl<'a> Reader<'a> {
         self.advance_while(|character| !is_delimiter(character));
         let span = self.span_from(start);
         match classify_token(span.text(self.source)) {
+            Ok(NodeKind::Symbol(name)) if self.current() == Some('(') => Err(Error {
+                kind: ErrorKind::NameBeforeBracket { name },
+                span,
+            }),
             Ok(kind) => Ok(Node { kind, span }),
             Err(kind) => Err(Error { kind, span }),
         }

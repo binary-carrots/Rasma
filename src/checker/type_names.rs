@@ -9,7 +9,9 @@ use crate::suggest;
 /// `libraries` are those that the file declares.
 pub fn suggest_types(errors: &mut [Error], libraries: &[&str], types: &Repository) {
     for error in errors {
-        if let ErrorKind::InvalidTypeName { name, suggestions } = &mut error.kind
+        if let ErrorKind::InvalidTypeName {
+            name, suggestions, ..
+        } = &mut error.kind
             && suggestions.is_empty()
         {
             *suggestions = meant_by(name, libraries, types);

@@ -4,8 +4,8 @@ use std::collections::BTreeSet;
 
 use crate::ast::Span;
 use crate::error::{
-    AttributeOwner, Error, ErrorKind, Expected, FloatProblem, Found, FoundValue, KeywordProblem,
-    Place, PropertyType, Suspect, Usage,
+    AttributeOwner, Error, ErrorKind, Expected, FloatProblem, Found, FoundValue, Guess,
+    KeywordProblem, Place, PropertyType, Suspect, Usage,
 };
 use crate::gir::LoadError;
 use crate::syntax::{Collection, Form, TEMPLATE_ID, THIS_ID, Unsupported};
@@ -307,7 +307,15 @@ fn describe(error: &Error) -> Message {
                 Unsupported::Hash => "Rasma has no sets, tagged literals or `#_` discards.",
                 Unsupported::Backslash => "Rasma has no character literals. Use a string instead.",
                 Unsupported::Caret => "Rasma has no metadata.",
+                Unsupported::Apostrophe => "A string is written in double quotes, like `\"Save\"`.",
             }),
+        ErrorKind::NameBeforeBracket { name } => Message::new("NAME BEFORE A BRACKET")
+            .text(format!("I found `{name}` right before an opening bracket:"))
+            .excerpt(span)
+            .text(format!(
+                "In Rasma the name goes inside the brackets, like `({name} ...)`. If these are two \
+                 separate things, put a space between them."
+            )),
         ErrorKind::TooDeep { limit } => Message::new("TOO MANY OPEN BRACKETS")
             .text(format!(
                 "I found more than {limit} brackets inside each other:"
@@ -377,6 +385,20 @@ fn describe(error: &Error) -> Message {
                     format!("`:{keyword}` needs {}.", expected_phrase(*expected))
                 }
             }),
+        ErrorKind::KeywordAsValue { keyword, found } => Message::new("MISSING VALUE")
+            .text(format!(
+                "`:{keyword}` needs a value, but I found another keyword after it, `:{found}`:"
+            ))
+            .excerpt(span)
+            .text(format!(
+                "If that is the value, write it without the colon, like `:{keyword} {found}`."
+            )),
+        ErrorKind::PropertyWithoutColon { name } => Message::new("PROPERTY WITHOUT A COLON")
+            .text(format!("I found `{name}` where I expected a property:"))
+            .excerpt(span)
+            .text(format!(
+                "The name of a property starts with a colon, like `:{name}`."
+            )),
         ErrorKind::WrongValueType {
             keyword,
             expected,
@@ -728,12 +750,30 @@ fn describe(error: &Error) -> Message {
                 "A `Gtk.ColumnViewRow` only has properties. What it shows comes from the \
                  factories of the columns."
             }),
-        ErrorKind::InvalidTypeName { name, suggestions } => {
+        ErrorKind::InvalidTypeName {
+            name,
+            suggestions,
+            guess,
+        } => {
             // the last part of a name like `Gtk/Box` or `a.b.Song`
             let own = name.rsplit(['/', '.', ':']).next().unwrap_or(name);
             let message = Message::new("UNKNOWN TYPE NAME")
                 .text(format!("I do not recognize the type name `{name}`:"))
                 .excerpt(span);
+            if let (true, Some(guess)) = (suggestions.is_empty(), guess) {
+                let guess = match guess {
+                    Guess::Signal => {
+                        format!("If `{name}` is a signal, write `(on {name} my_callback)`.")
+                    }
+                    Guess::Relation => format!(
+                        "If `{name}` is the place where a child goes, it needs a colon, like \
+                         `(:{name} ...)`."
+                    ),
+                };
+                return message
+                    .text(guess)
+                    .text("The name of a type looks like `Gtk.Box`, or like `app.Song`.");
+            }
             if suggestions.is_empty() {
                 return message.text(format!(
                     "A type from a library is written `Namespace.Class`, like `Gtk.Box`. \
@@ -769,6 +809,13 @@ fn describe(error: &Error) -> Message {
                      version you want to use."
                 ),
             }),
+        ErrorKind::MisspeltLibrary { library, declared } => Message::new("UNKNOWN LIBRARY")
+            .text(format!(
+                "This file does not declare a library called `{library}`:"
+            ))
+            .excerpt(span)
+            .text("Capital letters matter in the names of libraries.")
+            .did_you_mean(Some(declared.clone())),
         ErrorKind::UnsupportedGtkVersion { version } => Message::new("UNSUPPORTED GTK VERSION")
             .text(format!(
                 "This file declares GTK {version}, but Rasma only supports GTK 4.0:"
@@ -818,6 +865,7 @@ fn describe(error: &Error) -> Message {
             property,
             usage,
             suggestion,
+            signal,
         } => {
             let origin = match usage {
                 Usage::Shorthand(form) => format!(", which the `{}` form sets", form.name()),
@@ -828,7 +876,17 @@ fn describe(error: &Error) -> Message {
                     "`{type_name}` has no property called `:{property}`{origin}:"
                 ))
                 .excerpt(span);
-            if *usage == Usage::Lookup && suggestion.is_none() {
+            let form = Form::from_name(property).filter(|form| form.is_part_of_object());
+            if let (Usage::Plain, Some(form)) = (usage, form) {
+                message.text(format!(
+                    "`{property}` is a form, and not a property. It is written like `{}`.",
+                    form.usage()
+                ))
+            } else if let (Usage::Plain, Some(signal)) = (usage, signal) {
+                message.text(format!(
+                    "`{signal}` is a signal. Connect it with `(on {signal} my_callback)`."
+                ))
+            } else if *usage == Usage::Lookup && suggestion.is_none() {
                 message.text(format!(
                     "If you know that this step leads to a more specific type, name it with \
                      `:as`, like `:as app.Song :{property}`."

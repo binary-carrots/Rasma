@@ -305,7 +305,10 @@ impl<'a> Checker<'a> {
         }
         if !owner.is_extended {
             let names: Vec<&str> = known.keys().copied().collect();
+            let signal = name.strip_prefix("on-").unwrap_or(name);
+            let is_signal = self.types.signals(&owner.type_name).contains_key(signal);
             let kind = ErrorKind::UnknownProperty {
+                signal: is_signal.then(|| signal.to_string()),
                 property: name.to_string(),
                 usage,
                 suggestion: suggestion(name, &names),

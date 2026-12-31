@@ -64,12 +64,13 @@ impl Collection {
 }
 
 /// Syntax that Clojure has and Rasma does not: sets, tagged literals,
-/// discards, character literals and metadata.
+/// discards, character literals, metadata and quoting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unsupported {
     Hash,
     Backslash,
     Caret,
+    Apostrophe,
 }
 
 impl Unsupported {
@@ -78,6 +79,7 @@ impl Unsupported {
             '#' => Some(Unsupported::Hash),
             '\\' => Some(Unsupported::Backslash),
             '^' => Some(Unsupported::Caret),
+            '\'' => Some(Unsupported::Apostrophe),
             _ => None,
         }
     }
@@ -87,6 +89,7 @@ impl Unsupported {
             Unsupported::Hash => '#',
             Unsupported::Backslash => '\\',
             Unsupported::Caret => '^',
+            Unsupported::Apostrophe => '\'',
         }
     }
 }

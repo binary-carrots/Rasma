@@ -549,3 +549,24 @@ fn deep_nesting() {
     // what is next to each other does not count
     assert!(read_all(&"(a (b))".repeat(200)).is_ok());
 }
+
+#[test]
+fn a_name_before_a_bracket() {
+    for (source, name) in [("_(\"a\")", "_"), ("(a on(b c))", "on")] {
+        let error = error(source);
+        let name = name.to_string();
+        assert_eq!(error.span.text(source), name);
+        assert_eq!(error.kind, ErrorKind::NameBeforeBracket { name });
+    }
+    // only a name is mistaken for a call
+    for source in ["(a (b))", "(a)(b)", "(:a(b))", "(a 1(b))", "(a \"b\"(c))"] {
+        assert!(read_all(source).is_ok(), "{source}");
+    }
+}
+
+#[test]
+fn an_apostrophe() {
+    assert_eq!(error("'Save'").kind.code(), "unsupported-syntax");
+    // inside a word or a string it is an ordinary character
+    assert!(read_all("(a' \"it's\")").is_ok());
+}

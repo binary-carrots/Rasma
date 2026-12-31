@@ -40,6 +40,10 @@ pub enum ErrorKind {
         count: usize,
     },
     UnsupportedSyntax(Unsupported),
+    /// `name(...)`, which other languages use to call a function.
+    NameBeforeBracket {
+        name: String,
+    },
     /// More brackets inside each other than `limit`.
     TooDeep {
         limit: usize,
@@ -68,6 +72,15 @@ pub enum ErrorKind {
         keyword: String,
         /// The kind of value it needs, if that is known.
         expected: Option<Expected>,
+    },
+    /// Another keyword is where the value should be, and has no value either.
+    KeywordAsValue {
+        keyword: String,
+        found: String,
+    },
+    /// `spacing 6` in an object, instead of `:spacing 6`.
+    PropertyWithoutColon {
+        name: String,
     },
     WrongValueType {
         keyword: String,
@@ -229,12 +242,19 @@ pub enum ErrorKind {
         name: String,
         /// Types that may be meant. Only the checker knows any.
         suggestions: Vec<String>,
+        /// What it looks like, if not a type.
+        guess: Option<Guess>,
     },
     InvalidTemplateName {
         name: String,
     },
     MissingUsing {
         library: String,
+    },
+    /// A library that is declared with other capital letters.
+    MisspeltLibrary {
+        library: String,
+        declared: String,
     },
     UnsupportedGtkVersion {
         version: String,
@@ -256,6 +276,8 @@ pub enum ErrorKind {
         property: String,
         usage: Usage,
         suggestion: Option<String>,
+        /// The signal of that name, if there is one.
+        signal: Option<String>,
     },
     /// A property that can be read, and not set.
     ReadOnlyProperty {
@@ -307,6 +329,7 @@ impl ErrorKind {
             ErrorKind::MismatchedCloser { .. } => "mismatched-closer",
             ErrorKind::OddMap { .. } => "odd-map",
             ErrorKind::UnsupportedSyntax(_) => "unsupported-syntax",
+            ErrorKind::NameBeforeBracket { .. } => "name-before-bracket",
             ErrorKind::TooDeep { .. } => "too-deep",
             ErrorKind::MalformedForm(_) => "malformed-form",
             ErrorKind::EmptyMenuItem => "empty-menu-item",
@@ -317,6 +340,8 @@ impl ErrorKind {
             ErrorKind::EmptyList => "empty-list",
             ErrorKind::InvalidListHead { .. } => "invalid-list-head",
             ErrorKind::MissingValue { .. } => "missing-value",
+            ErrorKind::KeywordAsValue { .. } => "keyword-as-value",
+            ErrorKind::PropertyWithoutColon { .. } => "property-without-colon",
             ErrorKind::WrongValueType { .. } => "wrong-value-type",
             ErrorKind::FormAsValue { .. } => "form-as-value",
             ErrorKind::NotInt32 { .. } => "not-int32",
@@ -360,6 +385,7 @@ impl ErrorKind {
             ErrorKind::InvalidTypeName { .. } => "invalid-type-name",
             ErrorKind::InvalidTemplateName { .. } => "invalid-template-name",
             ErrorKind::MissingUsing { .. } => "missing-using",
+            ErrorKind::MisspeltLibrary { .. } => "misspelt-library",
             ErrorKind::UnsupportedGtkVersion { .. } => "unsupported-gtk-version",
             ErrorKind::UnknownId { .. } => "unknown-id",
             ErrorKind::UnknownType { .. } => "unknown-type",
@@ -412,6 +438,15 @@ pub enum FoundValue {
         type_name: String,
     },
     Menu,
+}
+
+/// What a list in an object looks like, when its name is not that of a type.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Guess {
+    /// `(clicked save_file)`
+    Signal,
+    /// `(top (Gtk.Label))`
+    Relation,
 }
 
 /// How a property is used.

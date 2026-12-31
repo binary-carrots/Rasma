@@ -20,6 +20,17 @@ impl<'a> Items<'a> {
         self.0 = rest;
         Some(first)
     }
+
+    /// Takes the next item if it is a keyword that has no value.
+    pub fn next_lone_keyword(&mut self) -> Option<&'a str> {
+        let (first, rest) = self.0.split_first()?;
+        let name = first.as_keyword()?;
+        if rest.first().is_some_and(|next| !next.is_keyword()) {
+            return None;
+        }
+        self.0 = rest;
+        Some(name)
+    }
 }
 
 impl<'a> Iterator for Items<'a> {

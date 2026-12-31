@@ -172,6 +172,8 @@ fn every_message() {
         "#_a",
         "\\a",
         "^a",
+        "'Save'",
+        "(Gtk.Label :label _(\"Hello\"))",
     ];
     let analyzer_sources = [
         // unexpected forms, one for each place
@@ -249,6 +251,8 @@ fn every_message() {
         "(\"a\")",
         "(Gtk.Box :b)",
         "(Gtk.Box\n  :spacing\n  (margins :all 3))",
+        "(Gtk.Box :orientation :vertical)",
+        "(Gtk.Box spacing 6)",
         "(Gtk.Box :id \"x\")",
         "(Gtk.Label :label (_ \"x\" :context 1))",
         "(Gtk.Button (on clicked f :after 1))",
@@ -328,6 +332,9 @@ fn every_message() {
         "(Gtk.Box\n  (Label :label \"Hi\"))",
         "(Zzzzzz)",
         "(Gtk/Box)",
+        "(Gtk.Button (clicked save_file))",
+        "(Adw.ToolbarView (top (Gtk.Label)))\n(using Adw 1)",
+        "(gtk.Box)",
         "(using app 1)",
         "(template T :extends Window)",
         "(template app.X)",
@@ -351,6 +358,8 @@ fn every_message() {
         "(Gtk.Box :spacing \"12\")",
         "(Gtk.Label :visible \"true\")",
         "(Gtk.Label :zzzzzz 1)",
+        "(Gtk.Box :margins 12)",
+        "(Gtk.Button :clicked save_file)",
         "(Gtk.Button (on zzzzzz f))",
         "(Gtk.Box :spacing 12.5.3)",
         "(Gtk.Label :visible 1)",

@@ -1,5 +1,6 @@
 use super::*;
 use crate::error::AttributeOwner;
+use crate::error::Guess;
 use crate::model::{Body, MenuChild, Object, ScalarKind, TagContent, Template, TypeName, Value};
 use crate::reader::read_all;
 
@@ -529,7 +530,8 @@ fn invalid_type_names() {
             error.kind,
             ErrorKind::InvalidTypeName {
                 name,
-                suggestions: vec![]
+                suggestions: vec![],
+                guess: None,
             }
         );
     }
@@ -636,6 +638,7 @@ fn extends_uses_the_spellings_of_existing_types() {
         ErrorKind::InvalidTypeName {
             name: "Window".to_string(),
             suggestions: vec![],
+            guess: None,
         },
     )]);
 }
@@ -2134,4 +2137,80 @@ fn reference_errors_wait_until_the_structure_is_clean() {
         codes(&format!("{unknown}\n(Gtk.Box :d)")),
         ["missing-value"]
     );
+}
+
+// --- Habits from other languages -------------------------------------------
+
+#[test]
+fn a_keyword_as_a_value() {
+    for (source, keyword, found) in [
+        (
+            "(Gtk.Box :orientation :vertical)",
+            "orientation",
+            "vertical",
+        ),
+        (
+            "(Gtk.Box :orientation :vertical :spacing 6)",
+            "orientation",
+            "vertical",
+        ),
+        ("(Gtk.Box :id :main)", "id", "main"),
+        ("(menu :id m (item :label :open))", "label", "open"),
+    ] {
+        let error = error(source);
+        let (keyword, found) = (keyword.to_string(), found.to_string());
+        assert_eq!(error.kind, ErrorKind::KeywordAsValue { keyword, found });
+    }
+    // the second one has a value, so the first one is what is missing
+    assert_eq!(
+        codes("(Gtk.Box :orientation :spacing 6)"),
+        ["missing-value"]
+    );
+}
+
+#[test]
+fn a_property_without_a_colon() {
+    for source in [
+        "(Gtk.Box spacing 6)",
+        "(Gtk.Box :id a margin-top 6 :spacing 2)",
+    ] {
+        assert_eq!(codes(source), ["property-without-colon"], "{source}");
+    }
+    for source in ["(Gtk.Box spacing)", "(template T Gtk.Box)"] {
+        assert_eq!(codes(source), ["unexpected-form"], "{source}");
+    }
+}
+
+#[test]
+fn a_list_that_is_not_an_object() {
+    for (source, expected) in [
+        ("(Gtk.Button (clicked save))", Some(Guess::Signal)),
+        (
+            "(Gtk.Button (clicked save :after true))",
+            Some(Guess::Signal),
+        ),
+        ("(Gtk.Box (top (Gtk.Label)))", Some(Guess::Relation)),
+        (
+            "(Gtk.Box (top (Gtk.Label) (Gtk.Label)))",
+            Some(Guess::Relation),
+        ),
+        ("(Gtk.Box (Label (Gtk.Label)))", None),
+        ("(Gtk.Box (label :label \"a\"))", None),
+        ("(Gtk.Box (label))", None),
+    ] {
+        let ErrorKind::InvalidTypeName { guess, .. } = error(source).kind else {
+            panic!("{source}")
+        };
+        assert_eq!(guess, expected, "{source}");
+    }
+    // what is inside is still checked
+    let source = "(Gtk.Box (top (Gtk.Label :label)))";
+    assert_eq!(codes(source), ["invalid-type-name", "missing-value"]);
+}
+
+#[test]
+fn a_library_with_other_capital_letters() {
+    let error = error("(gtk.Box)\n(Gtk.Box)\n(using Gtk 4.0)");
+    let (library, declared) = ("gtk".to_string(), "Gtk".to_string());
+    assert_eq!(error.kind, ErrorKind::MisspeltLibrary { library, declared });
 }
