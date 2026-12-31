@@ -8,6 +8,7 @@ target/
 # IDE and editor
 .idea/
 .vscode/
+.zed/
 *.swp
 *.swo
 *~
