@@ -55,6 +55,15 @@ fn document(
 /// The type of a `menu` form.
 const MENU: &str = "Gio.Menu";
 
+const WIDGET: &str = "Gtk.Widget";
+
+/// The tags that only a widget can have, with the form that each comes from.
+const WIDGET_TAGS: [(&str, Form); 3] = [
+    ("accessibility", Form::Accessibility),
+    ("layout", Form::Layout),
+    ("style", Form::Styles),
+];
+
 /// What is known about the type of an object.
 #[derive(Debug, Clone, PartialEq)]
 struct Owner {
@@ -165,6 +174,7 @@ impl<'a> Checker<'a> {
         }
         for tag in &body.tags {
             self.setter(tag);
+            self.widget_tag(tag, owner.as_ref());
         }
         for object in body.objects() {
             self.object(object);
@@ -240,6 +250,21 @@ impl<'a> Checker<'a> {
             if let (Some(known), [TagContent::Text(text)]) = (known, tag.content.as_slice()) {
                 self.text(text, property, span, known);
             }
+        }
+    }
+
+    /// Reports a tag that only a widget can have, if `owner` is not one. GTK
+    /// does not load a file with such a tag on anything else.
+    fn widget_tag(&mut self, tag: &Tag, owner: Option<&Owner>) {
+        let form = WIDGET_TAGS.iter().find(|(name, _)| *name == tag.name);
+        // the application can add a tag of its own to a type
+        let owner = owner.filter(|owner| !owner.is_extended);
+        if let (Some(&(_, form)), Some(owner)) = (form, owner)
+            && self.types.get(WIDGET).is_some()
+            && !self.types.is_a(&owner.type_name, WIDGET)
+        {
+            let type_name = owner.type_name.clone();
+            self.report(ErrorKind::NotAWidget { form, type_name }, tag.span);
         }
     }
 

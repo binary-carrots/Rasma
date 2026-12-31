@@ -256,6 +256,11 @@ pub enum ErrorKind {
         signal: String,
         suggestion: Option<String>,
     },
+    /// A form that only a widget can have, on something else.
+    NotAWidget {
+        form: Form,
+        type_name: String,
+    },
     /// A name that is not a value of an enum or a set of flags.
     UnknownChoice {
         type_name: String,
@@ -344,6 +349,7 @@ impl ErrorKind {
             ErrorKind::UnknownType { .. } => "unknown-type",
             ErrorKind::UnknownProperty { .. } => "unknown-property",
             ErrorKind::UnknownSignal { .. } => "unknown-signal",
+            ErrorKind::NotAWidget { .. } => "not-a-widget",
             ErrorKind::UnknownChoice { .. } => "unknown-choice",
             ErrorKind::WrongPropertyValue { .. } => "wrong-property-value",
         }

@@ -616,6 +616,8 @@ Some of them belong to one class, like `strings` to `Gtk.StringList`. Those can 
 
 A shorthand form is not valid anywhere else. An error in one points at the form as it was written, and a property that a shorthand form produced is reported with the name of the form it came from.
 
+`layout`, `accessibility` and `styles` can only be used in a widget, because GTK does not load a file that has them in anything else.
+
 ### margins
 
 ```clojure

@@ -1845,6 +1845,16 @@ Did you mean `:label`?
                             ^^^^
 
 
+-- NOT A WIDGET ----------------------------------------------------- window.rsm
+
+I found a `styles` form in a `Gtk.Adjustment`, which is not a widget:
+
+1| (Gtk.Adjustment (styles "pill"))
+                   ^^^^^^^^^^^^^^^
+
+GTK only allows this form in a widget.
+
+
 -- UNKNOWN SIGNAL --------------------------------------------------- window.rsm
 
 `Gtk.Button` has no signal called `clickd`:

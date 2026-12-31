@@ -798,6 +798,15 @@ fn describe(error: &Error) -> Message {
             .text(format!("`{type_name}` has no signal called `{signal}`:"))
             .excerpt(span)
             .did_you_mean(suggestion.clone()),
+        ErrorKind::NotAWidget { form, type_name } => Message::new("NOT A WIDGET")
+            .text(format!(
+                "I found {} `{}` form in {}, which is not a widget:",
+                article(form.name()),
+                form.name(),
+                type_phrase(type_name)
+            ))
+            .excerpt(span)
+            .text("GTK only allows this form in a widget."),
         ErrorKind::UnknownChoice {
             type_name,
             name,

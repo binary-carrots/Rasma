@@ -333,6 +333,27 @@ fn a_child_in_the_place_of_a_value() {
 }
 
 #[test]
+fn forms_that_only_a_widget_can_have() {
+    reports(
+        "not-a-widget",
+        &[
+            ("(Gtk.Adjustment (styles \"a\"))", "(styles \"a\")"),
+            ("(Gtk.Adjustment (layout :a 1))", "(layout :a 1)"),
+            (
+                "(Gtk.Adjustment (accessibility :label \"a\"))",
+                "(accessibility :label \"a\")",
+            ),
+        ],
+    );
+    accepts(&[
+        "(Gtk.Box (styles \"a\") (layout :a 1) (accessibility :label \"a\"))",
+        "(template T :extends Gtk.Box (styles \"a\"))",
+        "(app/Thing (styles \"a\"))",
+        "(Gtk.Unloaded (styles \"a\"))",
+    ]);
+}
+
+#[test]
 fn signals() {
     reports(
         "unknown-signal",
