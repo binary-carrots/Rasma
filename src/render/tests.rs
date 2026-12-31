@@ -327,7 +327,7 @@ fn every_message() {
         "(Gtk.Box (tag a/b))",
         "(Gtk.Box\n  (Label :label \"Hi\"))",
         "(Zzzzzz)",
-        "(app/Song)",
+        "(Gtk/Box)",
         "(using app 1)",
         "(template T :extends Window)",
         "(template app.X)",

@@ -58,10 +58,12 @@ pub fn type_name(text: &str, span: Span) -> Option<TypeName> {
     }
 }
 
-/// The right spelling of `app/Name`, which has a slash instead of a dot.
-pub fn without_slash(text: &str) -> Option<String> {
-    let name = text.strip_prefix(APPLICATION)?.strip_prefix('/')?;
-    is_application_type(name).then(|| format!("{APPLICATION}.{name}"))
+/// The type that `text` names if its separator is replaced by a dot, for names
+/// like `Gtk/Box` and `Gtk::Box`.
+pub fn with_dot(text: &str, span: Span) -> Option<String> {
+    let (namespace, name) = text.split_once("::").or_else(|| text.split_once('/'))?;
+    let dotted = format!("{namespace}.{name}");
+    type_name(&dotted, span).map(|_| dotted)
 }
 
 /// Reads the name of a template. A plain name defines an application type,

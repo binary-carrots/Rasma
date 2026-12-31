@@ -493,13 +493,21 @@ fn the_two_spellings_of_a_type_name() {
 #[test]
 fn app_is_not_a_library() {
     assert_eq!(error("(using app 1)").kind, ErrorKind::ReservedLibrary);
-    assert_eq!(
-        error("(app/Song)").kind,
-        ErrorKind::InvalidTypeName {
-            name: "app/Song".to_string(),
-            suggestions: vec!["app.Song".to_string()],
-        }
-    );
+}
+
+#[test]
+fn a_type_name_with_another_separator() {
+    for (name, expected) in [
+        ("Gtk/Box", "Gtk.Box"),
+        ("Gtk::Box", "Gtk.Box"),
+        ("app/Song", "app.Song"),
+    ] {
+        let ErrorKind::InvalidTypeName { suggestions, .. } = error(&format!("({name})")).kind
+        else {
+            panic!("{name}")
+        };
+        assert_eq!(suggestions, [expected]);
+    }
 }
 
 #[test]
@@ -512,8 +520,6 @@ fn invalid_type_names() {
         "Gtk.Box.Extra",
         "app.",
         "app.a.b",
-        "Foo/Bar",
-        "Concessio/Permissions",
         "app.Foo/Bar",
     ] {
         let error = error(&format!("({name})"));

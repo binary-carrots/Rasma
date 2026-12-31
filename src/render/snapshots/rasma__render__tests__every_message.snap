@@ -1848,15 +1848,15 @@ widget is written `app.Name`, like `app.Zzzzzz`.
 
 -- UNKNOWN TYPE NAME ------------------------------------------------ window.rsm
 
-I do not recognize the type name `app/Song`:
+I do not recognize the type name `Gtk/Box`:
 
-1| (app/Song)
-    ^^^^^^^^
+1| (Gtk/Box)
+    ^^^^^^^
 
-Did you mean `app.Song`?
+Did you mean `Gtk.Box`?
 
 A type from a library starts with the name of the library. Your own widget is
-written `app.Name`, like `app.Song`.
+written `app.Name`, like `app.Box`.
 
 
 -- RESERVED NAME ---------------------------------------------------- window.rsm

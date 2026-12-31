@@ -729,8 +729,8 @@ fn describe(error: &Error) -> Message {
                  factories of the columns."
             }),
         ErrorKind::InvalidTypeName { name, suggestions } => {
-            // what is left of `app.Song` or `a.b.Song`
-            let own = name.rsplit(['/', '.']).next().unwrap_or(name);
+            // the last part of a name like `Gtk/Box` or `a.b.Song`
+            let own = name.rsplit(['/', '.', ':']).next().unwrap_or(name);
             let message = Message::new("UNKNOWN TYPE NAME")
                 .text(format!("I do not recognize the type name `{name}`:"))
                 .excerpt(span);
