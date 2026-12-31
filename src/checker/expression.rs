@@ -10,7 +10,7 @@ impl Checker<'_> {
     /// Returns the type of the objects `expression` leads to, if it is known.
     pub(super) fn expression(&mut self, expression: &Expression) -> Option<Owner> {
         match expression {
-            Expression::Object(id) => self.ids.get(id).cloned(),
+            Expression::Object(id) => self.ids.owner(id).cloned(),
             Expression::This | Expression::Constant(_) => None,
             Expression::Lookup(lookup) => self.lookup(lookup),
             Expression::Try(options) => {

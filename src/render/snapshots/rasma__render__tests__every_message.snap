@@ -1978,6 +1978,26 @@ If this `Gtk.Label` is a child, and not meant to be the value, then this propert
                           ^
 
 
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:adjustment` needs a `Gtk.Adjustment`, but I found `volume`, which is a `Gtk.Label`:
+
+2| (Gtk.Scale :adjustment volume)
+                          ^^^^^^
+
+
+-- UNKNOWN ID ------------------------------------------------------- window.rsm
+
+I cannot find an object or a menu with the id `volum`:
+
+2| (Gtk.Scale :adjustment volum)
+                          ^^^^^
+
+Objects and menus get an id with `:id`, like `:id volum`.
+
+Did you mean `volume`?
+
+
 -- UNKNOWN PROPERTY ------------------------------------------------- window.rsm
 
 `Base.Object` has no property called `:title`:

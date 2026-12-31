@@ -53,6 +53,11 @@
       <property name="kind" writable="1"><type name="GType"/></property>
     </class>
     <class name="Expression"/>
+    <class name="Shortcut" parent="Base.Object">
+      <property name="target" writable="1"><type name="Base.Named"/></property>
+      <property name="trigger" writable="1"><type name="ShortcutTrigger"/></property>
+    </class>
+    <class name="ShortcutTrigger" parent="Base.Object"/>
     <class name="Unloaded" parent="Nowhere.Thing"/>
     <enumeration name="Align">
       <member name="start" value="1" c:identifier="GTK_ALIGN_START" glib:nick="start"/>

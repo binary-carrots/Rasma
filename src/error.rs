@@ -382,6 +382,11 @@ pub enum FoundValue {
     Vector,
     /// An object, with its type.
     Object(String),
+    /// The id of an object of another type.
+    Reference {
+        id: String,
+        type_name: String,
+    },
     Menu,
 }
 

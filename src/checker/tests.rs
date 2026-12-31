@@ -268,6 +268,51 @@ fn values() {
     ]);
 }
 
+/// Where a property holds an object, a name is the id of one.
+#[test]
+fn ids() {
+    reports(
+        "unknown-id",
+        &[
+            ("(Gtk.Scale :adjustment nope)", "nope"),
+            ("(Gtk.Scale :adjustment \"nope\")", "\"nope\""),
+            ("(template T :extends Gtk.Scale :adjustment nope)", "nope"),
+            (
+                "(Gtk.Scale :id a (tag setter :object a :property adjustment nope))",
+                "nope",
+            ),
+            // the template of a list item is a document of its own
+            (
+                "(Gtk.Label :id a (Gtk.BuilderListItemFactory (template Gtk.ListItem :child a)))",
+                "a",
+            ),
+        ],
+    );
+    reports(
+        "wrong-property-value",
+        &[
+            ("(Gtk.Label :id l (Gtk.Scale :adjustment l))", "l"),
+            (
+                "(template T :extends Gtk.Box (Gtk.Scale :adjustment template))",
+                "template",
+            ),
+            ("(Gtk.Button :child (_ \"a\"))", "(_ \"a\")"),
+        ],
+    );
+    accepts(&[
+        // the object can come later, and inherit from the right type
+        "(Gtk.Button :child a)\n(Gtk.Label :id a)",
+        "(template T :extends Gtk.Box (Gtk.Button :child template))",
+        // it can have interfaces that its parent does not have
+        "(template T :extends Gtk.Box (Gtk.Shortcut :target template))",
+        // nothing is known about the types of these
+        "(app/Box :id a)\n(Gtk.Button :child a)",
+        "(menu :id a)\n(Gtk.Button :child a)",
+        // GTK makes an object from these
+        "(Gtk.Shortcut :trigger \"<Control>s\")",
+    ]);
+}
+
 /// The next child is taken for the value that is missing.
 #[test]
 fn a_child_in_the_place_of_a_value() {

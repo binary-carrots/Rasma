@@ -1078,10 +1078,13 @@ The kind of a value has to fit the type of its property:
 | Whole number | An integer, or for some unsigned properties, such as `:invisible-char`, a string of one character |
 | Floating-point number | An integer or a float |
 | Text | Anything but an object or a menu |
-| Object | An object of that type, an id, or a string that GTK can make one from |
+| Object | An object of that type, or the id of one |
+| Image, file, shortcut trigger or shortcut action | The same, or a string that GTK can make one from, like the path of an image |
 | Enum | The name of one of its values, like `vertical` |
 | Flags | One or more names, like `spellcheck` or `spellcheck\|lowercase` |
 | Anything else | Anything but an object or a menu |
+
+An id has to belong to an object in the same file, or in the same template of list items, and that object has to be of the right type.
 
 The names of enum values are those that GTK uses, with `-` between words. The value of a `bind` is not checked, because GTK can convert it.
 

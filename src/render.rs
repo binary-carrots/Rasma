@@ -1038,6 +1038,9 @@ fn value_phrase(found: &FoundValue) -> String {
         FoundValue::Symbol(name) => format!("the symbol `{name}`"),
         FoundValue::Translatable => "a translatable string".to_string(),
         FoundValue::Object(name) => type_phrase(name),
+        FoundValue::Reference { id, type_name } => {
+            format!("`{id}`, which is {}", type_phrase(type_name))
+        }
         FoundValue::Menu => "a menu".to_string(),
     }
 }

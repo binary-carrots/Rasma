@@ -12,31 +12,36 @@ mod value;
 
 pub use type_names::suggest_types;
 
-use std::collections::BTreeMap;
-
 use crate::ast::Span;
 use crate::error::{Error, ErrorKind, Usage};
 use crate::gir::{Property as KnownProperty, Repository};
 use crate::model::{
-    Attribute, Body, Model, Object, Scalar, Signal, Tag, TagContent, Template, TypeName, Value,
+    Attribute, Body, Menu, Model, Object, Scalar, Signal, Tag, TagContent, Template, TypeName,
+    Value,
 };
 use crate::suggest;
 use crate::syntax::Form;
+use ids::Ids;
 
 /// Checks everything in `model`. Returns every error in source order.
 pub fn check(model: &Model, types: &Repository) -> Vec<Error> {
-    let mut errors = document(types, &model.objects, model.template.as_ref());
+    let mut errors = document(types, &model.objects, model.template.as_ref(), &model.menus);
     errors.sort_by_key(|error| error.span.start.offset);
     errors
 }
 
 /// Checks one document: the file, or the template of a list item, which has ids
 /// of its own.
-fn document(types: &Repository, objects: &[Object], template: Option<&Template>) -> Vec<Error> {
+fn document(
+    types: &Repository,
+    objects: &[Object],
+    template: Option<&Template>,
+    menus: &[Menu],
+) -> Vec<Error> {
     let mut checker = Checker {
         types,
         errors: Vec::new(),
-        ids: ids::owners(types, objects, template),
+        ids: Ids::new(types, objects, template, menus),
     };
     for object in objects {
         checker.object(object);
@@ -46,6 +51,9 @@ fn document(types: &Repository, objects: &[Object], template: Option<&Template>)
     }
     checker.errors
 }
+
+/// The type of a `menu` form.
+const MENU: &str = "Gio.Menu";
 
 /// What is known about the type of an object.
 #[derive(Debug, Clone, PartialEq)]
@@ -76,6 +84,14 @@ impl Owner {
             })
         })
     }
+
+    /// The type of a `menu` form.
+    fn of_menu(types: &Repository) -> Option<Owner> {
+        types.is_complete(MENU).then(|| Owner {
+            type_name: MENU.to_string(),
+            is_extended: false,
+        })
+    }
 }
 
 fn full_name(name: &TypeName) -> Option<String> {
@@ -103,8 +119,8 @@ fn setter(tag: &Tag) -> Option<(&str, &Attribute<Scalar>, &str)> {
 struct Checker<'a> {
     types: &'a Repository,
     errors: Vec<Error>,
-    /// The type of each object with an id in this document, if it is known.
-    ids: BTreeMap<String, Owner>,
+    /// The ids in this document.
+    ids: Ids,
 }
 
 impl<'a> Checker<'a> {
@@ -155,7 +171,7 @@ impl<'a> Checker<'a> {
         }
         for template in &body.templates {
             self.errors
-                .extend(document(self.types, &[], Some(template)));
+                .extend(document(self.types, &[], Some(template), &[]));
         }
     }
 
@@ -165,7 +181,7 @@ impl<'a> Checker<'a> {
         for property in &body.properties {
             match &property.value {
                 Value::Binding(binding) => {
-                    let source = self.ids.get(&binding.source).cloned();
+                    let source = self.ids.owner(&binding.source).cloned();
                     let name = &binding.property;
                     self.property(source, name, binding.property_span, Usage::Plain);
                 }
@@ -217,7 +233,7 @@ impl<'a> Checker<'a> {
     /// The property that a breakpoint changes.
     fn setter(&mut self, tag: &Tag) {
         if let Some((id, attribute, property)) = setter(tag) {
-            let owner = self.ids.get(id).cloned();
+            let owner = self.ids.owner(id).cloned();
             let span = attribute.value.span;
             let known = self.property(owner, property, span, Usage::Plain);
             // `unset` makes one without a value

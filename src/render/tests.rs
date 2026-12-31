@@ -339,6 +339,8 @@ fn every_message() {
         "(Gtk.Label :label (Gtk.Box))",
         "(Gtk.Box\n  :spacing\n  (Gtk.Label :label \"a\"))",
         "(Gtk.Scale :adjustment 1)",
+        "(Gtk.Label :id volume)\n(Gtk.Scale :adjustment volume)",
+        "(Gtk.Adjustment :id volume)\n(Gtk.Scale :adjustment volum)",
         "(Gtk.SingleSelection :id s)\n(Gtk.Label :label (bind (lookup s :selected-item :title)))",
     ];
 

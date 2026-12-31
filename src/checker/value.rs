@@ -8,7 +8,19 @@ use crate::error::{ErrorKind, FoundValue, PropertyType};
 use crate::gir::{Choices, Property as KnownProperty, Repository};
 use crate::model::{Property, Scalar, ScalarKind, Text, Value};
 
-use super::{Checker, full_name, suggestion};
+use super::{Checker, MENU, full_name, suggestion};
+
+/// The types of which GTK can make an object from text, such as the path of an
+/// image. For every other type, text is the id of an object.
+const FROM_TEXT: [&str; 7] = [
+    "Gdk.Paintable",
+    "Gdk.Texture",
+    "GdkPixbuf.Pixbuf",
+    "Gio.File",
+    "Gtk.MediaStream",
+    "Gtk.ShortcutAction",
+    "Gtk.ShortcutTrigger",
+];
 
 impl Checker<'_> {
     /// Reports the value of `property` if `known`, the property of the library,
@@ -62,11 +74,50 @@ impl Checker<'_> {
                 found,
             };
             self.report(kind, span);
-        } else if let FoundValue::Symbol(text) | FoundValue::String(text) = &found
-            && let Some(choices) = known.type_name.as_ref().and_then(|t| self.types.choices(t))
-        {
-            self.choice(choices, text, span);
+            return;
         }
+        let (FoundValue::Symbol(text) | FoundValue::String(text)) = &found else {
+            return;
+        };
+        match &expected {
+            PropertyType::Object(type_name) if !is_from_text(type_name) => {
+                if let Some(kind) = self.reference(text, type_name, name, key) {
+                    self.report(kind, span);
+                }
+            }
+            _ => {
+                if let Some(choices) = known.type_name.as_ref().and_then(|t| self.types.choices(t))
+                {
+                    self.choice(choices, text, span);
+                }
+            }
+        }
+    }
+
+    /// What is wrong with `id` as the value of the property `name`, which holds
+    /// an object of the type `expected`.
+    fn reference(&self, id: &str, expected: &str, name: &str, key: Span) -> Option<ErrorKind> {
+        if !self.ids.contains(id) {
+            return Some(ErrorKind::UnknownId {
+                name: id.to_string(),
+                suggestion: suggestion(id, &self.ids.names()),
+            });
+        }
+        let owner = self.ids.owner(id)?;
+        // a type of the application can have more interfaces than its parent
+        let is_interface = self.types.get(expected).is_some_and(|t| t.is_interface);
+        if self.types.is_a(&owner.type_name, expected) || (owner.is_extended && is_interface) {
+            return None;
+        }
+        Some(ErrorKind::WrongPropertyValue {
+            property: name.to_string(),
+            key,
+            expected: PropertyType::Object(expected.to_string()),
+            found: FoundValue::Reference {
+                id: id.to_string(),
+                type_name: owner.type_name.clone(),
+            },
+        })
     }
 
     /// Reports each name in `text` that `choices` does not have.
@@ -96,6 +147,10 @@ impl Checker<'_> {
             self.report(kind, span);
         }
     }
+}
+
+fn is_from_text(type_name: &str) -> bool {
+    FROM_TEXT.contains(&type_name)
 }
 
 fn scalar_value(scalar: &Scalar) -> FoundValue {
@@ -150,10 +205,11 @@ fn accepts(types: &Repository, expected: &PropertyType, found: &FoundValue) -> b
         PropertyType::Text => !matches!(found, F::Object(_) | F::Menu),
         PropertyType::Object(expected) => match found {
             F::Object(name) => types.is_a(name, expected),
-            F::Menu => !types.is_complete("Gio.Menu") || types.is_a("Gio.Menu", expected),
-            // the id of an object, or text that GTK makes one from, like the
-            // path of an image
-            F::Symbol(_) | F::String(_) | F::Translatable => true,
+            F::Menu => !types.is_complete(MENU) || types.is_a(MENU, expected),
+            // which of the two it is is checked on its own
+            F::Symbol(_) | F::String(_) | F::Reference { .. } => true,
+            // nobody translates an id
+            F::Translatable => is_from_text(expected),
             F::Integer | F::Float | F::Boolean | F::Vector => false,
         },
         // whether it is one of them is checked on its own
