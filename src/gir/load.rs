@@ -37,7 +37,8 @@ pub fn search_path() -> Vec<PathBuf> {
             .collect::<Vec<_>>()
     };
     let mut path = folders("GI_GIR_PATH");
-    let usual = ["/usr/local/share", "/usr/share"].map(PathBuf::from);
+    // the last one is where Homebrew installs on a Mac
+    let usual = ["/usr/local/share", "/usr/share", "/opt/homebrew/share"].map(PathBuf::from);
     let data = folders("XDG_DATA_DIRS").into_iter().chain(usual);
     for folder in data.map(|folder| folder.join("gir-1.0")) {
         if !path.contains(&folder) {
