@@ -845,8 +845,16 @@ fn unexpected_forms() {
         ("(Gtk.Box (tag x nil))", Found::Nil, Place::Tag),
         ("(Gtk.Box :b [:c])", Found::Keyword, Place::Vector),
         ("(Gtk.Box :b (:c))", Found::Relation, Place::Value),
-        ("(Gtk.Box (on a f 1))", Found::Integer, Place::Options),
-        ("(Gtk.Box (margins 12))", Found::Integer, Place::Options),
+        (
+            "(Gtk.Box (on a f 1))",
+            Found::Integer,
+            Place::Options(Form::On),
+        ),
+        (
+            "(Gtk.Box (margins 12))",
+            Found::Integer,
+            Place::Options(Form::Margins),
+        ),
     ] {
         let expected = ErrorKind::UnexpectedForm { found, place };
         assert_eq!(error(source).kind, expected, "{source}");
@@ -1320,17 +1328,20 @@ fn the_same_property_twice() {
 fn the_same_attribute_or_option_twice() {
     for (source, expected_owner) in [
         ("(Gtk.Box (tag x :a 1 :a 2))", AttributeOwner::Tag),
-        ("(Gtk.Box (layout :a 1 :a 2))", AttributeOwner::Layout),
+        (
+            "(Gtk.Box (layout :a 1 :a 2))",
+            AttributeOwner::Form(Form::Layout),
+        ),
         (
             "(Gtk.LevelBar (offsets :a 1 :a 2))",
-            AttributeOwner::Offsets,
+            AttributeOwner::Form(Form::Offsets),
         ),
         ("(menu :id m (item :a 1 :a 2))", AttributeOwner::MenuItem),
         ("(menu :id m (section :a 1 :a 2))", AttributeOwner::Section),
         ("(menu :id m (submenu :a 1 :a 2))", AttributeOwner::Submenu),
         (
             "(Adw.Breakpoint :id b (set b :a 1 :a 2))",
-            AttributeOwner::Set,
+            AttributeOwner::Form(Form::Set),
         ),
     ] {
         let error = error(source);

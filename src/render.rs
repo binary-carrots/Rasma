@@ -364,10 +364,14 @@ fn describe(error: &Error) -> Message {
             .text(format!("The keyword `:{keyword}` has no value after it:"))
             .excerpt(span)
             .text(match expected {
-                None => format!("Every keyword needs exactly one value, like `:{keyword} 12`."),
+                None => "Every keyword needs one value, like `:spacing 12` or `:label \"Hello\"`."
+                    .to_string(),
                 Some(Expected::Type) => {
                     let example = example_type(keyword);
                     format!("`:{keyword}` needs a type, like `:{keyword} {example}`.")
+                }
+                Some(Expected::Symbol) => {
+                    format!("`:{keyword}` needs a name without quotes, like `:{keyword} my_name`.")
                 }
                 Some(expected) => {
                     format!("`:{keyword}` needs {}.", expected_phrase(*expected))
@@ -526,7 +530,7 @@ fn describe(error: &Error) -> Message {
             .text("A library can only be declared once."),
         ErrorKind::DuplicateId { id, first } => Message::new("DUPLICATE ID")
             .text(format!(
-                "Two objects have the id `{id}`. The first one is here:"
+                "The id `{id}` is used twice. The first one is here:"
             ))
             .excerpt(*first)
             .text("and the second one is here:")
@@ -797,15 +801,12 @@ fn describe(error: &Error) -> Message {
             library,
             name,
             suggestion,
-        } => Message::new("UNKNOWN TYPE")
-            .text(format!("{library} has no type called `{name}`:"))
-            .excerpt(span)
-            .text(match suggestion {
-                Some(suggestion) => format!("Did you mean `{suggestion}`?"),
-                None => format!(
-                    "If it is new, the version of {library} that is installed here may be too old."
-                ),
-            }),
+        } => {
+            let message = Message::new("UNKNOWN TYPE")
+                .text(format!("{library} has no type called `{name}`:"))
+                .excerpt(span);
+            suggestion_or_version(message, suggestion.clone(), name)
+        }
         ErrorKind::UnknownProperty {
             type_name,
             property,
@@ -826,8 +827,11 @@ fn describe(error: &Error) -> Message {
                     "If you know that this step leads to a more specific type, name it with \
                      `:as`, like `:as app/Song :{property}`."
                 ))
+            } else if *usage == Usage::Shorthand(Form::Margins) {
+                message.text("Only widgets have margins.")
             } else {
-                message.did_you_mean(suggestion.as_ref().map(|name| format!(":{name}")))
+                let suggestion = suggestion.as_ref().map(|name| format!(":{name}"));
+                suggestion_or_version(message, suggestion, type_name)
             }
         }
         ErrorKind::ReadOnlyProperty { property } => Message::new("READ-ONLY PROPERTY")
@@ -838,10 +842,12 @@ fn describe(error: &Error) -> Message {
             type_name,
             signal,
             suggestion,
-        } => Message::new("UNKNOWN SIGNAL")
-            .text(format!("`{type_name}` has no signal called `{signal}`:"))
-            .excerpt(span)
-            .did_you_mean(suggestion.clone()),
+        } => {
+            let message = Message::new("UNKNOWN SIGNAL")
+                .text(format!("`{type_name}` has no signal called `{signal}`:"))
+                .excerpt(span);
+            suggestion_or_version(message, suggestion.clone(), type_name)
+        }
         ErrorKind::SignalDetail { signal } => Message::new("SIGNAL WITH A DETAIL")
             .text(format!("The signal `{signal}` has nothing after a `::`:"))
             .excerpt(span)
@@ -890,6 +896,9 @@ fn describe(error: &Error) -> Message {
                 ))
                 .excerpt(span);
             match found {
+                FoundValue::String(text) if needs_no_quotes(text, expected) => message.text(
+                    format!("Write it without quotes, like `:{property} {text}`."),
+                ),
                 FoundValue::Object(name) => message
                     .text(format!(
                         "If this `{name}` is a child, and not meant to be the value, then this \
@@ -899,6 +908,31 @@ fn describe(error: &Error) -> Message {
                 _ => message,
             }
         }
+    }
+}
+
+/// What to say about a name that the type `type_name` or its library does not
+/// have.
+fn suggestion_or_version(message: Message, suggestion: Option<String>, type_name: &str) -> Message {
+    if suggestion.is_some() {
+        return message.did_you_mean(suggestion);
+    }
+    let library = type_name.split('.').next().unwrap_or(type_name);
+    message.text(format!(
+        "If it is new, the version of {library} that is installed here may be too old."
+    ))
+}
+
+/// Whether `text` would be the right kind of value without its quotes.
+fn needs_no_quotes(text: &str, expected: &PropertyType) -> bool {
+    match expected {
+        PropertyType::Boolean => matches!(text, "true" | "false"),
+        PropertyType::Integer | PropertyType::IntegerOrCharacter => text.parse::<i64>().is_ok(),
+        // `parse` also accepts words, like `inf`
+        PropertyType::Number => {
+            text.parse::<f64>().is_ok() && !text.contains(|c: char| c.is_alphabetic())
+        }
+        _ => false,
     }
 }
 
@@ -1022,7 +1056,10 @@ fn allowed_place(form: Form) -> &'static str {
         Form::And | Form::Or => {
             "inside a `condition` form, like `(condition (and :min-width 400sp :max-width 800sp))`."
         }
-        Form::Translate | Form::Bind => "as the value of a property.",
+        Form::Translate => {
+            "where there is text for people, like `:label (_ \"Hello\")` or `(strings (_ \"Harp\"))`."
+        }
+        Form::Bind => "as the value of a property.",
         Form::Lookup => {
             "inside a `bind` form, like `(bind (lookup ...))`, or as the value of an \
              `:expression` property."
@@ -1116,7 +1153,7 @@ fn example_type(keyword: &str) -> &'static str {
 
 fn expected_phrase(expected: Expected) -> &'static str {
     match expected {
-        Expected::Symbol => "a symbol",
+        Expected::Symbol => "a name without quotes",
         Expected::Type => "a type",
         Expected::String => "a string",
         Expected::Boolean => "`true` or `false`",
@@ -1129,23 +1166,34 @@ fn expected_phrase(expected: Expected) -> &'static str {
 }
 
 /// What a duplicate attribute is in.
-fn owner_name(owner: AttributeOwner) -> &'static str {
+fn owner_name(owner: AttributeOwner) -> String {
     match owner {
-        AttributeOwner::Tag => "tag",
-        AttributeOwner::MenuItem => "menu item",
-        AttributeOwner::Section => "section",
-        AttributeOwner::Submenu => "submenu",
-        AttributeOwner::Set => "`set` form",
-        AttributeOwner::Unset => "`unset` form",
-        AttributeOwner::Layout => "`layout` form",
-        AttributeOwner::Offsets => "`offsets` form",
-        AttributeOwner::Accessibility => "`accessibility` form",
+        AttributeOwner::Tag => "tag".to_string(),
+        AttributeOwner::MenuItem => "menu item".to_string(),
+        AttributeOwner::Section => "section".to_string(),
+        AttributeOwner::Submenu => "submenu".to_string(),
+        AttributeOwner::Form(form) => format!("`{}` form", form.name()),
     }
 }
 
 /// A phrase for the place, and what is expected there.
-fn describe_place(place: Place) -> (&'static str, &'static str) {
-    match place {
+fn describe_place(place: Place) -> (String, String) {
+    let (place, hint) = match place {
+        Place::Options(form) => {
+            let example = match form {
+                Form::On => "(on clicked save_file :after true)",
+                Form::Bind => "(bind template :property :inverted true)",
+                _ => form.usage(),
+            };
+            return (
+                format!(
+                    "among the options of {} `{}` form",
+                    article(form.name()),
+                    form.name()
+                ),
+                format!("Options are keyword/value pairs, like `{}`.", example),
+            );
+        }
         Place::TopLevel => (
             "at the top level of a file",
             "Here I expect declarations like `(using Gtk 4.0)`, a `(template ...)`, or \
@@ -1189,12 +1237,12 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
         ),
         Place::Widgets => (
             "inside a `widgets` form",
-            "A `widgets` form takes a list of widget IDs, like \
+            "A `widgets` form takes the ids of widgets, like \
              `(widgets button1 button2)`.",
         ),
         Place::Strings => (
             "inside a `strings` form",
-            "A `strings` form takes a list of string items which can be marked translatable, like \
+            "A `strings` form takes strings, which can be translatable, like \
              `(strings \"Violin\" \"Guitar\" (_ \"Harp\"))`.",
         ),
         Place::Styles => (
@@ -1228,11 +1276,8 @@ fn describe_place(place: Place) -> (&'static str, &'static str) {
             "A `tag` holds attributes like `:object breakpoint_bin`, and content such as a \
              string, a number, a symbol, `(_ \"text\")` or another `(tag ...)`.",
         ),
-        Place::Options => (
-            "among the options of a form",
-            "Options are keyword/value pairs, like `:after true`.",
-        ),
-    }
+    };
+    (place.to_string(), hint.to_string())
 }
 
 /// "a", "a and b" or "a, b and c".

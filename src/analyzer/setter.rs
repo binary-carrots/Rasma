@@ -14,7 +14,7 @@ impl Analyzer<'_> {
         let Some((object, rest)) = self.changed_object(Form::Set, node, args) else {
             return;
         };
-        let attributes = self.property_list(rest, AttributeOwner::Set);
+        let attributes = self.property_list(rest, Form::Set);
         for property in &attributes {
             self.refer_to_menu(&property.name, &property.value);
         }
@@ -46,7 +46,7 @@ impl Analyzer<'_> {
             };
             if let Some(&(_, first)) = names.iter().find(|(known, _)| *known == name) {
                 let name = name.to_string();
-                let owner = AttributeOwner::Unset;
+                let owner = AttributeOwner::Form(Form::Unset);
                 let kind = ErrorKind::DuplicateAttribute { name, first, owner };
                 self.report(kind, property.span);
                 continue;

@@ -324,8 +324,8 @@ I did not expect a symbol inside a `strings` form:
 1| (Gtk.StringList (strings a))
                             ^
 
-A `strings` form takes a list of string items which can be marked translatable,
-like `(strings "Violin" "Guitar" (_ "Harp"))`.
+A `strings` form takes strings, which can be translatable, like
+`(strings "Violin" "Guitar" (_ "Harp"))`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -335,7 +335,7 @@ I did not expect a string inside a `widgets` form:
 1| (Gtk.SizeGroup (widgets "a"))
                            ^^^
 
-A `widgets` form takes a list of widget IDs, like `(widgets button1 button2)`.
+A `widgets` form takes the ids of widgets, like `(widgets button1 button2)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -351,12 +351,22 @@ A `styles` form takes the names of CSS classes as strings, like
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
 
-I did not expect an integer among the options of a form:
+I did not expect an integer among the options of a `margins` form:
 
 1| (Gtk.Box (margins 12))
                      ^^
 
-Options are keyword/value pairs, like `:after true`.
+Options are keyword/value pairs, like `(margins :all 12)`.
+
+
+-- UNEXPECTED FORM -------------------------------------------------- window.rsm
+
+I did not expect a symbol among the options of an `on` form:
+
+1| (Gtk.Button (on clicked f after))
+                             ^^^^^
+
+Options are keyword/value pairs, like `(on clicked save_file :after true)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -849,7 +859,8 @@ I found a `_` form where it is not allowed:
 1| (_ "x")
    ^^^^^^^
 
-The `_` form can only be used as the value of a property.
+The `_` form can only be used where there is text for people, like
+`:label (_ "Hello")` or `(strings (_ "Harp"))`.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -947,7 +958,7 @@ The keyword `:b` has no value after it:
 1| (Gtk.Box :b)
             ^^
 
-Every keyword needs exactly one value, like `:b 12`.
+Every keyword needs one value, like `:spacing 12` or `:label "Hello"`.
 
 
 -- FORM AS A VALUE -------------------------------------------------- window.rsm
@@ -966,7 +977,7 @@ that is what you meant, then this property is missing its value:
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
 
-`:id` needs a symbol, but I found a string:
+`:id` needs a name without quotes, but I found a string:
 
 1| (Gtk.Box :id "x")
                 ^^^
@@ -1218,7 +1229,7 @@ The keyword `:id` has no value after it:
 1| (Gtk.Label :id)
               ^^^
 
-`:id` needs a symbol.
+`:id` needs a name without quotes, like `:id my_name`.
 
 
 -- MISSING TYPE ----------------------------------------------------- window.rsm
@@ -1567,7 +1578,7 @@ and the second one is here:
 
 -- DUPLICATE ID ----------------------------------------------------- window.rsm
 
-Two objects have the id `title`. The first one is here:
+The id `title` is used twice. The first one is here:
 
 2|   (Gtk.Label :id title)
                     ^^^^^
@@ -1940,6 +1951,8 @@ sets:
 1| (Gtk.Adjustment (margins :all 12))
                             ^^^^
 
+Only widgets have margins.
+
 
 -- NOT A WIDGET ----------------------------------------------------- window.rsm
 
@@ -1997,6 +2010,46 @@ Only a few signals do, like `notify::title`. Write `clicked` on its own.
 
 1| (Gtk.Box :spacing "twelve")
                      ^^^^^^^^
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:spacing` needs a whole number, but I found a string:
+
+1| (Gtk.Box :spacing "12")
+                     ^^^^
+
+Write it without quotes, like `:spacing 12`.
+
+
+-- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
+
+`:visible` needs `true` or `false`, but I found a string:
+
+1| (Gtk.Label :visible "true")
+                       ^^^^^^
+
+Write it without quotes, like `:visible true`.
+
+
+-- UNKNOWN PROPERTY ------------------------------------------------- window.rsm
+
+`Gtk.Label` has no property called `:zzzzzz`:
+
+1| (Gtk.Label :zzzzzz 1)
+              ^^^^^^^
+
+If it is new, the version of Gtk that is installed here may be too old.
+
+
+-- UNKNOWN SIGNAL --------------------------------------------------- window.rsm
+
+`Gtk.Button` has no signal called `zzzzzz`:
+
+1| (Gtk.Button (on zzzzzz f))
+                   ^^^^^^
+
+If it is new, the version of Gtk that is installed here may be too old.
 
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm

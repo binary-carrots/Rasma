@@ -499,7 +499,8 @@ pub enum Place {
     Menu,
     MenuItem,
     Tag,
-    Options,
+    /// Among the options of this form.
+    Options(Form),
 }
 
 /// The kind of value a keyword needs.
@@ -527,9 +528,6 @@ pub enum AttributeOwner {
     MenuItem,
     Section,
     Submenu,
-    Set,
-    Unset,
-    Layout,
-    Offsets,
-    Accessibility,
+    /// Any other form with attributes, like `layout`.
+    Form(Form),
 }

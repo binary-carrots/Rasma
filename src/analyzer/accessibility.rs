@@ -103,7 +103,7 @@ impl Analyzer<'_> {
         let mut items = Items::new(args);
         while let Some(item) = items.next() {
             let Some(name) = item.as_keyword() else {
-                self.unexpected(item, Place::Options, item.span);
+                self.unexpected(item, Place::Options(Form::Accessibility), item.span);
                 continue;
             };
             if element_of(name).is_none() {
@@ -118,7 +118,11 @@ impl Analyzer<'_> {
                 self.text_attribute(item, name, &mut items)
             };
             if let Some(attribute) = attribute {
-                self.add_attribute(&mut attributes, attribute, AttributeOwner::Accessibility);
+                self.add_attribute(
+                    &mut attributes,
+                    attribute,
+                    AttributeOwner::Form(Form::Accessibility),
+                );
             }
         }
         let content = attributes

@@ -5,7 +5,7 @@
 //! code the user wrote.
 
 use crate::ast::Node;
-use crate::error::{AttributeOwner, ErrorKind, Expected, Place};
+use crate::error::{ErrorKind, Expected, Place};
 use crate::model::{Body, Property, Scalar, Tag, TagContent, Text, Value};
 use crate::syntax::Form;
 
@@ -68,7 +68,7 @@ impl Analyzer<'_> {
         }
 
         let content = self
-            .property_list(args, AttributeOwner::Layout)
+            .property_list(args, Form::Layout)
             .into_iter()
             .map(|property| TagContent::Tag(named_tag("property", property)))
             .collect();

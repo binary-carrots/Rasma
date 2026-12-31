@@ -359,7 +359,7 @@ impl<'a> Analyzer<'a> {
     }
 
     /// Reads the `:property value` pairs of a form that sets properties.
-    fn property_list(&mut self, args: &[Node], owner: AttributeOwner) -> Vec<Attribute<Text>> {
+    fn property_list(&mut self, args: &[Node], form: Form) -> Vec<Attribute<Text>> {
         let mut attributes = Vec::new();
         let mut items = Items::new(args);
         while let Some(item) = items.next() {
@@ -371,10 +371,10 @@ impl<'a> Analyzer<'a> {
                         self.text_attribute(item, name, &mut items)
                     };
                     if let Some(attribute) = attribute {
-                        self.add_attribute(&mut attributes, attribute, owner);
+                        self.add_attribute(&mut attributes, attribute, AttributeOwner::Form(form));
                     }
                 }
-                None => self.unexpected(item, Place::Options, item.span),
+                None => self.unexpected(item, Place::Options(form), item.span),
             }
         }
         attributes

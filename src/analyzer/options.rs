@@ -78,7 +78,7 @@ impl Analyzer<'_> {
         let mut items = Items::new(args);
         while let Some(key) = items.next() {
             let Some(name) = key.as_keyword() else {
-                self.unexpected(key, Place::Options, key.span);
+                self.unexpected(key, Place::Options(form), key.span);
                 continue;
             };
             let Some(&(name, expected)) = spec.iter().find(|(allowed, _)| *allowed == name) else {

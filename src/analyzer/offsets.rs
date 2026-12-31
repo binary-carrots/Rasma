@@ -20,7 +20,7 @@ impl Analyzer<'_> {
         let mut items = Items::new(args);
         while let Some(item) = items.next() {
             let Some(name) = item.as_keyword() else {
-                self.unexpected(item, Place::Options, item.span);
+                self.unexpected(item, Place::Options(Form::Offsets), item.span);
                 continue;
             };
             let Some(value) = self.value_of(item, name, Some(Expected::Amount), &mut items) else {
@@ -37,7 +37,7 @@ impl Analyzer<'_> {
                     name_span: item.span,
                     span: item.span.to(value.span),
                 };
-                self.add_attribute(&mut offsets, offset, AttributeOwner::Offsets);
+                self.add_attribute(&mut offsets, offset, AttributeOwner::Form(Form::Offsets));
             }
         }
         let content = offsets
