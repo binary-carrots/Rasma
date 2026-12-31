@@ -11,6 +11,9 @@ repository = "https://github.com/binary-carrots/Rasma"
 clap = { version = "4.6.10", features = ["derive"] }
 quick-xml = "0.43"
 
+[profile.release]
+strip = true
+
 [lints.rust]
 unsafe_code = "forbid"
 

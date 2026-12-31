@@ -43,6 +43,13 @@ cargo clippy --all-targets
 cargo fmt --check
 ```
 
-All three should pass without warnings. If a snapshot changed on purpose, accept it with `INSTA_UPDATE=always cargo test` and read the difference before you commit it.
+All three should pass without warnings. GitHub runs them too, on Linux and macOS. If a snapshot changed on purpose, accept it with `INSTA_UPDATE=always cargo test` and read the difference before you commit it.
 
 Keep one change per commit. Moving code and changing what it does are two changes. Messages start with the kind of change, like `feat: add the strings form`, `fix:`, `refactor:` or `docs:`.
+
+## Making a release
+
+1. Set the version in `Cargo.toml`, and run `cargo check` to update `Cargo.lock`.
+2. Add a `## 1.2.3` section to `CHANGELOG.md`. It becomes the text of the release.
+3. Push a tag with a `v` in front, like `v1.2.3`. GitHub builds the programs and attaches them to a draft release.
+4. Read the draft on GitHub, and publish it.
