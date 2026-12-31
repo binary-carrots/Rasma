@@ -11,7 +11,7 @@
 //! 5. [`emitter`] turns the model into GtkBuilder XML.
 //!
 //! Problems are [`error::Error`] values, and advice is a [`warning::Warning`].
-//! [`render`] turns both into text.
+//! [`message`] has the words for both, and [`render`] shows them in a terminal.
 
 pub mod analyzer;
 pub mod ast;
@@ -23,6 +23,7 @@ pub mod emitter;
 pub mod error;
 pub mod gir;
 pub mod linter;
+pub mod message;
 pub mod model;
 mod output;
 pub mod reader;

@@ -24,7 +24,7 @@ Rasma takes a text file, checks it, and produces either **GtkBuilder XML** or a 
  model: objects, properties, children, menus, ...
     |   or: errors (plain data, not sentences)
     |         |
-    |         |   render   (render.rs)
+    |         |   message, render   (message.rs, render.rs)
     |         v
     |    sentences for people, with the source line and a caret
     |
@@ -172,7 +172,7 @@ Error {
 }
 ```
 
-It says **what** went wrong, **where**, and the **details** a message will need. Then `render.rs` turns it into words:
+It says **what** went wrong, **where**, and the **details** a message will need. Then `message.rs` finds the words for it, and `render.rs` shows them in the terminal:
 
 ```
 -- MISSING VALUE ---------------------------------------------------- broken.rsm
@@ -244,7 +244,8 @@ That separation is the heart of the design. You can improve the wording without 
 | `gir/parse.rs` | Reads one GIR file. |
 | `xml.rs` | XML elements, escaping and indentation. |
 | `output.rs` | Where the result goes, without destroying what people wrote. |
-| `render.rs` | Errors and warnings to readable sentences, with the source line and caret. |
+| `message.rs` | The words for every error and warning. |
+| `render.rs` | Shows messages in a terminal, with the source line and carets, in 80 columns. |
 | `suggest.rs` | "Did you mean ...?": finds the closest name to a typo. |
 | `compiler.rs` | Runs the stages in order. The command line and other programs start here. |
 | `cli.rs`, `main.rs` | The command line. `cli.rs` reads the file, and only `main.rs` prints. |
@@ -255,7 +256,7 @@ A rule of thumb for finding things:
 - *"The text is read wrongly"* is `reader.rs`.
 - *"The language should accept or reject X"* is the `analyzer/` folder.
 - *"GTK has or does not have X"* is the `checker/` folder.
-- *"The message says the wrong thing"* is `render.rs`.
+- *"The message says the wrong thing"* is `message.rs`. *"The message looks wrong"* is `render.rs`.
 
 ### A suggested reading order
 
@@ -266,7 +267,7 @@ A rule of thumb for finding things:
 5. `model.rs`: the types the analyzer produces.
 6. `analyzer/mod.rs`, `analyzer/top_level.rs`, then `analyzer/object.rs`.
 7. `analyzer/shorthand.rs`: a small, complete example of adding a feature.
-8. `render.rs`: a long table of messages. Easy once you have seen three.
+8. `message.rs`: a long table of messages. Easy once you have seen three.
 
 ---
 
@@ -604,10 +605,12 @@ pub(super) fn margins(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
 
 Nothing after the analyzer knows that `margins` exists.
 
-### `render.rs`: sentences
+### `message.rs` and `render.rs`: sentences
 
-- `describe` is one big `match` with a message for every error kind. A message is a title and a list of parts: text, or an excerpt of the source.
-- `excerpt` draws the source line and the carets. It copies tabs into the padding and counts characters the way the reader does, so the carets line up.
+`message.rs` has the words, and `render.rs` shows them in a terminal. They are apart because an editor shows the same words in its own way.
+
+- `describe`, in `message.rs`, is one big `match` with a message for every error kind. A message is a title and a list of parts: text, or an excerpt of the source.
+- `excerpt`, in `render.rs`, draws the source line and the carets. It copies tabs into the padding and counts characters the way the reader does, so the carets line up.
 - `render_errors` handles several errors, with the "... and 3 more errors not shown" line.
 
 One row of the table:
@@ -684,7 +687,7 @@ Do them on a scratch branch so nothing needs to stay.
 
 1. **Look at your own file (5 minutes).** Run it with `--model` and find where each of your properties went. Then run it with `--ast` and compare.
 
-2. **Change a message (10 minutes).** In `render.rs`, change the words of the `MissingValue` message. Run the tests and read the difference. Then accept the new snapshot, or revert.
+2. **Change a message (10 minutes).** In `message.rs`, change the words of the `MissingValue` message. Run the tests and read the difference. Then accept the new snapshot, or revert.
 
 3. **Add an alias (20 minutes).** Make `(margins :vertical 12)` mean the same as `:block`. You will touch `MARGIN_OPTIONS` and `MARGIN_SIDES`, and the compiler will tell you which numbers in their types to change. Then add a row to the `margins` test. What should happen if someone gives both `:block` and `:vertical`? Decide, and make a test say so.
 
