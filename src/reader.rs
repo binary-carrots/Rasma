@@ -18,9 +18,15 @@ pub fn read_all(source: &str) -> Result<Vec<Node>, Error> {
     Ok(forms)
 }
 
+/// How many brackets can be open at once. No interface needs this many, and
+/// without a limit the program would run out of memory for them, and crash.
+const MAX_DEPTH: usize = 128;
+
 struct Reader<'a> {
     source: &'a str,
     position: Position,
+    /// How many brackets are open.
+    depth: usize,
     /// The collections in the current top-level form that the indentation
     /// says should have ended earlier. They only matter if a closer turns out
     /// to be missing.
@@ -52,6 +58,7 @@ impl<'a> Reader<'a> {
         Reader {
             source,
             position: Position::START,
+            depth: 0,
             suspects: Vec::new(),
         }
     }
@@ -113,7 +120,13 @@ impl<'a> Reader<'a> {
             return self.read_string();
         }
         if let Some(collection) = Collection::from_opener(character) {
-            return self.read_collection(collection);
+            if self.depth == MAX_DEPTH {
+                return Err(self.error_here(ErrorKind::TooDeep { limit: MAX_DEPTH }));
+            }
+            self.depth += 1;
+            let node = self.read_collection(collection);
+            self.depth -= 1;
+            return node;
         }
         if Collection::from_closer(character).is_some() {
             return Err(self.error_here(ErrorKind::UnexpectedCloser { character }));

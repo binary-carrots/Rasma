@@ -103,9 +103,12 @@ fn run_file(args: &Args) -> Outcome {
         }
     };
 
-    let mut result = compiler::compile(&source);
+    // some editors put an invisible mark at the start of a file
+    let source = source.strip_prefix('\u{feff}').unwrap_or(&source);
+
+    let mut result = compiler::compile(source);
     if let (Err(errors), Some(forms), false) = (&mut result.model, &result.forms, args.no_gir) {
-        compiler::explain(errors, forms, &source, &gir::search_path());
+        compiler::explain(errors, forms, source, &gir::search_path());
     }
     let mut parts = trees(&result, args);
     let file = args.file.display().to_string();
@@ -119,7 +122,7 @@ fn run_file(args: &Args) -> Outcome {
         Outcome {
             exit: 1,
             out: parts.join("\n\n"),
-            err: render::render_errors(errors, &source, &options),
+            err: render::render_errors(errors, source, &options),
         }
     };
     let model = match &result.model {
@@ -147,7 +150,7 @@ fn run_file(args: &Args) -> Outcome {
     } else {
         render::render_warnings(
             &warnings,
-            &source,
+            source,
             &options("Raise --max-errors to see them."),
         )
     };

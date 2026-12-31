@@ -40,6 +40,10 @@ pub enum ErrorKind {
         count: usize,
     },
     UnsupportedSyntax(Unsupported),
+    /// More brackets inside each other than `limit`.
+    TooDeep {
+        limit: usize,
+    },
 
     // Analyzer errors
     MalformedForm(Form),
@@ -301,6 +305,7 @@ impl ErrorKind {
             ErrorKind::MismatchedCloser { .. } => "mismatched-closer",
             ErrorKind::OddMap { .. } => "odd-map",
             ErrorKind::UnsupportedSyntax(_) => "unsupported-syntax",
+            ErrorKind::TooDeep { .. } => "too-deep",
             ErrorKind::MalformedForm(_) => "malformed-form",
             ErrorKind::EmptyMenuItem => "empty-menu-item",
             ErrorKind::MissingMenuId => "missing-menu-id",

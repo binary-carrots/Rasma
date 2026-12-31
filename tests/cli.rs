@@ -205,6 +205,12 @@ fn files_that_cannot_be_read() {
 }
 
 #[test]
+fn a_byte_order_mark_is_skipped() {
+    let path = file("mark", "\u{feff}(using Gtk 4.0)\n(Gtk.Label)");
+    assert_eq!(rasma(&["--print", &path]).exit, 0);
+}
+
+#[test]
 fn usage_errors() {
     for (args, message) in [
         (vec![], "Usage: rasma"),

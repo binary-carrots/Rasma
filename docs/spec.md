@@ -110,6 +110,8 @@ These rules describe how the reader turns text into values.
 
 **Symbols.** Any other word is a symbol. Symbols may contain dots (`Gtk.Label`), slashes (`app/MyWidget`) and other characters, but cannot start with `#`, `\` or `^`.
 
+**Nesting.** At most 128 brackets can be open at once.
+
 **Unsupported syntax.** Sets (`#{}`), tagged literals, discard forms (`#_`), character literals and metadata (`^`) are not part of the language. The reader reports them as errors.
 
 ## 3. Properties and children

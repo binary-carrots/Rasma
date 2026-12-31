@@ -222,6 +222,16 @@ I found a `^`, which Rasma does not support:
 Rasma has no metadata.
 
 
+-- TOO MANY OPEN BRACKETS ------------------------------------------- window.rsm
+
+I found more than 128 brackets inside each other:
+
+129| (a
+     ^
+
+Are some closing brackets missing before this one?
+
+
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
 
 I did not expect an integer at the top level of a file:

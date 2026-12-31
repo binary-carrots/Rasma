@@ -537,3 +537,15 @@ fn a_complete_example() {
     let trees: Vec<String> = read(source).iter().map(format_tree).collect();
     insta::assert_snapshot!(trees.join("\n"));
 }
+
+#[test]
+fn deep_nesting() {
+    let nested = |depth| format!("{}{}", "(".repeat(depth), ")".repeat(depth));
+    assert!(read_all(&nested(128)).is_ok());
+    let error = read_all(&nested(129)).unwrap_err();
+    assert_eq!(error.kind, ErrorKind::TooDeep { limit: 128 });
+    assert_eq!(error.span.start.offset, 128);
+    assert!(read_all(&"(".repeat(200_000)).is_err());
+    // what is next to each other does not count
+    assert!(read_all(&"(a (b))".repeat(200)).is_ok());
+}

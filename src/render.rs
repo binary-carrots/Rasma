@@ -274,6 +274,12 @@ fn describe(error: &Error) -> Message {
                 Unsupported::Backslash => "Rasma has no character literals. Use a string instead.",
                 Unsupported::Caret => "Rasma has no metadata.",
             }),
+        ErrorKind::TooDeep { limit } => Message::new("TOO MANY OPEN BRACKETS")
+            .text(format!(
+                "I found more than {limit} brackets inside each other:"
+            ))
+            .excerpt(span)
+            .text("Are some closing brackets missing before this one?"),
 
         ErrorKind::MalformedForm(form) => malformed(form.name(), form.usage(), span),
         ErrorKind::EmptyMenuItem => {

@@ -295,3 +295,15 @@ fn templates_of_list_items() {
                         :label (bind (lookup template :item :as app/Song :title))))))))))";
     insta::assert_snapshot!(emitted(source));
 }
+
+/// The deepest file that the reader accepts goes through every stage.
+#[test]
+fn deep_nesting() {
+    let source = format!(
+        "(using Gtk 4.0){}{}",
+        "(Gtk.Box ".repeat(128),
+        ")".repeat(128)
+    );
+    let model = compile(&source).model.unwrap();
+    assert_eq!(emit(&model, "deep.rsm").matches("<child>").count(), 127);
+}

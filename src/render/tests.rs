@@ -348,6 +348,7 @@ fn every_message() {
     ];
 
     let mut messages: Vec<String> = reader_sources.iter().map(|s| render(s)).collect();
+    messages.push(render(&"(a\n".repeat(129)));
     messages.extend(analyzer_sources.iter().map(|s| render(&with_gtk(s))));
     messages.extend(checker_sources.iter().map(|s| render(&with_gtk(s))));
     messages.push(render("(Gtk.Window\n  :title \"Hello\")"));
