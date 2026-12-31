@@ -502,6 +502,12 @@ fn contents(&mut self, args: &[Node], owner: Owner) -> Contents {
             }
             NodeKind::List(list) => self.list_in_object(&mut contents.body, owner, item, list),
             NodeKind::Map(_) => self.report(ErrorKind::MapNotSupported, item.span),
+            NodeKind::Symbol(name)
+                if is_lowercase_name(name) && items.next_value().is_some() =>
+            {
+                let name = name.to_string();
+                self.report(ErrorKind::PropertyWithoutColon { name }, item.span);
+            }
             _ => self.unexpected(item, Place::Object, item.span),
         }
     }
@@ -513,6 +519,7 @@ fn contents(&mut self, args: &[Node], owner: Owner) -> Contents {
 - `items` is what is left to look at. `items.next()` takes one.
 - A **keyword** is `:id`, or `:extends` in a template, or an ordinary property. Each of these also takes the value that follows it from `items`.
 - A **list** can be many things: a child, a relation, a signal, a tag, a shorthand form. `list_in_object` decides which.
+- A **name with a value after it**, like `spacing 6`, is a property that lost its colon. Both are taken, so there is only one error.
 - **Anything else** is reported, and the loop goes on.
 
 `set_id`, in `analyzer/ids.rs`, is a good small example of a rule:
