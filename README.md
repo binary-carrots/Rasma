@@ -15,7 +15,7 @@ Rasma aims to provide:
 - **API validation:** Validate GTK, GLib, GObject, and libadwaita types, properties, signals, and relationships.
 - **Useful diagnostics:** Provide clear errors with source locations.
 - **Build integration:** Support integration with Meson and existing GTK development workflows.
-- **Developer tooling:** Eventually provide formatting, import capabilities, and a graphical editor.
+- **Developer tooling:** A language server, a highlighter and a formatter are next.
 
 ## Example
 
@@ -40,6 +40,72 @@ Rasma aims to provide:
 ```
 
 The [examples](examples) folder has more, and [docs/spec.md](docs/spec.md) describes the whole language.
+
+## Installing
+
+Download the program for Linux or macOS from the [releases](https://github.com/binary-carrots/Rasma/releases), unpack it, and put `rasma` in a folder of your `PATH`, like `~/.local/bin`. The Linux ones run on every distribution, on x86-64 or ARM (`arm64`) processors.
+
+The macOS ones are not signed, so macOS may refuse to open it after a download in a browser. This allows it:
+
+```bash
+xattr -d com.apple.quarantine rasma
+```
+
+Or build it yourself, with [Rust](https://rustup.rs) 1.88 or later:
+
+```bash
+cargo install --git https://github.com/binary-carrots/Rasma
+```
+
+Rasma checks an interface against the `.gir` files of GTK and the other libraries it uses. They come with the development packages:
+
+| System | Command |
+|---|---|
+| Fedora | `sudo dnf install gtk4-devel libadwaita-devel` |
+| openSUSE | `sudo zypper install gtk4-devel libadwaita-devel` |
+| Debian, Ubuntu | `sudo apt install libgtk-4-dev libadwaita-1-dev` |
+| Arch | `sudo pacman -S gtk4 libadwaita` |
+| macOS | `brew install gtk4 libadwaita` |
+
+Without them, `--no-gir` compiles and skips these checks.
+
+## Using it
+
+```bash
+rasma window.rsm                           # writes window.ui
+rasma window.rsm -o main.ui                # write to another file
+rasma --print window.rsm                   # print the result, write nothing
+rasma --max-errors 3 window.rsm            # show only the first 3 errors
+rasma --hide untranslated-text window.rsm  # hide one kind of warning
+rasma --no-warnings window.rsm             # hide all of them
+rasma --no-gir window.rsm                  # skip the checks that need .gir files
+```
+
+The result is written next to the source. An existing `.ui` file is only replaced if Rasma generated it, unless you name it with `-o`.
+
+### Using it with Meson
+
+Add a target for each file. A mistake in a `.rsm` file then stops the build with a message.
+
+```meson
+gnome = import('gnome')
+rasma = find_program('rasma')
+
+ui_files = []
+foreach name : ['window', 'dialog']
+  ui_files += custom_target(name + '-ui',
+    input: name + '.rsm',
+    output: name + '.ui',
+    command: [rasma, '@INPUT@', '-o', '@OUTPUT@'],
+  )
+endforeach
+
+resources = gnome.compile_resources('app-resources', 'app.gresource.xml',
+  dependencies: ui_files,
+)
+```
+
+The `.gresource.xml` file lists the `.ui` files by name, as `window.ui` and `dialog.ui`.
 
 ## Design
 
@@ -76,106 +142,28 @@ The project is structured around a reusable compiler library and a command-line 
 
 ## Development
 
-### Requirements
-
-- [Rust](https://rustup.rs) 1.88 or later
-- The development packages of GTK and the other libraries an interface uses. They have the `.gir` files that Rasma checks it against.
-
-### Running
-
-Clone the repository:
-
 ```bash
 git clone https://github.com/binary-carrots/Rasma
 cd Rasma
-```
-
-Run the project:
-
-```bash
-cargo run -- examples/hello.rsm             # writes examples/hello.ui
-```
-
-The result is written next to the source. An existing `.ui` file is only replaced if Rasma generated it, unless you name it with `-o`.
-
-Options:
-
-```bash
-cargo run -- hello.rsm -o main.ui           # write to another file
-cargo run -- --print examples/hello.rsm     # print the result, write nothing
-cargo run -- --ast examples/hello.rsm       # print the syntax tree
-cargo run -- --model examples/hello.rsm     # print the analyzer's model
-cargo run -- --max-errors 3 file.rsm        # show only the first 3 errors
-cargo run -- --hide untranslated-text a.rsm # hide one kind of warning
-cargo run -- --no-warnings hello.rsm        # hide all of them
-cargo run -- --no-gir hello.rsm             # skip the checks that need .gir files
-```
-
-### Using it with Meson
-
-Install Rasma with `cargo install --path .`, and add a target for each file. A mistake in a `.rsm` file then stops the build with a message.
-
-```meson
-gnome = import('gnome')
-rasma = find_program('rasma')
-
-ui_files = []
-foreach name : ['window', 'dialog']
-  ui_files += custom_target(name + '-ui',
-    input: name + '.rsm',
-    output: name + '.ui',
-    command: [rasma, '@INPUT@', '-o', '@OUTPUT@'],
-  )
-endforeach
-
-resources = gnome.compile_resources('app-resources', 'app.gresource.xml',
-  dependencies: ui_files,
-)
-```
-
-The `.gresource.xml` file lists the `.ui` files by name, as `window.ui` and `dialog.ui`.
-
-New to the code? Start with [docs/how-it-works.md](docs/how-it-works.md), a guided tour with real traces, a Rust primer and exercises. Before you change something, read [CONTRIBUTING.md](CONTRIBUTING.md).
-
-### Running tests
-
-```bash
+cargo run -- --print examples/hello.rsm  # compile an example
+cargo run -- --ast examples/hello.rsm    # print the syntax tree
+cargo run -- --model examples/hello.rsm  # print the analyzer's model
 cargo test
 ```
 
+New to the code? Start with [docs/how-it-works.md](docs/how-it-works.md), a guided tour with real traces, a Rust primer and exercises. Before you change something, read [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Project status
 
-<mark>Early development</mark>
+Rasma compiles whole interfaces, and the language is small and mostly settled. A later version may still change details, which the [changelog](CHANGELOG.md) will list.
 
-Rasma compiles whole interfaces, but the language can still change. What works:
+What does not work yet: `xgettext` does not find the translatable strings in the templates of list items in a `.ui` file.
 
-- **Reader:** strings with escapes, lists, vectors, maps, keywords, numbers with range checks, comments, and source spans on everything.
-- **Analyzer:** objects, properties, children, relations, templates, signals, bindings, expressions, translatable strings, the translation domain, custom tags, the shorthand forms (`margins`, `layout`, `accessibility`, `styles`, `strings`, `widgets`, `offsets`, `mark`, `response`, `condition`, `set`, `unset`), menus, ids and references. It collects every error it finds.
-- **Checker:** compares types, properties, signals, enum values and the kinds of values with the GIR files of the libraries.
-- **Warnings:** text that cannot be translated, and libraries that are not used.
-- **Diagnostics:** errors are data, and a renderer turns them into readable messages with the source line and a caret.
-- **Emitter:** writes objects, templates, properties, children, relations, signals, translatable strings, custom tags, the shorthand forms, menus, action targets, bindings, expressions and the templates of list items as GtkBuilder XML.
-- **Command line:** compiles a file or reports its errors, or prints the tree or the model.
+What is next:
 
-What does not work yet:
-
-- **Finding translatable strings.** `xgettext` does not see the strings in the templates of list items in a `.ui` file.
-
-## Roadmap
-
-- [x] Establish the project structure.
-- [x] Implement the reader: tokens, strings, collections, spans.
-- [x] Introduce AST nodes and source spans.
-- [x] Report errors as data, with readable messages.
-- [x] Analyze the structure of a file: forms, ids, references, shorthand, menus.
-- [x] Check types, properties, signals and values against GIR files.
-- [x] Check enum values.
-- [x] Generate GtkBuilder XML.
-- [x] Work with Meson, through a custom target.
-- [ ] Extract translatable strings into a `.pot` file.
-- [x] Support expressions in bindings.
-- [ ] Implement formatting and `.ui` import.
-- [ ] Explore graphical editor tooling.
+- A highlighter, a language server and a formatter, for GNOME Builder first.
+- Extracting translatable strings into a `.pot` file.
+- Importing `.ui` files.
 
 ## Philosophy
 
