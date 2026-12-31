@@ -11,8 +11,7 @@ impl Analyzer<'_> {
     /// `(widgets button1 button2)` becomes a `<widgets>` element, which fills
     /// a `Gtk.SizeGroup`.
     pub(super) fn widgets(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
-        if args.is_empty() {
-            self.report(ErrorKind::MalformedForm(Form::Widgets), node.span);
+        if self.reject_empty(Form::Widgets, node, args) {
             return;
         }
 
@@ -34,19 +33,12 @@ impl Analyzer<'_> {
         let content = ids
             .into_iter()
             .map(|(id, span)| {
-                TagContent::Tag(Tag {
-                    name: "widget".to_string(),
-                    attributes: vec![attribute("name", Scalar::symbol(id, span))],
-                    content: vec![],
-                    span,
-                })
+                TagContent::Tag(
+                    Tag::new("widget", vec![], span)
+                        .with(attribute("name", Scalar::symbol(id, span))),
+                )
             })
             .collect();
-        body.tags.push(Tag {
-            name: "widgets".to_string(),
-            attributes: vec![],
-            content,
-            span: node.span,
-        });
+        body.tags.push(Tag::new("widgets", content, node.span));
     }
 }

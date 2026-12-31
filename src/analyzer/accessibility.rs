@@ -95,8 +95,7 @@ impl Analyzer<'_> {
     /// `(accessibility :label "Close" :described-by hint)` becomes an
     /// `<accessibility>` element.
     pub(super) fn accessibility(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
-        if args.is_empty() {
-            self.report(ErrorKind::MalformedForm(Form::Accessibility), node.span);
+        if self.reject_empty(Form::Accessibility, node, args) {
             return;
         }
 
@@ -129,12 +128,8 @@ impl Analyzer<'_> {
                 Some(TagContent::Tag(named_tag(element, named)))
             })
             .collect();
-        body.tags.push(Tag {
-            name: "accessibility".to_string(),
-            attributes: vec![],
-            content,
-            span: node.span,
-        });
+        body.tags
+            .push(Tag::new("accessibility", content, node.span));
     }
 
     fn unknown_accessibility_name(&mut self, key: &Node, name: &str) {

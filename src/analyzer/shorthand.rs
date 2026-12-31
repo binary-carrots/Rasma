@@ -63,8 +63,7 @@ impl Analyzer<'_> {
     /// a widget in its parent. Any name is accepted, because the valid ones
     /// depend on the parent.
     pub(super) fn layout(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
-        if args.is_empty() {
-            self.report(ErrorKind::MalformedForm(Form::Layout), node.span);
+        if self.reject_empty(Form::Layout, node, args) {
             return;
         }
 
@@ -73,40 +72,26 @@ impl Analyzer<'_> {
             .into_iter()
             .map(|property| TagContent::Tag(named_tag("property", property)))
             .collect();
-        body.tags.push(Tag {
-            name: "layout".to_string(),
-            attributes: vec![],
-            content,
-            span: node.span,
-        });
+        body.tags.push(Tag::new("layout", content, node.span));
     }
 
     /// `(styles "suggested-action" "pill")` becomes a `<style>` element,
     /// which, unlike the `:css-classes` property, keeps the classes the
     /// widget adds itself.
     pub(super) fn styles(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
-        if args.is_empty() {
-            self.report(ErrorKind::MalformedForm(Form::Styles), node.span);
+        if self.reject_empty(Form::Styles, node, args) {
             return;
         }
 
         let mut content = Vec::new();
         for class in args {
             match Scalar::from_node(class).filter(|_| class.as_string().is_some()) {
-                Some(name) => content.push(TagContent::Tag(Tag {
-                    name: "class".to_string(),
-                    attributes: vec![attribute("name", name)],
-                    content: vec![],
-                    span: class.span,
-                })),
+                Some(name) => content.push(TagContent::Tag(
+                    Tag::new("class", vec![], class.span).with(attribute("name", name)),
+                )),
                 None => self.unexpected(class, Place::Styles, class.span),
             }
         }
-        body.tags.push(Tag {
-            name: "style".to_string(),
-            attributes: vec![],
-            content,
-            span: node.span,
-        });
+        body.tags.push(Tag::new("style", content, node.span));
     }
 }

@@ -1,5 +1,5 @@
 //! What a file means, once the shorthand is expanded and the structure has
-//! been checked. This is what the analyzer produces and the emitter will read.
+//! been checked. This is what the analyzer produces and the emitter reads.
 //!
 //! The types only allow what the language allows: for example, the attributes
 //! of a tag are always scalars.
@@ -143,6 +143,21 @@ pub struct Tag {
 }
 
 impl Tag {
+    /// A tag without attributes.
+    pub fn new(name: &str, content: Vec<TagContent>, span: Span) -> Tag {
+        Tag {
+            name: name.to_string(),
+            attributes: vec![],
+            content,
+            span,
+        }
+    }
+
+    pub fn with(mut self, attribute: Attribute<Scalar>) -> Tag {
+        self.attributes.push(attribute);
+        self
+    }
+
     /// The attribute called `attribute`, if it holds a name.
     pub fn name_in(&self, attribute: &str) -> Option<(&Attribute<Scalar>, &str)> {
         let attribute = self.attributes.iter().find(|a| a.name == attribute)?;

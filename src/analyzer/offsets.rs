@@ -1,7 +1,7 @@
 //! `(offsets ...)`: the named levels of a level bar.
 
 use crate::ast::Node;
-use crate::error::{AttributeOwner, ErrorKind, Expected, Place};
+use crate::error::{AttributeOwner, Expected, Place};
 use crate::model::{Attribute, Body, Scalar, Tag, TagContent};
 use crate::syntax::Form;
 
@@ -12,8 +12,7 @@ impl Analyzer<'_> {
     /// `(offsets :low 0.3 :almost-full 0.9)` becomes an `<offsets>` element,
     /// which names the levels of a `Gtk.LevelBar`.
     pub(super) fn offsets(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
-        if args.is_empty() {
-            self.report(ErrorKind::MalformedForm(Form::Offsets), node.span);
+        if self.reject_empty(Form::Offsets, node, args) {
             return;
         }
 
@@ -44,22 +43,16 @@ impl Analyzer<'_> {
         let content = offsets
             .into_iter()
             .map(|offset| {
-                TagContent::Tag(Tag {
-                    name: "offset".to_string(),
-                    attributes: vec![
-                        attribute("name", Scalar::symbol(&offset.name, offset.name_span)),
-                        attribute("value", offset.value),
-                    ],
-                    content: vec![],
-                    span: offset.span,
-                })
+                TagContent::Tag(
+                    Tag::new("offset", vec![], offset.span)
+                        .with(attribute(
+                            "name",
+                            Scalar::symbol(&offset.name, offset.name_span),
+                        ))
+                        .with(attribute("value", offset.value)),
+                )
             })
             .collect();
-        body.tags.push(Tag {
-            name: "offsets".to_string(),
-            attributes: vec![],
-            content,
-            span: node.span,
-        });
+        body.tags.push(Tag::new("offsets", content, node.span));
     }
 }

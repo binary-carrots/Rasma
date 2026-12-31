@@ -1,7 +1,7 @@
 //! `(strings ...)`: the items of a list of strings.
 
 use crate::ast::Node;
-use crate::error::{ErrorKind, Place};
+use crate::error::Place;
 use crate::model::{Body, Tag, TagContent};
 use crate::syntax::Form;
 
@@ -11,8 +11,7 @@ impl Analyzer<'_> {
     /// `(strings "Violin" (_ "Harp"))` becomes an `<items>` element, which
     /// fills a `Gtk.StringList`.
     pub(super) fn strings(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
-        if args.is_empty() {
-            self.report(ErrorKind::MalformedForm(Form::Strings), node.span);
+        if self.reject_empty(Form::Strings, node, args) {
             return;
         }
 
@@ -23,19 +22,13 @@ impl Analyzer<'_> {
                 continue;
             }
             if let Some(text) = self.text(item).flatten() {
-                content.push(TagContent::Tag(Tag {
-                    name: "item".to_string(),
-                    attributes: vec![],
-                    content: vec![TagContent::Text(text)],
-                    span: item.span,
-                }));
+                content.push(TagContent::Tag(Tag::new(
+                    "item",
+                    vec![TagContent::Text(text)],
+                    item.span,
+                )));
             }
         }
-        body.tags.push(Tag {
-            name: "items".to_string(),
-            attributes: vec![],
-            content,
-            span: node.span,
-        });
+        body.tags.push(Tag::new("items", content, node.span));
     }
 }

@@ -2,7 +2,7 @@
 
 use crate::ast::{Node, Span};
 use crate::error::{AttributeOwner, ErrorKind, Place};
-use crate::model::{Body, Scalar, Tag, TagContent};
+use crate::model::{Attribute, Body, Scalar, Tag, TagContent};
 use crate::syntax::Form;
 
 use super::{Analyzer, attribute};
@@ -11,45 +11,33 @@ impl Analyzer<'_> {
     /// `(set box :orientation vertical)` becomes one `<setter>` element per
     /// property. Unlike with a plain `tag`, the object can be checked.
     pub(super) fn set(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
-        let Some((id_node, id, rest)) = args
-            .split_first()
-            .and_then(|(first, rest)| Some((first, first.as_symbol()?, rest)))
-            .filter(|(_, _, rest)| !rest.is_empty())
-        else {
-            self.report(ErrorKind::MalformedForm(Form::Set), node.span);
+        let Some((object, rest)) = self.changed_object(Form::Set, node, args) else {
             return;
         };
-        self.refer_to_id(id, id_node.span);
         let attributes = self.property_list(rest, AttributeOwner::Set);
         for property in &attributes {
             self.refer_to_menu(&property.name, &property.value);
         }
-        body.tags.extend(attributes.into_iter().map(|property| Tag {
-            name: "setter".to_string(),
-            attributes: vec![
-                attribute("object", Scalar::symbol(id, id_node.span)),
-                attribute(
-                    "property",
-                    Scalar::symbol(&property.name, property.name_span),
-                ),
-            ],
-            content: vec![TagContent::Text(property.value)],
-            span: property.span,
+        body.tags.extend(attributes.into_iter().map(|property| {
+            Tag::new(
+                "setter",
+                vec![TagContent::Text(property.value)],
+                property.span,
+            )
+            .with(object.clone())
+            .with(attribute(
+                "property",
+                Scalar::symbol(&property.name, property.name_span),
+            ))
         }));
     }
 
     /// `(unset button :child)` becomes an empty `<setter>` element for each
     /// property, which clears it.
     pub(super) fn unset(&mut self, body: &mut Body, node: &Node, args: &[Node]) {
-        let Some((id_node, id, properties)) = args
-            .split_first()
-            .and_then(|(first, rest)| Some((first, first.as_symbol()?, rest)))
-            .filter(|(_, _, rest)| !rest.is_empty())
-        else {
-            self.report(ErrorKind::MalformedForm(Form::Unset), node.span);
+        let Some((object, properties)) = self.changed_object(Form::Unset, node, args) else {
             return;
         };
-        self.refer_to_id(id, id_node.span);
         let mut names: Vec<(&str, Span)> = Vec::new();
         for property in properties {
             let Some(name) = property.as_keyword() else {
@@ -65,14 +53,30 @@ impl Analyzer<'_> {
             }
             names.push((name, property.span));
         }
-        body.tags.extend(names.into_iter().map(|(name, span)| Tag {
-            name: "setter".to_string(),
-            attributes: vec![
-                attribute("object", Scalar::symbol(id, id_node.span)),
-                attribute("property", Scalar::symbol(name, span)),
-            ],
-            content: vec![],
-            span,
+        body.tags.extend(names.into_iter().map(|(name, span)| {
+            Tag::new("setter", vec![], span)
+                .with(object.clone())
+                .with(attribute("property", Scalar::symbol(name, span)))
         }));
+    }
+
+    /// Splits the arguments of a `set` or an `unset` into the object it changes,
+    /// as an attribute, and the rest. Reports the form if either is missing.
+    fn changed_object<'n>(
+        &mut self,
+        form: Form,
+        node: &Node,
+        args: &'n [Node],
+    ) -> Option<(Attribute<Scalar>, &'n [Node])> {
+        let parts = match args {
+            [first, rest @ ..] if !rest.is_empty() => first.as_symbol().map(|id| (first, id, rest)),
+            _ => None,
+        };
+        let Some((first, id, rest)) = parts else {
+            self.report(ErrorKind::MalformedForm(form), node.span);
+            return None;
+        };
+        self.refer_to_id(id, first.span);
+        Some((attribute("object", Scalar::symbol(id, first.span)), rest))
     }
 }

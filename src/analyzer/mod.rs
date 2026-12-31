@@ -162,12 +162,7 @@ fn named_tag(element: &str, named: Attribute<Text>) -> Tag {
 fn shared_tag<'b>(body: &'b mut Body, name: &str, span: Span) -> &'b mut Vec<TagContent> {
     let position = body.tags.iter().position(|tag| tag.name == name);
     let position = position.unwrap_or_else(|| {
-        body.tags.push(Tag {
-            name: name.to_string(),
-            attributes: vec![],
-            content: vec![],
-            span,
-        });
+        body.tags.push(Tag::new(name, vec![], span));
         body.tags.len() - 1
     });
     &mut body.tags[position].content
@@ -189,6 +184,14 @@ impl<'a> Analyzer<'a> {
 
     fn report(&mut self, kind: ErrorKind, span: Span) {
         self.errors.push(Error { kind, span });
+    }
+
+    /// Reports `form` if there is nothing in it. Returns whether it did.
+    fn reject_empty(&mut self, form: Form, node: &Node, args: &[Node]) -> bool {
+        if args.is_empty() {
+            self.report(ErrorKind::MalformedForm(form), node.span);
+        }
+        args.is_empty()
     }
 
     fn unexpected(&mut self, found: impl Into<Found>, place: Place, span: Span) {
