@@ -42,7 +42,7 @@ Rasma takes a text file, checks it, and produces either **GtkBuilder XML** or a 
 
 Five ideas explain most of the design:
 
-1. **The types say what is possible.** A node is one of ten kinds, an error is one of about thirty. If you forget to handle one, the program does not compile.
+1. **The types say what is possible.** A node is one of ten kinds, an error is one of about seventy. If you forget to handle one, the program does not compile.
 2. **Errors are values.** An error says what went wrong and where. A different file turns it into a sentence.
 3. **The analyzer keeps going.** It writes problems down and carries on, so you see all of them in one run.
 4. **Each stage has one job** and knows nothing about the stages after it.
@@ -182,7 +182,7 @@ The keyword `:spacing` has no value after it:
 4|   :spacing)
      ^^^^^^^^
 
-Every keyword needs exactly one value, like `:spacing 12`.
+Every keyword needs one value, like `:spacing 12` or `:label "Hello"`.
 ```
 
 That separation is the heart of the design. You can improve the wording without touching any rule, and change a rule without touching any wording.
@@ -303,21 +303,17 @@ So a node is a string with some text, *or* an integer with a number, *or* a list
 `match` looks at a value and picks the first pattern that fits. Patterns can also take the data out:
 
 ```rust
-fn allowed_place(form: Form) -> &'static str {
-    match form {
-        Form::Using => "at the top level of a file.",
-        Form::Menu => "at the top level of a file, or as the value of a property.",
-        Form::On | Form::Tag | Form::Margins | Form::Styles => {
-            "directly inside an object or a template."
-        }
-        Form::Set => "directly inside an `Adw.Breakpoint`.",
-        Form::Translate | Form::Bind => "as the value of a property.",
-        Form::Template => "at the top level of a file, or directly inside an object.",
+pub(super) fn variant_type(value: &Scalar) -> &'static str {
+    match value.kind {
+        ScalarKind::String(_) | ScalarKind::Symbol(_) => "s",
+        ScalarKind::Integer(_) => "i",
+        ScalarKind::Float(_) => "d",
+        ScalarKind::Boolean(_) => "b",
     }
 }
 ```
 
-`|` means "or". The compiler checks that **every** variant is handled. If you add a form to the language, it refuses to build until you have said where that form is allowed. This is the main reason the project is written in Rust.
+`|` means "or". The compiler checks that **every** variant is handled. If you add a kind of value to the language, it refuses to build until you have said which type GTK needs for it. This is the main reason the project is written in Rust.
 
 ### `Option` and `Result`: maybe, and success or failure
 
@@ -328,12 +324,16 @@ There is no `null`. A value that may be missing is an `Option`: either `Some(val
 ### `?`: stop here if it failed
 
 ```rust
-fn property(&mut self, key: &Node, name: &str, items: &mut Items) -> Option<Property> {
-    let value_node = self.value_of(key, name, None, items)?;
-    Some(Property {
+pub(super) fn target_attribute(
+    &mut self,
+    key: &Node,
+    name: &str,
+    items: &mut Items,
+) -> Option<Attribute<Text>> {
+    let value_node = self.value_of(key, name, Some(Expected::Target), items)?;
+    Some(Attribute {
         name: name.to_string(),
-        value: self.value(value_node)?,
-        from: None,
+        value: self.target(name, value_node)?,
         name_span: key.span,
         span: key.span.to(value_node.span),
     })
@@ -344,7 +344,7 @@ The `?` after `self.value_of(...)` means: if this is `None`, return `None` from 
 
 ### A function returns its last expression
 
-There is no `;` after the last line of `property` above, so that expression is the result. `return` is only used to leave early.
+There is no `;` after the last line of `target_attribute` above, so that expression is the result. `return` is only used to leave early.
 
 ### `&` and `&mut`: borrowing
 
@@ -404,7 +404,13 @@ fn read_form(&mut self, character: char) -> Result<Node, Error> {
         return self.read_string();
     }
     if let Some(collection) = Collection::from_opener(character) {
-        return self.read_collection(collection);
+        if self.depth == MAX_DEPTH {
+            return Err(self.error_here(ErrorKind::TooDeep { limit: MAX_DEPTH }));
+        }
+        self.depth += 1;
+        let node = self.read_collection(collection);
+        self.depth -= 1;
+        return node;
     }
     if Collection::from_closer(character).is_some() {
         return Err(self.error_here(ErrorKind::UnexpectedCloser { character }));
@@ -428,15 +434,11 @@ A missing bracket is also hard to *place*: the list that lost its `)` takes the 
 /// Analyzes the forms the reader produced from `source`. Returns the model,
 /// or every error in source order.
 pub fn analyze(forms: &[Node], source: &str) -> Result<Model, Vec<Error>> {
-    let mut analyzer = Analyzer {
-        source,
-        errors: Vec::new(),
-        documents: vec![Document::default()],
-        current: 0,
-        libraries: BTreeMap::new(),
-        using_failed: false,
-    };
-    let model = analyzer.top_level(forms);
+    let mut analyzer = Analyzer::new(source);
+    let mut model = analyzer.top_level(forms);
+    for using in &mut model.usings {
+        using.is_used = analyzer.libraries.contains_key(&using.library);
+    }
     analyzer.check_libraries_are_declared(&model);
     if analyzer.errors.is_empty() {
         analyzer.check_references();
@@ -478,19 +480,23 @@ fn contents(&mut self, args: &[Node], owner: Owner) -> Contents {
     while let Some(item) = items.next() {
         match &item.kind {
             NodeKind::Keyword(name) if name == "id" => {
-                if let Some((id, span)) = self.symbol_value(item, name, &mut items) {
+                if let Some((id, span)) =
+                    self.symbol_value(item, name, Expected::Symbol, &mut items)
+                {
                     self.set_id(&mut contents.body.id, id, span);
                 }
             }
             NodeKind::Keyword(name)
-                if matches!(owner, Owner::Template) && name == "extends" =>
+                if matches!(owner, Owner::Template(_)) && name == "extends" =>
             {
-                if let Some((parent, span)) = self.symbol_value(item, name, &mut items) {
+                if let Some((parent, span)) =
+                    self.symbol_value(item, name, Expected::Type, &mut items)
+                {
                     self.set_extends(&mut contents, parent, span, item);
                 }
             }
             NodeKind::Keyword(name) => {
-                if let Some(property) = self.property(item, name, &mut items) {
+                if let Some(property) = self.property(owner, item, name, &mut items) {
                     self.add_property(&mut contents.body, property);
                 }
             }
@@ -509,10 +515,10 @@ fn contents(&mut self, args: &[Node], owner: Owner) -> Contents {
 - A **list** can be many things: a child, a relation, a signal, a tag, a shorthand form. `list_in_object` decides which.
 - **Anything else** is reported, and the loop goes on.
 
-`set_id` is a good small example of a rule:
+`set_id`, in `analyzer/ids.rs`, is a good small example of a rule:
 
 ```rust
-fn set_id(&mut self, slot: &mut Option<Id>, id: &str, span: Span) {
+pub(super) fn set_id(&mut self, slot: &mut Option<Id>, id: &str, span: Span) {
     if let Some(existing) = slot {
         self.report(
             ErrorKind::DuplicateProperty {
@@ -523,8 +529,9 @@ fn set_id(&mut self, slot: &mut Option<Id>, id: &str, span: Span) {
             },
             span,
         );
-    } else if id == TEMPLATE_ID {
-        self.report(ErrorKind::ReservedId, span);
+    } else if id == TEMPLATE_ID || id == THIS_ID {
+        let name = id.to_string();
+        self.report(ErrorKind::ReservedId { name }, span);
     } else {
         self.define_id(id, span);
         *slot = Some(Id {
@@ -634,6 +641,9 @@ fn a_keyword_without_a_value() {
         ("(Gtk.Box :id)", "id"),
         ("(Gtk.Box :id :b 1)", "id"),
         ("(Gtk.Box (margins :all))", "all"),
+        ("(Gtk.Box (layout :column))", "column"),
+        ("(Gtk.Box (accessibility :label))", "label"),
+        ("(Gtk.Box (accessibility :labelled-by))", "labelled-by"),
         ("(menu :id)", "id"),
         ("(menu :id m (item :label))", "label"),
         ("(menu :id m (section :label))", "label"),
@@ -698,4 +708,4 @@ When you are stuck, ask "what is the smallest input that shows this?" and put it
 - **Shorthand:** a form that stands for ordinary properties or tags.
 - **Variant:** one of the possibilities of an enum.
 - **Snapshot test:** a test that compares a whole output with a saved copy.
-- **Crate:** a Rust package. Rasma is one, and it uses `clap` for the command line and `insta` for snapshots.
+- **Crate:** a Rust package. Rasma is one, and it uses `clap` for the command line, `quick-xml` to read GIR files and `insta` for snapshots.
