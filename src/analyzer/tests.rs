@@ -298,12 +298,12 @@ fn a_binding_to_a_lookup() {
         let label = object(&format!("(Gtk.Label :id me :label (bind {lookup}))"));
         label.body.properties[0].value.to_edn().to_string()
     };
-    let chain = printed("(lookup me :item :as app/Person :address :as Gtk.Address :city)");
+    let chain = printed("(lookup me :item :as app.Person :address :as Gtk.Address :city)");
     insta::assert_snapshot!(chain);
 
     // a lookup can start from another one
     let nested =
-        printed("(lookup (lookup me :item) :as app/Person :address :as Gtk.Address :city)");
+        printed("(lookup (lookup me :item) :as app.Person :address :as Gtk.Address :city)");
     assert_eq!(chain, nested);
 }
 
@@ -313,7 +313,7 @@ fn a_binding_reads_one_property() {
         ("a.x", "dotted-property"),
         ("a.x :inverted true", "dotted-property"),
         ("a :x :y", "chain-in-binding"),
-        ("a :x :as app/T :y", "chain-in-binding"),
+        ("a :x :as app.T :y", "chain-in-binding"),
         ("a :x :inverted true :y", "chain-in-binding"),
         ("a :x :y 1", "unknown-option"),
     ] {
@@ -329,7 +329,7 @@ fn a_try_with_a_fallback() {
            (bind (try (lookup me :title) (lookup me :name) (_ \"Untitled\"))))",
     );
     insta::assert_snapshot!(label.body.properties[0].value.to_edn().to_string());
-    model("(Gtk.DropDown :expression (try (lookup this :as app/A :name) 5))");
+    model("(Gtk.DropDown :expression (try (lookup this :as app.A :name) 5))");
     model("(Gtk.Label :id a :label (bind (lookup (try (lookup a :x) (lookup a :y)) :z)))");
 }
 
@@ -341,12 +341,12 @@ fn closures() {
                    :returns string)))",
     );
     insta::assert_snapshot!(label.body.properties[0].value.to_edn().to_string());
-    for returns in ["string", "int", "bool", "double", "Gtk.Box", "app/Song"] {
+    for returns in ["string", "int", "bool", "double", "Gtk.Box", "app.Song"] {
         model(&format!(
             "(Gtk.Label :label (bind (closure f :returns {returns})))"
         ));
     }
-    model("(Gtk.DropDown :expression (closure f (lookup this :as app/A :b) :returns string))");
+    model("(Gtk.DropDown :expression (closure f (lookup this :as app.A :b) :returns string))");
     model("(Gtk.Label :label (bind (try (closure f :returns string) \"x\")))");
 }
 
@@ -402,10 +402,10 @@ fn wrong_tries() {
 fn a_lookup_as_the_value_of_a_property() {
     let expected = "{:kind :lookup\n :property \"name\"\n :library nil\n :type \"Language\"\n \
                     :source {:kind :this}}";
-    let lookup = "(lookup this :as app/Language :name)";
+    let lookup = "(lookup this :as app.Language :name)";
     for source in [
         format!("(Gtk.DropDown :expression {lookup})"),
-        format!("(app/Chooser :any-name {lookup})"),
+        format!("(app.Chooser :any-name {lookup})"),
     ] {
         let value = &object(&source).body.properties[0].value;
         assert_eq!(value.to_edn().to_string(), expected, "{source}");
@@ -437,9 +437,9 @@ fn wrong_lookups() {
         ("(lookup a :as :x)", "missing-value"),
         ("(lookup a :as \"T\" :x)", "wrong-value-type"),
         ("(lookup a :as string :x)", "invalid-type-name"),
-        ("(lookup a :as app/A :as app/B :x)", "consecutive-types"),
-        ("(lookup a :x :as app/A :as app/B :y)", "consecutive-types"),
-        ("(lookup a :x :as app/A)", "type-without-property"),
+        ("(lookup a :as app.A :as app.B :x)", "consecutive-types"),
+        ("(lookup a :x :as app.A :as app.B :y)", "consecutive-types"),
+        ("(lookup a :x :as app.A)", "type-without-property"),
         ("(lookup a :as Gsk.Path :x)", "missing-using"),
         ("(lookup nobody :x)", "unknown-id"),
         ("(lookup (lookup nobody :x) :y)", "unknown-id"),
@@ -481,13 +481,25 @@ fn spans_point_back_at_the_source() {
 
 #[test]
 fn the_two_spellings_of_a_type_name() {
-    let model = model("(Gtk.Box)\n(app/MyWidget)");
+    let model = model("(Gtk.Box)\n(app.MyWidget)");
     let names: Vec<_> = model
         .objects
         .iter()
         .map(|object| library_and_name(&object.type_name))
         .collect();
     assert_eq!(names, [(Some("Gtk"), "Box"), (None, "MyWidget")]);
+}
+
+#[test]
+fn app_is_not_a_library() {
+    assert_eq!(error("(using app 1)").kind, ErrorKind::ReservedLibrary);
+    assert_eq!(
+        error("(app/Song)").kind,
+        ErrorKind::InvalidTypeName {
+            name: "app/Song".to_string(),
+            suggestions: vec!["app.Song".to_string()],
+        }
+    );
 }
 
 #[test]
@@ -498,11 +510,11 @@ fn invalid_type_names() {
         ".Box",
         "_Gtk.Box",
         "Gtk.Box.Extra",
-        "app/",
-        "app/a.b",
+        "app.",
+        "app.a.b",
         "Foo/Bar",
         "Concessio/Permissions",
-        "app/Foo/Bar",
+        "app.Foo/Bar",
     ] {
         let error = error(&format!("({name})"));
         let name = name.to_string();
@@ -601,7 +613,7 @@ fn template_names() {
         assert_eq!(library_and_name(&template.name), expected);
         assert_eq!(template.extends, None);
     }
-    for name in ["app/MainWindow", "a/b", "Gtk.", "a.b.c"] {
+    for name in ["app.MainWindow", "a/b", "Gtk.", "a.b.c"] {
         let expected = ErrorKind::InvalidTemplateName {
             name: name.to_string(),
         };
@@ -611,7 +623,7 @@ fn template_names() {
 
 #[test]
 fn extends_uses_the_spellings_of_existing_types() {
-    let parent = template("(template T :extends app/BaseWindow)").extends;
+    let parent = template("(template T :extends app.BaseWindow)").extends;
     assert_eq!(library_and_name(&parent.unwrap()), (None, "BaseWindow"));
     check_first(&[(
         "(template T :extends Window)",
@@ -660,7 +672,7 @@ fn templates_of_list_items() {
     }
     model(
         "(Gtk.BuilderListItemFactory (template Gtk.ListItem
-           :child (Gtk.Label :label (bind (lookup template :item :as app/Song :title)))))",
+           :child (Gtk.Label :label (bind (lookup template :item :as app.Song :title)))))",
     );
 
     let code = |templates: &str| {
@@ -731,7 +743,7 @@ fn action_targets() {
     };
     // a target can be bound, and `target` means nothing special on an object
     model("(Gtk.Button :id b :action-target (bind b :action-target))");
-    model("(app/Thing :target sym)");
+    model("(app.Thing :target sym)");
 }
 
 #[test]
@@ -933,7 +945,7 @@ fn forms_in_the_wrong_place() {
         ("(Gtk.Box (strings \"a\"))", Form::Strings),
         ("(widgets a)", Form::Widgets),
         ("(Gtk.Box (widgets a))", Form::Widgets),
-        ("(app/SizeGroup (widgets a))", Form::Widgets),
+        ("(app.SizeGroup (widgets a))", Form::Widgets),
         ("(Gtk.SizeGroup (strings \"a\"))", Form::Strings),
         ("(offsets :a 1)", Form::Offsets),
         ("(Gtk.Box (offsets :a 1))", Form::Offsets),
@@ -946,7 +958,7 @@ fn forms_in_the_wrong_place() {
         ("(Gtk.Box (unset a :b))", Form::Unset),
         ("(Gtk.Box (set a :b 1))", Form::Set),
         ("(template T (set a :b 1))", Form::Set),
-        ("(app/Breakpoint (set a :b 1))", Form::Set),
+        ("(app.Breakpoint (set a :b 1))", Form::Set),
         ("(Gtk.Box (menu :id m))", Form::Menu),
         ("(Gtk.Box (:top (menu :id m)))", Form::Menu),
         ("(Gtk.Box (tag x (menu :id m)))", Form::Menu),
@@ -1026,7 +1038,7 @@ fn misspelt_forms() {
         assert_eq!(error.kind, ErrorKind::UnknownForm { name, suggestion });
     }
     // these are meant to be types
-    for source in ["(Menu)", "(app.menus)", "(Foo/menu)"] {
+    for source in ["(Menu)", "(Foo.menus)", "(Foo/menu)"] {
         assert_ne!(codes(source), ["unknown-form"], "{source}");
     }
 }
@@ -1677,7 +1689,7 @@ fn widgets_gtk_measures_apart() {
     for widget in [
         format!("(Gtk.Box (Gtk.Box :id a) {button})"),
         format!("(Gtk.MenuButton :id a :popover (Gtk.Popover {button}))"),
-        format!("(Gtk.MenuButton :id a :popover (app/Popover {button}))"),
+        format!("(Gtk.MenuButton :id a :popover (app.Popover {button}))"),
         format!("(Gtk.Box :id a (Gtk.PopoverMenu {button}))"),
         format!("(Gtk.ScrolledWindow :id a {button})"),
         format!("(Gtk.Box :id a (Gtk.ScrolledWindow {button}))"),
@@ -1701,7 +1713,7 @@ fn a_template_can_hold_the_forms_of_the_type_it_extends() {
     }
     for source in [
         "(template T :extends Gtk.Box (widgets a))",
-        "(template T :extends app/SizeGroup (widgets a))",
+        "(template T :extends app.SizeGroup (widgets a))",
     ] {
         let expected = ErrorKind::MisplacedForm(Form::Widgets);
         assert_eq!(error(source).kind, expected, "{source}");
@@ -1813,7 +1825,7 @@ fn a_condition_becomes_one_string() {
         assert_eq!(short, long, "{condition}");
     }
     // `condition` is an ordinary name for a property elsewhere
-    object("(app/Rule :condition \"x\")");
+    object("(app.Rule :condition \"x\")");
 }
 
 #[test]
@@ -2053,7 +2065,7 @@ fn menu_properties_refer_to_ids() {
     model("(Gtk.MenuButton :menu-model main)\n(menu :id main)");
     model("(Gtk.Entry :extra-menu main)\n(menu :id main)");
     // an object can be a menu too
-    model("(Gtk.MenuButton :menu-model main)\n(app/MyMenu :id main)");
+    model("(Gtk.MenuButton :menu-model main)\n(app.MyMenu :id main)");
     for source in [
         "(Gtk.MenuButton :menu-model mian)\n(menu :id main)",
         "(Gtk.Entry :extra-menu mian)\n(menu :id main)",

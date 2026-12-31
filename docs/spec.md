@@ -108,7 +108,7 @@ These rules describe how the reader turns text into values.
 
 **Keywords.** A keyword is a single `:` followed by a name. The name starts with an ASCII letter and continues with ASCII letters, digits, `-` and `_`. A second colon, a dot or any other character is an error.
 
-**Symbols.** Any other word is a symbol. Symbols may contain dots (`Gtk.Label`), slashes (`app/MyWidget`) and other characters, but cannot start with `#`, `\` or `^`.
+**Symbols.** Any other word is a symbol. Symbols may contain dots (`Gtk.Label`), slashes (`4/3`) and other characters, but cannot start with `#`, `\` or `^`.
 
 **Nesting.** At most 128 brackets can be open at once.
 
@@ -240,18 +240,18 @@ Every object names its type. There are two kinds of type name, and the spelling 
 
 **Library types** are written `Namespace.Class`, like `Gtk.Label` or `Adw.HeaderBar`. The namespace must have been declared with `using`. The type is checked against the GIR metadata of that library (see section 16).
 
-**Application types** are written `app/Name`, where `Name` is the type name exactly as the application registers it with GTK:
+**Application types** are written `app.Name`, where `Name` is the type name exactly as the application registers it with GTK:
 
 ```clojure
-(app/ConcessioPermissions
+(app.ConcessioPermissions
   :id permissions)
 ```
 
-Rasma does not convert or check the name. It emits `Name` unchanged, without the `app/` prefix, as the `class` attribute in the GtkBuilder XML. Registering the type with GObject is the responsibility of the application or its language binding, not of Rasma.
+Rasma does not convert or check the name. It emits `Name` unchanged, without `app.`, as the `class` attribute in the GtkBuilder XML. Registering the type with GObject is the responsibility of the application or its language binding, not of Rasma.
 
 No other spelling is allowed. A bare name such as `Box` is an error, because it could be a library type with a forgotten namespace or a misspelled application type. The error message suggests both spellings.
 
-The two prefixes cannot be confused. A GType name cannot contain a dot, so a dotted name always comes from a library, and `app/` always marks an application type.
+Only the part before the dot tells the two apart. `app` always stands for the application, so no library can be declared with that name.
 
 Rasma has no metadata for an application type, so the analyzer cannot check the properties used on it. GTK checks them when the interface is loaded.
 
@@ -298,7 +298,7 @@ The `:extends` declaration identifies the parent GTK type.
 
 A template can contain properties, direct children, named child relations and signal declarations.
 
-A template's name is written plainly. A name without a dot, like `MainWindow`, is the application-defined type that the template describes, and it is not written with the `app/` prefix because the template is its definition. The `:extends` value uses the type spellings of section 5.
+A template's name is written plainly. A name on its own, like `MainWindow`, is the application-defined type that the template describes, and it is not written with `app.` because the template is its definition. The `:extends` value uses the type spellings of section 5.
 
 A dotted name, like `Gtk.ListItem`, names an existing library type instead. This is how the templates of list items are written, described below.
 
@@ -316,7 +316,7 @@ A widget such as `Gtk.ListView` makes its rows with a factory. A `Gtk.BuilderLis
       (template Gtk.ListItem
         :child
           (Gtk.Label
-            :label (bind (lookup template :item :as app/Song :title))))))
+            :label (bind (lookup template :item :as app.Song :title))))))
 ```
 
 The `item` property of the `template` is the object the row shows. Section 9 describes `lookup`.
@@ -438,10 +438,10 @@ A `lookup` reads through several objects, one property after another. This shows
 
 ```clojure
 (Gtk.Label
-  :label (bind (lookup selection :selected-item :as app/Song :title)))
+  :label (bind (lookup selection :selected-item :as app.Song :title)))
 ```
 
-It reads from left to right: start at `selection`, take its `selected-item`, which is an `app/Song`, and take the `title` of that.
+It reads from left to right: start at `selection`, take its `selected-item`, which is an `app.Song`, and take the `title` of that.
 
 A lookup is written `(lookup start step ...)`:
 
@@ -453,8 +453,8 @@ A lookup is written `(lookup start step ...)`:
 
 ```clojure
 (lookup selection
-  :selected-item :as app/Person
-  :address :as app/Address
+  :selected-item :as app.Person
+  :address :as app.Address
   :city)
 ```
 
@@ -491,7 +491,7 @@ A `try` holds two or more expressions, and its value is that of the first one th
 
 ```clojure
 (Gtk.Label
-  :label (bind (try (lookup selection :selected-item :as app/Contact :email)
+  :label (bind (try (lookup selection :selected-item :as app.Contact :email)
                     (_ "Nobody selected"))))
 ```
 
@@ -516,7 +516,7 @@ It is written `(closure function argument ... :returns Type)`:
 
 - The **function** is named like the callback of a signal (see section 8). The application provides it.
 - The **arguments** are the same as those of a `try`: expressions and fixed values. There can be none.
-- **`:returns`** is the type of the result, and it is required, because GTK cannot know it. It is `string`, `int`, `bool` or `double`, or a class like `Gtk.StringObject` or `app/Song`.
+- **`:returns`** is the type of the result, and it is required, because GTK cannot know it. It is `string`, `int`, `bool` or `double`, or a class like `Gtk.StringObject` or `app.Song`.
 
 GTK calls the function with one more value at each end: first the object the expression is evaluated for, which is `this`, and last the template. The first is null while that object is being freed. So this is the C function for the example above, in a template called `MainWindow`:
 
@@ -543,7 +543,7 @@ Some properties hold an expression itself instead of its value. GTK evaluates it
 ```clojure
 (Gtk.DropDown
   :enable-search true
-  :expression (lookup this :as app/Language :name))
+  :expression (lookup this :as app.Language :name))
 ```
 
 This is emitted as a `<property>` that contains the `<lookup>`. In GTK and libadwaita, every property that holds an expression is called `expression`, as in `Gtk.DropDown`, `Gtk.StringFilter` and `Adw.ComboRow`. The analyzer reports an expression without a `bind` in any other property of their types, because the `bind` was probably forgotten. It allows one in any property of an application type or a template, whose properties it does not know.
@@ -617,6 +617,8 @@ A shorthand form is written inside an object or a template and expands into the 
 Some of them belong to one class, like `strings` to `Gtk.StringList`. Those can be used in an object of that class, and in a template that extends it.
 
 A shorthand form is not valid anywhere else. An error in one points at the form as it was written, and a property that a shorthand form produced is reported with the name of the form it came from.
+
+Forms for one class, like `mark` for a `Gtk.Scale`, are not accepted on an application type, because Rasma cannot know what it extends. They do work in the template of such a type, as in `(template MyScale :extends Gtk.Scale (mark 0))`.
 
 `layout`, `accessibility` and `styles` can only be used in a widget, because GTK does not load a file that has them in anything else.
 
@@ -1039,7 +1041,7 @@ The following example brings together the current syntax elements:
             :ellipsize end
             :xalign 0)
 
-          (app/ConcessioPermissions
+          (app.ConcessioPermissions
             :id permissions
             :permissions (bind template :permissions))
 
@@ -1096,7 +1098,7 @@ The names of enum values are those that GTK uses, with `-` between words. The va
 
 ### Names owned by the application
 
-Application type names are written with the `app/` prefix and callback names are written in `on` forms. Both are used exactly as the application registers them. Rasma does not convert them, check their style or register them.
+Application type names are written with `app.` in front and callback names are written in `on` forms. Both are used exactly as the application registers them. Rasma does not convert them, check their style or register them.
 
 Properties of application-defined types cannot be checked, because Rasma has no metadata for them. A template can set properties of its own and connect to signals of its own, so an unknown name in a template is not an error either. The values of the properties it inherits from a library type are checked.
 

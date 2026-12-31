@@ -8,6 +8,10 @@ pub const TEMPLATE_ID: &str = "template";
 /// have this id either.
 pub const THIS_ID: &str = "this";
 
+/// What the types of the application start with, like `app.Song`. No library can
+/// have this name.
+pub const APPLICATION: &str = "app";
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Collection {
     List,
@@ -223,7 +227,7 @@ impl Form {
             Form::Tag => "(tag name :attribute value content)",
             Form::Translate => "(_ \"Hello\" :context \"menu\")",
             Form::Bind => "(bind template :property)",
-            Form::Lookup => "(lookup template :item :as app/Song :title)",
+            Form::Lookup => "(lookup template :item :as app.Song :title)",
             Form::Try => "(try (lookup song :title) \"Untitled\")",
             Form::Closure => "(closure format_size (lookup file :size) :returns string)",
             Form::Menu => "(menu :id primary-menu (item :label \"Open\" :action \"app.open\"))",

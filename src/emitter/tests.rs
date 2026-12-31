@@ -79,7 +79,7 @@ fn names_of_classes() {
         ("Gtk.Box", "GtkBox"),
         ("Adw.Bin", "AdwBin"),
         ("Gio.ListStore", "GListStore"),
-        ("app/My_Widget", "My_Widget"),
+        ("app.My_Widget", "My_Widget"),
     ] {
         let expected = format!("<object class=\"{class}\"/>");
         assert_eq!(xml(&format!("({name})")), expected);
@@ -250,8 +250,8 @@ fn bindings() {
 fn lookups() {
     let source = "(template T :extends Gtk.Box
         (Gtk.Label :id a :label (bind (lookup a :name)))
-        (Gtk.Label :label (bind (lookup template :item :as app/Song :title)))
-        (Gtk.StringFilter :expression (lookup this :as app/Song :title)))";
+        (Gtk.Label :label (bind (lookup template :item :as app.Song :title)))
+        (Gtk.StringFilter :expression (lookup this :as app.Song :title)))";
     insta::assert_snapshot!(xml(source));
 }
 
@@ -274,7 +274,7 @@ fn closures() {
           :margin-top (bind (closure size :returns int))
           :opacity (bind (closure fade :returns double))
           :layout-manager (bind (closure layout :returns Gtk.BoxLayout))
-          :tooltip-text (bind (lookup (closure find (lookup a :name) :returns app/Song) :title)))";
+          :tooltip-text (bind (lookup (closure find (lookup a :name) :returns app.Song) :title)))";
     insta::assert_snapshot!(xml(source));
 }
 
@@ -292,7 +292,7 @@ fn templates_of_list_items() {
                   :factory (Gtk.BuilderListItemFactory
                     (template Gtk.ListItem
                       :child (Gtk.Label
-                        :label (bind (lookup template :item :as app/Song :title))))))))))";
+                        :label (bind (lookup template :item :as app.Song :title))))))))))";
     insta::assert_snapshot!(emitted(source));
 }
 

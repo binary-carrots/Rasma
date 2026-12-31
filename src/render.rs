@@ -528,6 +528,10 @@ fn describe(error: &Error) -> Message {
             .text("and the second one is here:")
             .excerpt(span)
             .text("A library can only be declared once."),
+        ErrorKind::ReservedLibrary => Message::new("RESERVED NAME")
+            .text("`app` is not a library. It stands for your own application:")
+            .excerpt(span)
+            .text("You can use your own types, like `app.Song`, without declaring anything."),
         ErrorKind::DuplicateId { id, first } => Message::new("DUPLICATE ID")
             .text(format!(
                 "The id `{id}` is used twice. The first one is here:"
@@ -556,7 +560,7 @@ fn describe(error: &Error) -> Message {
             .excerpt(span)
             .text(
                 "To go further than one property, use a lookup, like \
-                 `(bind (lookup template :item :as app/Song :title))`.",
+                 `(bind (lookup template :item :as app.Song :title))`.",
             ),
         ErrorKind::DottedProperty { object, property } => Message::new("PROPERTY AFTER A DOT")
             .text("I found a property written with a dot:")
@@ -576,14 +580,14 @@ fn describe(error: &Error) -> Message {
             .excerpt(span)
             .text(
                 "A closure returns `string`, `int`, `bool`, `double`, or a class like \
-                 `Gtk.StringObject` or `app/Song`.",
+                 `Gtk.StringObject` or `app.Song`.",
             ),
         ErrorKind::TypeWithoutProperty => Message::new("UNUSED TYPE")
             .text("No property is read after this `:as`, so it has no effect:")
             .excerpt(span)
             .text(
                 "`:as` comes before the property that needs it, like \
-                 `(lookup template :item :as app/Song :title)`.",
+                 `(lookup template :item :as app.Song :title)`.",
             ),
         ErrorKind::ConsecutiveTypes { first } => Message::new("TWO TYPES IN A ROW")
             .text("I found two types for the same step of this lookup. The first one is here:")
@@ -599,7 +603,7 @@ fn describe(error: &Error) -> Message {
             .excerpt(span)
             .text(
                 "GTK cannot know the type of `this`. Name it with `:as`, like \
-                 `(lookup this :as app/Language :name)`.",
+                 `(lookup this :as app.Language :name)`.",
             ),
         ErrorKind::ReservedId { name } => {
             let meaning = if name == THIS_ID {
@@ -725,13 +729,15 @@ fn describe(error: &Error) -> Message {
                  factories of the columns."
             }),
         ErrorKind::InvalidTypeName { name, suggestions } => {
+            // what is left of `app.Song` or `a.b.Song`
+            let own = name.rsplit(['/', '.']).next().unwrap_or(name);
             let message = Message::new("UNKNOWN TYPE NAME")
                 .text(format!("I do not recognize the type name `{name}`:"))
                 .excerpt(span);
             if suggestions.is_empty() {
                 return message.text(format!(
                     "A type from a library is written `Namespace.Class`, like `Gtk.Box`. \
-                     Your own widget is written `app/Name`, like `app/{name}`."
+                     Your own widget is written `app.Name`, like `app.{own}`."
                 ));
             }
             let types: Vec<String> = suggestions.iter().map(|t| format!("`{t}`")).collect();
@@ -739,7 +745,7 @@ fn describe(error: &Error) -> Message {
                 .text(format!("Did you mean {}?", join(&types, "or")))
                 .text(format!(
                     "A type from a library starts with the name of the library. Your own \
-                     widget is written `app/Name`, like `app/{name}`."
+                     widget is written `app.Name`, like `app.{own}`."
                 ))
         }
         ErrorKind::InvalidTemplateName { name } => Message::new("INVALID TEMPLATE NAME")
@@ -786,7 +792,7 @@ fn describe(error: &Error) -> Message {
             .excerpt(span)
             .text(
                 "`this` can only be the start of a lookup, like \
-                 `(lookup this :as app/Language :name)`.",
+                 `(lookup this :as app.Language :name)`.",
             ),
         ErrorKind::UnknownId { name, suggestion } => Message::new("UNKNOWN ID")
             .text(format!(
@@ -825,7 +831,7 @@ fn describe(error: &Error) -> Message {
             if *usage == Usage::Lookup && suggestion.is_none() {
                 message.text(format!(
                     "If you know that this step leads to a more specific type, name it with \
-                     `:as`, like `:as app/Song :{property}`."
+                     `:as`, like `:as app.Song :{property}`."
                 ))
             } else if *usage == Usage::Shorthand(Form::Margins) {
                 message.text("Only widgets have margins.")
@@ -1147,7 +1153,7 @@ fn example_type(keyword: &str) -> &'static str {
     match keyword {
         "extends" => "Gtk.Box",
         "returns" => "string",
-        _ => "app/Song",
+        _ => "app.Song",
     }
 }
 
@@ -1222,7 +1228,7 @@ fn describe_place(place: Place) -> (String, String) {
         Place::Lookup => (
             "inside a `lookup` form",
             "After its start, a `lookup` takes properties like `:title`, and `:as` with a \
-             type, like `(lookup template :item :as app/Song :title)`.",
+             type, like `(lookup template :item :as app.Song :title)`.",
         ),
         Place::Try => (
             "inside a `try` form",

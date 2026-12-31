@@ -41,7 +41,7 @@ use crate::syntax::Form;
 use condition::CONDITION_FORMS;
 use ids::Document;
 use items::Items;
-use names::{split_property, type_name};
+use names::{split_property, type_name, without_slash};
 use std::collections::BTreeMap;
 use target::TARGET_PROPERTY;
 
@@ -218,8 +218,8 @@ impl<'a> Analyzer<'a> {
         match &type_name {
             Some(type_name) => self.need_library_of(type_name),
             None => {
+                let suggestions = without_slash(name).into_iter().collect();
                 let name = name.to_string();
-                let suggestions = Vec::new();
                 self.report(ErrorKind::InvalidTypeName { name, suggestions }, span);
             }
         }

@@ -170,6 +170,8 @@ pub enum ErrorKind {
         library: String,
         first: Span,
     },
+    /// `(using app 1)`, but `app` stands for the application.
+    ReservedLibrary,
     DuplicateId {
         id: String,
         first: Span,
@@ -342,6 +344,7 @@ impl ErrorKind {
             ErrorKind::TranslationInVector => "translation-in-vector",
             ErrorKind::MapNotSupported => "map-not-supported",
             ErrorKind::DuplicateUsing { .. } => "duplicate-using",
+            ErrorKind::ReservedLibrary => "reserved-library",
             ErrorKind::DuplicateId { .. } => "duplicate-id",
             ErrorKind::ReservedId { .. } => "reserved-id",
             ErrorKind::DuplicateProperty { .. } => "duplicate-property",

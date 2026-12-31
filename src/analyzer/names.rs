@@ -3,6 +3,7 @@
 
 use crate::ast::Span;
 use crate::model::TypeName;
+use crate::syntax::APPLICATION;
 
 /// A letter or underscore, followed by letters, digits, underscores and any
 /// of `extra`.
@@ -18,11 +19,12 @@ fn is_application_type(text: &str) -> bool {
     is_name(text, &['+', '-'])
 }
 
-/// Splits `Namespace.Class` into its two parts. GTK does not allow a dot in
-/// the name of a type, so a dotted name can only come from a library.
+/// Splits `Namespace.Class` into its two parts. The types of the application
+/// look the same, but `app` is not a library.
 fn split_library_type(text: &str) -> Option<(&str, &str)> {
     let (namespace, class) = text.split_once('.')?;
-    let is_valid = !namespace.starts_with('_') && is_name(namespace, &[]) && is_name(class, &[]);
+    let is_library = namespace != APPLICATION && !namespace.starts_with('_');
+    let is_valid = is_library && is_name(namespace, &[]) && is_name(class, &[]);
     is_valid.then_some((namespace, class))
 }
 
@@ -50,10 +52,16 @@ pub fn is_tag_name(text: &str) -> bool {
 
 /// Reads the name of an existing type.
 pub fn type_name(text: &str, span: Span) -> Option<TypeName> {
-    match text.strip_prefix("app/") {
-        Some(name) => application_type(name, span),
-        None => library_type(text, span),
+    match text.split_once('.') {
+        Some((APPLICATION, name)) => application_type(name, span),
+        _ => library_type(text, span),
     }
+}
+
+/// The right spelling of `app/Name`, which has a slash instead of a dot.
+pub fn without_slash(text: &str) -> Option<String> {
+    let name = text.strip_prefix(APPLICATION)?.strip_prefix('/')?;
+    is_application_type(name).then(|| format!("{APPLICATION}.{name}"))
 }
 
 /// Reads the name of a template. A plain name defines an application type,

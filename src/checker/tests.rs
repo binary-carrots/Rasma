@@ -61,7 +61,7 @@ fn types() {
             ),
         ],
     );
-    accepts(&["(app/Bxo)", "(Gtk.Box)", "(template T :extends app/Bxo)"]);
+    accepts(&["(app.Bxo)", "(Gtk.Box)", "(template T :extends app.Bxo)"]);
 }
 
 #[test]
@@ -86,7 +86,7 @@ fn properties() {
         // inherited, also from another library
         "(Gtk.Label :halign start :name \"a\")",
         // nothing is known about these
-        "(app/Label :lable \"a\")",
+        "(app.Label :lable \"a\")",
         "(Gtk.Unloaded :lable \"a\")",
         // a template can have properties of its own
         "(template T :extends Gtk.Label :lable \"a\")",
@@ -194,7 +194,7 @@ fn a_lookup_uses_the_declared_type() {
     accepts(&[
         &source(":selected-item"),
         &source(":selected-item :as Gtk.StringObject :string"),
-        &source(":selected-item :as app/Song :title"),
+        &source(":selected-item :as app.Song :title"),
     ]);
 }
 
@@ -259,9 +259,9 @@ fn values() {
         "(Gtk.Button :child (Gtk.Box))",
         "(Gtk.Adjustment :id a)\n(Gtk.Scale :adjustment a)",
         // nothing is known about these
-        "(Gtk.Button :child (app/Box))",
+        "(Gtk.Button :child (app.Box))",
         "(Gtk.Button :child (Gtk.Unloaded))",
-        "(app/Box :spacing \"a\")",
+        "(app.Box :spacing \"a\")",
         // a binding can convert the value
         "(Gtk.Label :id a)\n(Gtk.Box :spacing (bind a :label))",
         "(Gtk.Box :id a (tag setter :object a :property spacing))",
@@ -306,7 +306,7 @@ fn ids() {
         // it can have interfaces that its parent does not have
         "(template T :extends Gtk.Box (Gtk.Shortcut :target template))",
         // nothing is known about the types of these
-        "(app/Box :id a)\n(Gtk.Button :child a)",
+        "(app.Box :id a)\n(Gtk.Button :child a)",
         "(menu :id a)\n(Gtk.Button :child a)",
         // GTK makes an object from these
         "(Gtk.Shortcut :trigger \"<Control>s\")",
@@ -373,7 +373,7 @@ fn forms_that_only_a_widget_can_have() {
     accepts(&[
         "(Gtk.Box (styles \"a\") (layout :a 1) (accessibility :label \"a\"))",
         "(template T :extends Gtk.Box (styles \"a\"))",
-        "(app/Thing (styles \"a\"))",
+        "(app.Thing (styles \"a\"))",
         "(Gtk.Unloaded (styles \"a\"))",
     ]);
 }
@@ -404,7 +404,7 @@ fn signals() {
         "(Gtk.Button (on destroy f) (on notify f) (on notify::label f))",
         // a template can have signals of its own
         "(template T :extends Gtk.Button (on clickd f) (on notify::own f))",
-        "(app/Button (on clickd f))",
+        "(app.Button (on clickd f))",
     ]);
 }
 
@@ -467,7 +467,7 @@ fn enum_values() {
         "(Gtk.Entry :input-hints spellcheck)",
         "(Gtk.Entry :input-hints spellcheck|lowercase)",
         "(Gtk.Entry :input-hints \"spellcheck | lowercase\")",
-        "(app/Box :halign strat)",
+        "(app.Box :halign strat)",
     ]);
 }
 

@@ -472,7 +472,7 @@ I could not make sense of this `lookup` form:
 1| (Gtk.Box :b (bind (lookup :x song)))
                      ^^^^^^^^^^^^^^^^
 
-It should look like this: `(lookup template :item :as app/Song :title)`
+It should look like this: `(lookup template :item :as app.Song :title)`
 
 
 -- MALFORMED TRY FORM ----------------------------------------------- window.rsm
@@ -1098,7 +1098,7 @@ This `bind` reads one property, but I found another step after it:
                                           ^^^^^^
 
 To go further than one property, use a lookup, like
-`(bind (lookup template :item :as app/Song :title))`.
+`(bind (lookup template :item :as app.Song :title))`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -1109,7 +1109,7 @@ I did not expect a symbol inside a `lookup` form:
                                              ^^^^^
 
 After its start, a `lookup` takes properties like `:title`, and `:as` with a
-type, like `(lookup template :item :as app/Song :title)`.
+type, like `(lookup template :item :as app.Song :title)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -1154,30 +1154,30 @@ I do not recognize the type `String`:
                                                  ^^^^^^
 
 A closure returns `string`, `int`, `bool`, `double`, or a class like
-`Gtk.StringObject` or `app/Song`.
+`Gtk.StringObject` or `app.Song`.
 
 
 -- UNUSED TYPE ------------------------------------------------------ window.rsm
 
 No property is read after this `:as`, so it has no effect:
 
-1| (Gtk.Label :label (bind (lookup row :item :as app/Song)))
+1| (Gtk.Label :label (bind (lookup row :item :as app.Song)))
                                              ^^^
 
 `:as` comes before the property that needs it, like
-`(lookup template :item :as app/Song :title)`.
+`(lookup template :item :as app.Song :title)`.
 
 
 -- TWO TYPES IN A ROW ----------------------------------------------- window.rsm
 
 I found two types for the same step of this lookup. The first one is here:
 
-1| (Gtk.Label :label (bind (lookup row :item :as app/Song :as app/Album :title)))
+1| (Gtk.Label :label (bind (lookup row :item :as app.Song :as app.Album :title)))
                                              ^^^
 
 and the second one is here:
 
-1| (Gtk.Label :label (bind (lookup row :item :as app/Song :as app/Album :title)))
+1| (Gtk.Label :label (bind (lookup row :item :as app.Song :as app.Album :title)))
                                                           ^^^
 
 `:as` says what type the steps before it lead to, so there can only be one
@@ -1191,7 +1191,7 @@ The keyword `:as` has no value after it:
 1| (Gtk.Label :label (bind (lookup row :item :as)))
                                              ^^^
 
-`:as` needs a type, like `:as app/Song`.
+`:as` needs a type, like `:as app.Song`.
 
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
@@ -1240,7 +1240,7 @@ This lookup starts from `this`, but does not say what type it is:
                                      ^^^^
 
 GTK cannot know the type of `this`. Name it with `:as`, like
-`(lookup this :as app/Language :name)`.
+`(lookup this :as app.Language :name)`.
 
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
@@ -1832,7 +1832,7 @@ I do not recognize the type name `Label`:
 Did you mean `Gtk.Label`?
 
 A type from a library starts with the name of the library. Your own widget is
-written `app/Name`, like `app/Label`.
+written `app.Name`, like `app.Label`.
 
 
 -- UNKNOWN TYPE NAME ------------------------------------------------ window.rsm
@@ -1843,7 +1843,30 @@ I do not recognize the type name `Zzzzzz`:
     ^^^^^^
 
 A type from a library is written `Namespace.Class`, like `Gtk.Box`. Your own
-widget is written `app/Name`, like `app/Zzzzzz`.
+widget is written `app.Name`, like `app.Zzzzzz`.
+
+
+-- UNKNOWN TYPE NAME ------------------------------------------------ window.rsm
+
+I do not recognize the type name `app/Song`:
+
+1| (app/Song)
+    ^^^^^^^^
+
+Did you mean `app.Song`?
+
+A type from a library starts with the name of the library. Your own widget is
+written `app.Name`, like `app.Song`.
+
+
+-- RESERVED NAME ---------------------------------------------------- window.rsm
+
+`app` is not a library. It stands for your own application:
+
+1| (using app 1)
+   ^^^^^^^^^^^^^
+
+You can use your own types, like `app.Song`, without declaring anything.
 
 
 -- UNKNOWN TYPE NAME ------------------------------------------------ window.rsm
@@ -1854,14 +1877,14 @@ I do not recognize the type name `Window`:
                         ^^^^^^
 
 A type from a library is written `Namespace.Class`, like `Gtk.Box`. Your own
-widget is written `app/Name`, like `app/Window`.
+widget is written `app.Name`, like `app.Window`.
 
 
 -- INVALID TEMPLATE NAME -------------------------------------------- window.rsm
 
-I do not recognize the template name `app/X`:
+I do not recognize the template name `app.X`:
 
-1| (template app/X)
+1| (template app.X)
              ^^^^^
 
 A template for your own widget is named plainly, like `(template MyWindow ...)`.
@@ -1910,7 +1933,7 @@ I found `this` where an id is needed:
                            ^^^^
 
 `this` can only be the start of a lookup, like
-`(lookup this :as app/Language :name)`.
+`(lookup this :as app.Language :name)`.
 
 
 -- UNKNOWN TYPE ----------------------------------------------------- window.rsm
@@ -2191,7 +2214,7 @@ Did you mean `volume`?
                                                     ^^^^^^
 
 If you know that this step leads to a more specific type, name it with `:as`,
-like `:as app/Song :title`.
+like `:as app.Song :title`.
 
 
 -- MISSING USING FORM ----------------------------------------------- window.rsm

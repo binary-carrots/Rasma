@@ -3,7 +3,7 @@
 use crate::ast::{Node, NodeKind};
 use crate::error::{ErrorKind, Found, Place};
 use crate::model::{Model, TranslationDomain, Using};
-use crate::syntax::Form;
+use crate::syntax::{APPLICATION, Form};
 
 use super::{Analyzer, Head, head};
 
@@ -89,6 +89,10 @@ impl Analyzer<'_> {
     }
 
     fn add_using(&mut self, model: &mut Model, using: Using) {
+        if using.library == APPLICATION {
+            self.report(ErrorKind::ReservedLibrary, using.span);
+            return;
+        }
         match model.usings.iter().find(|u| u.library == using.library) {
             Some(existing) => {
                 self.report(

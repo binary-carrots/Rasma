@@ -45,7 +45,7 @@
             :ellipsize end
             :xalign 0)
 
-          (app/ConcessioPermissions
+          (app.ConcessioPermissions
             :id permissions
             :permissions (bind template :permissions))
 
