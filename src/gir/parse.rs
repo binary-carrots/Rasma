@@ -84,6 +84,7 @@ pub fn parse(text: &str) -> Result<Library, Error> {
             }
             "glib:signal" => this.signals.push(Signal {
                 name: attribute(element, "name")?.unwrap_or_default(),
+                detailed: is_set(element, "detailed")?,
                 since: attribute(element, "version")?,
                 deprecated: is_set(element, "deprecated")?,
             }),

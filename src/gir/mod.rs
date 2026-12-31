@@ -50,6 +50,8 @@ pub struct Property {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Signal {
     pub name: String,
+    /// Whether it can have a detail, like `title` in `notify::title`.
+    pub detailed: bool,
     pub since: Option<String>,
     pub deprecated: bool,
 }

@@ -260,6 +260,10 @@ pub enum ErrorKind {
         signal: String,
         suggestion: Option<String>,
     },
+    /// `signal::detail`, for a signal that has no details.
+    SignalDetail {
+        signal: String,
+    },
     /// A form that only a widget can have, on something else.
     NotAWidget {
         form: Form,
@@ -354,6 +358,7 @@ impl ErrorKind {
             ErrorKind::UnknownProperty { .. } => "unknown-property",
             ErrorKind::ReadOnlyProperty { .. } => "read-only-property",
             ErrorKind::UnknownSignal { .. } => "unknown-signal",
+            ErrorKind::SignalDetail { .. } => "signal-detail",
             ErrorKind::NotAWidget { .. } => "not-a-widget",
             ErrorKind::UnknownChoice { .. } => "unknown-choice",
             ErrorKind::WrongPropertyValue { .. } => "wrong-property-value",

@@ -802,6 +802,12 @@ fn describe(error: &Error) -> Message {
             .text(format!("`{type_name}` has no signal called `{signal}`:"))
             .excerpt(span)
             .did_you_mean(suggestion.clone()),
+        ErrorKind::SignalDetail { signal } => Message::new("SIGNAL WITH A DETAIL")
+            .text(format!("The signal `{signal}` has nothing after a `::`:"))
+            .excerpt(span)
+            .text(format!(
+                "Only a few signals do, like `notify::title`. Write `{signal}` on its own."
+            )),
         ErrorKind::NotAWidget { form, type_name } => Message::new("NOT A WIDGET")
             .text(format!(
                 "I found {} `{}` form in {}, which is not a widget:",

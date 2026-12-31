@@ -1885,6 +1885,16 @@ Did you mean `clicked`?
 Did you mean `:label`?
 
 
+-- SIGNAL WITH A DETAIL --------------------------------------------- window.rsm
+
+The signal `clicked` has nothing after a `::`:
+
+1| (Gtk.Button (on clicked::twice f))
+                   ^^^^^^^^^^^^^^
+
+Only a few signals do, like `notify::title`. Write `clicked` on its own.
+
+
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
 
 `:spacing` needs a whole number, but I found a string:

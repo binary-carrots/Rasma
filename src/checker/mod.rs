@@ -228,7 +228,7 @@ impl<'a> Checker<'a> {
             None => (signal.name.as_str(), None),
         };
         let known = self.types.signals(&owner.type_name);
-        if !known.contains_key(name) {
+        let Some((_, found)) = known.get(name) else {
             let names: Vec<&str> = known.keys().copied().collect();
             let kind = ErrorKind::UnknownSignal {
                 type_name: owner.type_name.clone(),
@@ -236,9 +236,17 @@ impl<'a> Checker<'a> {
                 suggestion: suggestion(name, &names),
             };
             self.report(kind, signal.name_span);
-        } else if let ("notify", Some(property)) = (name, detail) {
+            return;
+        };
+        if let ("notify", Some(property)) = (name, detail) {
             let owner = Some(owner.clone());
             self.property(owner, property, signal.name_span, Usage::Plain);
+        } else if detail.is_some() && !found.detailed {
+            let signal_name = name.to_string();
+            let kind = ErrorKind::SignalDetail {
+                signal: signal_name,
+            };
+            self.report(kind, signal.name_span);
         }
     }
 

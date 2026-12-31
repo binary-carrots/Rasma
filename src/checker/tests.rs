@@ -393,8 +393,13 @@ fn signals() {
         "unknown-property",
         &[("(Gtk.Label (on notify::lable f))", "notify::lable")],
     );
+    reports(
+        "signal-detail",
+        &[("(Gtk.Button (on clicked::x f))", "clicked::x")],
+    );
     accepts(&[
         "(Gtk.Button (on clicked f))",
+        "(Gtk.Button (on answered::yes f))",
         // inherited, also from another library
         "(Gtk.Button (on destroy f) (on notify f) (on notify::label f))",
         // a template can have signals of its own

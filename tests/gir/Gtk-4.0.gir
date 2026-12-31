@@ -28,6 +28,7 @@
     <class name="Button" parent="Widget">
       <property name="child" writable="1"><type name="Widget"/></property>
       <property name="label" writable="1"><type name="utf8"/></property>
+      <glib:signal name="answered" detailed="1"/>
       <glib:signal name="clicked"/>
     </class>
     <class name="Scale" parent="Widget">

@@ -330,6 +330,7 @@ fn every_message() {
         "(Gtk.SingleSelection :selected-item song)",
         "(Gtk.Button (on clickd f))",
         "(Gtk.Label (on notify::lable f))",
+        "(Gtk.Button (on clicked::twice f))",
         "(Gtk.Box :spacing \"twelve\")",
         "(Gtk.Box :spacing 12.5.3)",
         "(Gtk.Label :visible 1)",
