@@ -3,7 +3,7 @@ use crate::compiler::compile;
 
 fn emitted(source: &str) -> String {
     let source = format!("(using Gtk 4.0)\n(using Adw 1)\n(using Gio 2.0)\n{source}");
-    match compile(&source).model {
+    match compile(&source, None).model {
         Ok(model) => emit(&model, "window.rsm"),
         Err(errors) => panic!("{source}: {errors:?}"),
     }
@@ -52,7 +52,7 @@ fn a_complete_example() {
         :label (_ "Click Me")
         (on clicked on_clicked)))))
 "#;
-    let model = compile(source).model.unwrap();
+    let model = compile(source, None).model.unwrap();
     insta::assert_snapshot!(emit(&model, "hello.rsm"));
 }
 
@@ -304,6 +304,6 @@ fn deep_nesting() {
         "(Gtk.Box ".repeat(128),
         ")".repeat(128)
     );
-    let model = compile(&source).model.unwrap();
+    let model = compile(&source, None).model.unwrap();
     assert_eq!(emit(&model, "deep.rsm").matches("<child>").count(), 127);
 }

@@ -8,12 +8,9 @@ use clap::Parser;
 use clap::builder::PossibleValuesParser;
 
 use crate::ast;
-use crate::compiler::{self, Compilation};
-use crate::emitter;
+use crate::compiler::{self, Compilation, Failure};
 use crate::error::Error;
 use crate::gir;
-use crate::linter;
-use crate::model::Model;
 use crate::output;
 use crate::render::{self, RenderOptions};
 use crate::warning::{Warning, WarningKind};
@@ -106,10 +103,8 @@ fn run_file(args: &Args) -> Outcome {
     // some editors put an invisible mark at the start of a file
     let source = source.strip_prefix('\u{feff}').unwrap_or(&source);
 
-    let mut result = compiler::compile(source);
-    if let (Err(errors), Some(forms), false) = (&mut result.model, &result.forms, args.no_gir) {
-        compiler::explain(errors, forms, source, &gir::search_path());
-    }
+    let path = (!args.no_gir).then(gir::search_path);
+    let result = compiler::compile(source, path.as_deref());
     let mut parts = trees(&result, args);
     let file = args.file.display().to_string();
     let options = |more| RenderOptions {
@@ -131,28 +126,24 @@ fn run_file(args: &Args) -> Outcome {
     };
     let mut warnings = Vec::new();
     if args.print || parts.is_empty() {
-        if !args.no_gir {
-            match compiler::check(model, &gir::search_path()) {
-                Ok(errors) if errors.is_empty() => {}
-                Ok(errors) => return wrong(&errors, parts),
-                Err(error) => return failure(render::render_load_error(&error)),
-            }
-        }
-        match xml(model, args) {
+        let name = args.file.file_name().unwrap_or_default().to_string_lossy();
+        let output = match compiler::finish(model, &name, path.as_deref()) {
+            Ok(output) => output,
+            Err(Failure::Errors(errors)) => return wrong(&errors, parts),
+            Err(Failure::Load(error)) => return failure(render::render_load_error(&error)),
+        };
+        match deliver(&output.xml, args) {
             Ok(text) => parts.push(text),
             Err(message) => return failure(message),
         }
-        warnings = linter::lint(model);
+        warnings = output.warnings;
         warnings.retain(|warning| !is_hidden(warning, args));
     }
     let err = if warnings.is_empty() {
         String::new()
     } else {
-        render::render_warnings(
-            &warnings,
-            source,
-            &options("Raise --max-errors to see them."),
-        )
+        let options = options("Raise --max-errors to see them.");
+        render::render_warnings(&warnings, source, &options)
     };
     Outcome {
         exit: 0,
@@ -188,12 +179,10 @@ fn trees(result: &Compilation, args: &Args) -> Vec<String> {
 
 /// The XML if it should be printed. Otherwise writes it to a file, and says
 /// which one.
-fn xml(model: &Model, args: &Args) -> Result<String, String> {
-    let name = args.file.file_name().unwrap_or_default();
-    let xml = emitter::emit(model, &name.to_string_lossy());
+fn deliver(xml: &str, args: &Args) -> Result<String, String> {
     if args.print {
         return Ok(xml.trim_end().to_string());
     }
-    let path = output::write(&xml, &args.file, args.output.as_deref())?;
+    let path = output::write(xml, &args.file, args.output.as_deref())?;
     Ok(format!("Wrote {}", path.display()))
 }

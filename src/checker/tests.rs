@@ -8,7 +8,7 @@ use crate::syntax::Form;
 /// the real ones.
 fn errors(source: &str) -> Vec<Error> {
     let source = format!("{source}\n(using Gtk 4.0)");
-    let model = compile(&source).model;
+    let model = compile(&source, None).model;
     let model = model.unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/gir");
     compiler::check(&model, &[path]).unwrap()
@@ -413,10 +413,8 @@ fn a_type_without_its_library() {
     let suggestions = |name: &str| {
         // the version of `Base` that `Gtk` uses too
         let source = format!("(using Gtk 4.0)\n(using Widgets 1.0)\n({name})");
-        let compiled = compile(&source);
-        let mut errors = compiled.model.unwrap_err();
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/gir");
-        compiler::explain(&mut errors, &compiled.forms.unwrap(), &source, &[path]);
+        let mut errors = compile(&source, Some(&[path])).model.unwrap_err();
         match errors.remove(0).kind {
             ErrorKind::InvalidTypeName { suggestions, .. } => suggestions,
             other => panic!("{other:?}"),

@@ -4,7 +4,7 @@ use crate::compiler::compile;
 /// The code of each warning, and the source it points at.
 fn found(source: &str) -> Vec<(&'static str, String)> {
     let source = format!("{source}\n(using Gtk 4.0)");
-    let model = compile(&source).model;
+    let model = compile(&source, None).model;
     let model = model.unwrap_or_else(|errors| panic!("{source}: {errors:?}"));
     lint(&model)
         .iter()

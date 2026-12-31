@@ -1,19 +1,15 @@
 use super::*;
-use crate::compiler::{check, compile, explain};
+use crate::compiler::{check, compile};
 use std::path::PathBuf;
 
 /// The errors in `source`, checked against the GIR files in `tests/gir` if there
 /// are no others.
 fn errors(source: &str) -> Vec<Error> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/gir");
-    let errors = match compile(source).model {
-        Ok(model) => check(&model, &[path]).unwrap(),
-        Err(mut errors) => {
-            if let Ok(forms) = crate::reader::read_all(source) {
-                explain(&mut errors, &forms, source, &[path]);
-            }
-            errors
-        }
+    let path = [path];
+    let errors = match compile(source, Some(&path)).model {
+        Ok(model) => check(&model, &path).unwrap(),
+        Err(errors) => errors,
     };
     assert!(!errors.is_empty(), "{source:?} has no errors");
     errors
@@ -386,7 +382,7 @@ fn the_article_of_a_type() {
 #[test]
 fn every_warning() {
     let source = "(using Gtk 4.0)\n(using Adw 1)\n(Gtk.Label :label \"Say \\\"hi\\\"\")\n(Gtk.Label :label \"b\")";
-    let warnings = crate::linter::lint(&compile(source).model.unwrap());
+    let warnings = crate::linter::lint(&compile(source, None).model.unwrap());
     let options = RenderOptions {
         file: Some("window.rsm"),
         max: Some(2),
