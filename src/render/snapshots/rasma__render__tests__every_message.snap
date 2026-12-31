@@ -29,7 +29,8 @@ A keyword name must start with a letter, but this one starts with `2`:
 1| :2a
    ^^^
 
-Keyword names start with a letter and continue with letters, digits, `-` and `_`.
+Keyword names start with a letter and continue with letters, digits, `-` and
+`_`.
 
 
 -- INVALID KEYWORD -------------------------------------------------- window.rsm
@@ -61,7 +62,8 @@ This number is too large for me to represent:
 1| 99999999999999999999
    ^^^^^^^^^^^^^^^^^^^^
 
-Integers must fit in 64 bits, so they go from -9223372036854775808 to 9223372036854775807.
+Integers must fit in 64 bits, so they go from -9223372036854775808 to
+9223372036854775807.
 
 
 -- FLOAT OUT OF RANGE ----------------------------------------------- window.rsm
@@ -91,7 +93,8 @@ I found the start of a string, but I never found the end:
 1| "abc
    ^^^^
 
-A string must end with a `"` on the same line. To put a line break inside a string, write `\n`.
+A string must end with a `"` on the same line. To put a line break inside a
+string, write `\n`.
 
 
 -- INVALID ESCAPE --------------------------------------------------- window.rsm
@@ -101,7 +104,8 @@ I do not know the escape `\q`:
 1| "a\qb"
      ^^
 
-These are the escapes I understand: `\"`, `\\`, `\n` and `\t`. To write a backslash, use `\\`.
+These are the escapes I understand: `\"`, `\\`, `\n` and `\t`. To write a
+backslash, use `\\`.
 
 
 -- UNCLOSED LIST ---------------------------------------------------- window.rsm
@@ -151,7 +155,8 @@ I found the start of a list, but I never found the closing `)`:
 1| (a
    ^
 
-But the missing `)` may belong to another list. The indentation suggests that this one should have ended on line 2:
+But the missing `)` may belong to another list. The indentation suggests that
+this one should have ended on line 2:
 
 2|   :b (_ "x"
         ^
@@ -164,7 +169,8 @@ I found a `)` that does not close anything:
 1| )
    ^
 
-Every closing bracket needs a matching opening bracket before it. Maybe there is one `)` too many?
+Every closing bracket needs a matching opening bracket before it. Maybe there is
+one `)` too many?
 
 
 -- MISMATCHED BRACKET ----------------------------------------------- window.rsm
@@ -189,7 +195,8 @@ A map needs a value for every key, but this map has 1 form:
 1| {:a}
    ^^^^
 
-Keys and values come in pairs, like `{:a 1 :b 2}`. Is a value missing, or is there an extra key?
+Keys and values come in pairs, like `{:a 1 :b 2}`. Is a value missing, or is
+there an extra key?
 
 
 -- UNSUPPORTED SYNTAX ----------------------------------------------- window.rsm
@@ -239,7 +246,8 @@ I did not expect an integer at the top level of a file:
 1| 42
    ^^
 
-Here I expect declarations like `(using Gtk 4.0)`, a `(template ...)`, or objects like `(Gtk.Window ...)`.
+Here I expect declarations like `(using Gtk 4.0)`, a `(template ...)`, or
+objects like `(Gtk.Window ...)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -249,7 +257,8 @@ I did not expect an integer inside an object:
 1| (Gtk.Box 1)
             ^
 
-Inside an object I expect properties like `:spacing 12`, child objects like `(Gtk.Label ...)`, relations like `(:top ...)`, and forms like `(on ...)`.
+Inside an object I expect properties like `:spacing 12`, child objects like
+`(Gtk.Label ...)`, relations like `(:top ...)`, and forms like `(on ...)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -269,7 +278,9 @@ I did not expect a relation as a value:
 1| (Gtk.Box :b (:c))
                ^^^^
 
-A value can be a string, a number, `true`, `false`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template :property)`.
+A value can be a string, a number, `true`, `false`, a symbol, a vector, an
+object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or
+`(bind template :property)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -279,7 +290,8 @@ I did not expect a keyword inside a vector:
 1| (Gtk.Box :b [:c])
                 ^^
 
-A vector only holds plain values: strings, numbers, `true`, `false` and symbols, like `["title-1" "dim-label"]`.
+A vector only holds plain values: strings, numbers, `true`, `false` and symbols,
+like `["title-1" "dim-label"]`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -289,7 +301,9 @@ I did not expect a relation as a value:
 1| (Gtk.Box :b (:c))
                ^^^^
 
-A value can be a string, a number, `true`, `false`, a symbol, a vector, an object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or `(bind template :property)`.
+A value can be a string, a number, `true`, `false`, a symbol, a vector, an
+object like `(Gtk.Label ...)`, `(menu ...)`, `(_ "text")` or
+`(bind template :property)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -299,7 +313,8 @@ I did not expect a vector inside a `tag` form:
 1| (Gtk.Box (tag x [a]))
                    ^^^
 
-A `tag` holds attributes like `:object breakpoint_bin`, and content such as a string, a number, a symbol, `(_ "text")` or another `(tag ...)`.
+A `tag` holds attributes like `:object breakpoint_bin`, and content such as a
+string, a number, a symbol, `(_ "text")` or another `(tag ...)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -309,7 +324,8 @@ I did not expect a symbol inside a `strings` form:
 1| (Gtk.StringList (strings a))
                             ^
 
-A `strings` form takes a list of string items which can be marked translatable, like `(strings "Violin" "Guitar" (_ "Harp"))`.
+A `strings` form takes a list of string items which can be marked translatable,
+like `(strings "Violin" "Guitar" (_ "Harp"))`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -329,7 +345,8 @@ I did not expect a vector inside a `styles` form:
 1| (Gtk.Box (styles ["a"]))
                     ^^^^^
 
-A `styles` form takes the names of CSS classes as strings, like `(styles "suggested-action" "pill")`.
+A `styles` form takes the names of CSS classes as strings, like
+`(styles "suggested-action" "pill")`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -349,7 +366,9 @@ I did not expect a string inside a `menu` form:
 1| (menu :id m "x")
                ^^^
 
-A menu can have an id, like `:id primary-menu`. It holds items like `(item :label "Open" :action "app.open")`, sections like `(section ...)` and submenus like `(submenu ...)`.
+A menu can have an id, like `:id primary-menu`. It holds items like
+`(item :label "Open" :action "app.open")`, sections like `(section ...)` and
+submenus like `(submenu ...)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -359,7 +378,9 @@ I did not expect a keyword inside a `menu` form:
 1| (menu :id m :a 1)
                ^^
 
-A menu can have an id, like `:id primary-menu`. It holds items like `(item :label "Open" :action "app.open")`, sections like `(section ...)` and submenus like `(submenu ...)`.
+A menu can have an id, like `:id primary-menu`. It holds items like
+`(item :label "Open" :action "app.open")`, sections like `(section ...)` and
+submenus like `(submenu ...)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -369,7 +390,8 @@ I did not expect an integer inside an `item` form:
 1| (menu :id m (item 1))
                      ^
 
-An item only has attributes: keywords followed by values, like `(item :label "Open" :action "app.open")`.
+An item only has attributes: keywords followed by values, like
+`(item :label "Open" :action "app.open")`.
 
 
 -- MALFORMED USING FORM --------------------------------------------- window.rsm
@@ -389,7 +411,8 @@ I could not make sense of this `template` form:
 1| (template)
    ^^^^^^^^^^
 
-It should look like this: `(template MyWindow :extends Adw.ApplicationWindow ...)`
+It should look like this:
+`(template MyWindow :extends Adw.ApplicationWindow ...)`
 
 
 -- MALFORMED ON FORM ------------------------------------------------ window.rsm
@@ -459,7 +482,8 @@ I could not make sense of this `closure` form:
 1| (Gtk.Box :b (bind (closure)))
                      ^^^^^^^^^
 
-It should look like this: `(closure format_size (lookup file :size) :returns string)`
+It should look like this:
+`(closure format_size (lookup file :size) :returns string)`
 
 
 -- MISSING MENU ID -------------------------------------------------- window.rsm
@@ -469,7 +493,8 @@ This menu has no id, so nothing can use it:
 1| (menu)
    ^^^^^^
 
-Give it one with `:id`, like `(menu :id primary-menu ...)`, or write the menu where it is used, like `:menu-model (menu ...)`.
+Give it one with `:id`, like `(menu :id primary-menu ...)`, or write the menu
+where it is used, like `:menu-model (menu ...)`.
 
 
 -- MALFORMED ITEM FORM ---------------------------------------------- window.rsm
@@ -639,7 +664,8 @@ I found a `menu` form where it is not allowed:
 1| (Gtk.Box (menu :id m))
             ^^^^^^^^^^^^
 
-The `menu` form can only be used at the top level of a file, or as the value of a property.
+The `menu` form can only be used at the top level of a file, or as the value of
+a property.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -649,7 +675,8 @@ I found a `template` form where it is not allowed:
 1| (Gtk.Box :a (template T))
                ^^^^^^^^^^^^
 
-The `template` form can only be used at the top level of a file, or directly inside a `Gtk.BuilderListItemFactory`.
+The `template` form can only be used at the top level of a file, or directly
+inside a `Gtk.BuilderListItemFactory`.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -699,7 +726,8 @@ I found an `accessibility` form where it is not allowed:
 1| (accessibility :label 1)
    ^^^^^^^^^^^^^^^^^^^^^^^^
 
-The `accessibility` form can only be used directly inside an object or a template.
+The `accessibility` form can only be used directly inside an object or a
+template.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -779,7 +807,8 @@ I found a `response` form where it is not allowed:
 1| (Gtk.Box (response cancel "Cancel"))
             ^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The `response` form can only be used directly inside an `Adw.AlertDialog` or an `Adw.MessageDialog`.
+The `response` form can only be used directly inside an `Adw.AlertDialog` or an
+`Adw.MessageDialog`.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -799,7 +828,8 @@ I found an `or` form where it is not allowed:
 1| (or :max-width 500sp)
    ^^^^^^^^^^^^^^^^^^^^^
 
-The `or` form can only be used inside a `condition` form, like `(condition (and :min-width 400sp :max-width 800sp))`.
+The `or` form can only be used inside a `condition` form, like
+`(condition (and :min-width 400sp :max-width 800sp))`.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -839,7 +869,8 @@ I found a `lookup` form where it is not allowed:
 1| (Gtk.Label :label (lookup song :title))
                      ^^^^^^^^^^^^^^^^^^^^
 
-The `lookup` form can only be used inside a `bind` form, like `(bind (lookup ...))`, or as the value of an `:expression` property.
+The `lookup` form can only be used inside a `bind` form, like
+`(bind (lookup ...))`, or as the value of an `:expression` property.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -849,7 +880,9 @@ I found a `try` form where it is not allowed:
 1| (Gtk.Label :label (try (lookup song :title) "Untitled"))
                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The `try` form can only be used inside a `bind` form, like `(bind (try (lookup ...) "Nobody"))`, or as the value of an `:expression` property.
+The `try` form can only be used inside a `bind` form, like
+`(bind (try (lookup ...) "Nobody"))`, or as the value of an `:expression`
+property.
 
 
 -- MISPLACED FORM --------------------------------------------------- window.rsm
@@ -859,7 +892,8 @@ I found a `closure` form where it is not allowed:
 1| (Gtk.Label :label (closure now :returns string))
                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The `closure` form can only be used inside a `bind` form, like `(bind (closure ...))`, or as the value of an `:expression` property.
+The `closure` form can only be used inside a `bind` form, like
+`(bind (closure ...))`, or as the value of an `:expression` property.
 
 
 -- UNKNOWN FORM ----------------------------------------------------- window.rsm
@@ -891,7 +925,8 @@ I found an empty list:
 1| ()
    ^^
 
-A list has to start with a type name like `Gtk.Label`, a relation like `:top`, or a form like `on`.
+A list has to start with a type name like `Gtk.Label`, a relation like `:top`,
+or a form like `on`.
 
 
 -- INVALID LIST ----------------------------------------------------- window.rsm
@@ -901,7 +936,8 @@ I found a list that starts with a string:
 1| ("a")
    ^^^^^
 
-A list has to start with a type name like `Gtk.Label`, a relation like `:top`, or a form like `on`.
+A list has to start with a type name like `Gtk.Label`, a relation like `:top`,
+or a form like `on`.
 
 
 -- MISSING VALUE ---------------------------------------------------- window.rsm
@@ -921,7 +957,8 @@ I found a `margins` form where the value of `:spacing` should be:
 3|   (margins :all 3))
      ^^^^^^^^^^^^^^^^
 
-The `margins` form is not a value. It stands on its own inside an object. If that is what you meant, then this property is missing its value:
+The `margins` form is not a value. It stands on its own inside an object. If
+that is what you meant, then this property is missing its value:
 
 2|   :spacing
      ^^^^^^^^
@@ -969,7 +1006,8 @@ The `margins` form is not a value. It stands on its own inside an object. If tha
 
 -- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
 
-I found the attribute `:low` twice in the same `offsets` form. The first one is here:
+I found the attribute `:low` twice in the same `offsets` form. The first one is
+here:
 
 1| (Gtk.LevelBar (offsets :low 1 :low 2))
                           ^^^^
@@ -982,7 +1020,8 @@ and the second one is here:
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
 
-`:a` needs a string, a number, `true`, `false` or a symbol, but I found a vector:
+`:a` needs a string, a number, `true`, `false` or a symbol, but I found a
+vector:
 
 1| (Gtk.Box (tag x :a [1]))
                       ^^^
@@ -990,7 +1029,8 @@ and the second one is here:
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
 
-`:a` needs a string, a number, `true`, `false`, a symbol or `(_ "text")`, but I found a vector:
+`:a` needs a string, a number, `true`, `false`, a symbol or `(_ "text")`, but I
+found a vector:
 
 1| (menu :id m (item :a [x]))
                         ^^^
@@ -1025,7 +1065,8 @@ A `bind` form that holds an expression takes no options:
 1| (Gtk.Label :label (bind (lookup song :title) :inverted true))
                                                 ^^^^^^^^^^^^^^
 
-Options like `:bidirectional` only work when you bind directly to a property, like `(bind template :dark-mode :bidirectional true)`.
+Options like `:bidirectional` only work when you bind directly to a property,
+like `(bind template :dark-mode :bidirectional true)`.
 
 
 -- PROPERTY AFTER A DOT --------------------------------------------- window.rsm
@@ -1045,7 +1086,8 @@ This `bind` reads one property, but I found another step after it:
 1| (Gtk.Label :label (bind template :item :title))
                                           ^^^^^^
 
-To go further than one property, use a lookup, like `(bind (lookup template :item :as app/Song :title))`.
+To go further than one property, use a lookup, like
+`(bind (lookup template :item :as app/Song :title))`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -1055,7 +1097,8 @@ I did not expect a symbol inside a `lookup` form:
 1| (Gtk.Label :label (bind (lookup row :item title)))
                                              ^^^^^
 
-After its start, a `lookup` takes properties like `:title`, and `:as` with a type, like `(lookup template :item :as app/Song :title)`.
+After its start, a `lookup` takes properties like `:title`, and `:as` with a
+type, like `(lookup template :item :as app/Song :title)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -1065,7 +1108,9 @@ I did not expect a symbol inside a `try` form:
 1| (Gtk.Label :label (bind (try (lookup song :title) untitled)))
                                                      ^^^^^^^^
 
-A `try` form takes two or more values and uses the first one it can get. Each is an expression like `(lookup song :title)`, or a fixed value: a string, a number, `true`, `false` or `(_ "text")`.
+A `try` form takes two or more values and uses the first one it can get. Each is
+an expression like `(lookup song :title)`, or a fixed value: a string, a number,
+`true`, `false` or `(_ "text")`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -1075,7 +1120,8 @@ I did not expect a symbol inside a `closure` form:
 1| (Gtk.Label :label (bind (closure shout title :returns string)))
                                           ^^^^^
 
-The arguments of a `closure` are expressions like `(lookup file :size)`, and fixed values: a string, a number, `true`, `false` or `(_ "text")`.
+The arguments of a `closure` are expressions like `(lookup file :size)`, and
+fixed values: a string, a number, `true`, `false` or `(_ "text")`.
 
 
 -- MISSING RETURN TYPE ---------------------------------------------- window.rsm
@@ -1085,7 +1131,8 @@ This closure does not say what type it returns:
 1| (Gtk.Label :label (bind (closure now)))
                            ^^^^^^^^^^^^^
 
-GTK cannot know what a function of your application returns. Name it with `:returns`, like `(closure format_size (lookup file :size) :returns string)`.
+GTK cannot know what a function of your application returns. Name it with
+`:returns`, like `(closure format_size (lookup file :size) :returns string)`.
 
 
 -- UNKNOWN RETURN TYPE ---------------------------------------------- window.rsm
@@ -1095,7 +1142,8 @@ I do not recognize the type `String`:
 1| (Gtk.Label :label (bind (closure now :returns String)))
                                                  ^^^^^^
 
-A closure returns `string`, `int`, `bool`, `double`, or a class like `Gtk.StringObject` or `app/Song`.
+A closure returns `string`, `int`, `bool`, `double`, or a class like
+`Gtk.StringObject` or `app/Song`.
 
 
 -- UNUSED TYPE ------------------------------------------------------ window.rsm
@@ -1105,7 +1153,8 @@ No property is read after this `:as`, so it has no effect:
 1| (Gtk.Label :label (bind (lookup row :item :as app/Song)))
                                              ^^^
 
-`:as` comes before the property that needs it, like `(lookup template :item :as app/Song :title)`.
+`:as` comes before the property that needs it, like
+`(lookup template :item :as app/Song :title)`.
 
 
 -- TWO TYPES IN A ROW ----------------------------------------------- window.rsm
@@ -1120,7 +1169,8 @@ and the second one is here:
 1| (Gtk.Label :label (bind (lookup row :item :as app/Song :as app/Album :title)))
                                                           ^^^
 
-`:as` says what type the steps before it lead to, so there can only be one before each property. Please remove one of them.
+`:as` says what type the steps before it lead to, so there can only be one
+before each property. Please remove one of them.
 
 
 -- MISSING VALUE ---------------------------------------------------- window.rsm
@@ -1178,17 +1228,20 @@ This lookup starts from `this`, but does not say what type it is:
 1| (Gtk.DropDown :expression (lookup this :name))
                                      ^^^^
 
-GTK cannot know the type of `this`. Name it with `:as`, like `(lookup this :as app/Language :name)`.
+GTK cannot know the type of `this`. Name it with `:as`, like
+`(lookup this :as app/Language :name)`.
 
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
 
-`:action-target` needs a string, a number, `true` or `false`, but I found a symbol:
+`:action-target` needs a string, a number, `true` or `false`, but I found a
+symbol:
 
 1| (Gtk.ToggleButton :action-target light)
                                     ^^^^^
 
-The value is sent to the action as it is. Text needs quotes, like `:action-target "light"`, and cannot be translated.
+The value is sent to the action as it is. Text needs quotes, like
+`:action-target "light"`, and cannot be translated.
 
 
 -- NUMBER OUT OF RANGE ---------------------------------------------- window.rsm
@@ -1213,7 +1266,8 @@ A whole number here is a 32-bit integer, from -2147483648 to 2147483647.
 
 -- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
 
-I found the attribute `:level` twice in the same `accessibility` form. The first one is here:
+I found the attribute `:level` twice in the same `accessibility` form. The first
+one is here:
 
 1| (Gtk.Box (accessibility :level 1 :level 2))
                            ^^^^^^
@@ -1231,7 +1285,8 @@ GTK has no accessibility information called `:labeled-by`:
 1| (Gtk.Box (accessibility :labeled-by title))
                            ^^^^^^^^^^^
 
-The names are those of `Gtk.AccessibleProperty`, `Gtk.AccessibleRelation` and `Gtk.AccessibleState`, like `:label`, `:labelled-by` and `:expanded`.
+The names are those of `Gtk.AccessibleProperty`, `Gtk.AccessibleRelation` and
+`Gtk.AccessibleState`, like `:label`, `:labelled-by` and `:expanded`.
 
 Did you mean `:labelled-by`?
 
@@ -1243,7 +1298,8 @@ GTK has no accessibility information called `:tooltip`:
 1| (Gtk.Box (accessibility :tooltip "Close"))
                            ^^^^^^^^
 
-The names are those of `Gtk.AccessibleProperty`, `Gtk.AccessibleRelation` and `Gtk.AccessibleState`, like `:label`, `:labelled-by` and `:expanded`.
+The names are those of `Gtk.AccessibleProperty`, `Gtk.AccessibleRelation` and
+`Gtk.AccessibleState`, like `:label`, `:labelled-by` and `:expanded`.
 
 
 -- LIST IN A RELATION ----------------------------------------------- window.rsm
@@ -1253,7 +1309,8 @@ I found a list of ids for `:labelled-by`:
 1| (Gtk.Box (accessibility :labelled-by [title subtitle]))
                                         ^^^^^^^^^^^^^^^^
 
-GTK can only read one id for a relation from a file, like `:labelled-by title`. To use more than one, set the relation in the code of your application.
+GTK can only read one id for a relation from a file, like `:labelled-by title`.
+To use more than one, set the relation in the code of your application.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -1263,7 +1320,8 @@ I did not expect a string inside a condition:
 1| (Adw.Breakpoint (condition "max-width: 500sp"))
                               ^^^^^^^^^^^^^^^^^^
 
-A condition is a test like `:max-width 500sp`, or several of them inside `(and ...)` or `(or ...)`.
+A condition is a test like `:max-width 500sp`, or several of them inside
+`(and ...)` or `(or ...)`.
 
 
 -- UNKNOWN OPTION --------------------------------------------------- window.rsm
@@ -1273,7 +1331,8 @@ The `condition` form has no option called `:max-widht`:
 1| (Adw.Breakpoint (condition :max-widht 500sp))
                               ^^^^^^^^^^
 
-The options it understands are `:min-width`, `:max-width`, `:min-height`, `:max-height`, `:min-aspect-ratio` and `:max-aspect-ratio`.
+The options it understands are `:min-width`, `:max-width`, `:min-height`,
+`:max-height`, `:min-aspect-ratio` and `:max-aspect-ratio`.
 
 Did you mean `:max-width`?
 
@@ -1285,7 +1344,8 @@ I cannot use this as the value of `:max-width` in a condition:
 1| (Adw.Breakpoint (condition :max-width 500em))
                                          ^^^^^
 
-It needs a number with the unit `sp`, `px` or `pt`, like `500sp`. A number without a unit is in pixels.
+It needs a number with the unit `sp`, `px` or `pt`, like `500sp`. A number
+without a unit is in pixels.
 
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
@@ -1295,7 +1355,8 @@ I cannot use this as the value of `:min-aspect-ratio` in a condition:
 1| (Adw.Breakpoint (condition :min-aspect-ratio 1.5))
                                                 ^^^
 
-It needs the width and the height as whole numbers, like `4/3`, or one whole number.
+It needs the width and the height as whole numbers, like `4/3`, or one whole
+number.
 
 
 -- TESTS WITHOUT `and` OR `or` -------------------------------------- window.rsm
@@ -1305,7 +1366,8 @@ I found a second test in the same `condition` form:
 1| (Adw.Breakpoint (condition :min-width 400sp :max-width 800sp))
                                                ^^^^^^^^^^^^^^^^
 
-Put them inside `(and ...)` if all of them must hold, or inside `(or ...)` if one is enough, like `(condition (and :min-width 400sp :max-width 800sp))`.
+Put them inside `(and ...)` if all of them must hold, or inside `(or ...)` if
+one is enough, like `(condition (and :min-width 400sp :max-width 800sp))`.
 
 
 -- CONDITION AS A PROPERTY ------------------------------------------ window.rsm
@@ -1330,7 +1392,8 @@ and the second one is here:
 3|   (condition :max-height 1))
      ^^^^^^^^^^^^^^^^^^^^^^^^^
 
-A breakpoint has one condition. Put several tests inside `(and ...)` or `(or ...)`.
+A breakpoint has one condition. Put several tests inside `(and ...)` or
+`(or ...)`.
 
 
 -- UNKNOWN APPEARANCE ----------------------------------------------- window.rsm
@@ -1394,7 +1457,8 @@ A widget only needs to be listed once, so remove one of them.
 1| (Gtk.SizeGroup (widgets a b))
                              ^
 
-The size of a widget depends on what is inside it, so GTK would never finish measuring them, and crash. Remove one of the two from the group.
+The size of a widget depends on what is inside it, so GTK would never finish
+measuring them, and crash. Remove one of the two from the group.
 
 
 -- NIL IS NOT A VALUE ----------------------------------------------- window.rsm
@@ -1404,7 +1468,8 @@ I found `nil` where a value is needed:
 1| (Gtk.Box :b nil)
                ^^^
 
-Leave the property out if it should have no value. To clear a property while a breakpoint applies, write `(unset button :child)`.
+Leave the property out if it should have no value. To clear a property while a
+breakpoint applies, write `(unset button :child)`.
 
 
 -- UNEXPECTED FORM -------------------------------------------------- window.rsm
@@ -1414,12 +1479,14 @@ I did not expect an integer inside an `unset` form:
 1| (Adw.Breakpoint (unset button :child 1))
                                         ^
 
-An `unset` form takes the id of an object and the names of its properties, without values, like `(unset button :child)`.
+An `unset` form takes the id of an object and the names of its properties,
+without values, like `(unset button :child)`.
 
 
 -- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
 
-I found the attribute `:child` twice in the same `unset` form. The first one is here:
+I found the attribute `:child` twice in the same `unset` form. The first one is
+here:
 
 1| (Adw.Breakpoint (unset button :child :child))
                                  ^^^^^^
@@ -1437,7 +1504,8 @@ I found a translatable string inside a vector:
 1| (Gtk.StringList :strings ["Violin" (_ "Harp")])
                                       ^^^^^^^^^^
 
-GTK cannot translate the items of a vector one by one. In a `Gtk.StringList`, use the `strings` form instead, like `(strings "Violin" (_ "Harp"))`.
+GTK cannot translate the items of a vector one by one. In a `Gtk.StringList`,
+use the `strings` form instead, like `(strings "Violin" (_ "Harp"))`.
 
 
 -- MAPS ARE NOT USED YET -------------------------------------------- window.rsm
@@ -1455,7 +1523,8 @@ This file declares GTK 3.0, but Rasma only supports GTK 4.0:
 1| (using Gtk 3.0)
    ^^^^^^^^^^^^^^^
 
-Write `(using Gtk 4.0)` instead. This is the version of the GTK 4 API, so it stays 4.0 whichever GTK 4 release you have installed.
+Write `(using Gtk 4.0)` instead. This is the version of the GTK 4 API, so it
+stays 4.0 whichever GTK 4 release you have installed.
 
 
 -- DUPLICATE USING -------------------------------------------------- window.rsm
@@ -1539,7 +1608,8 @@ and the second one (it comes from a `margins` form) is here:
 
 -- DUPLICATE PROPERTY ----------------------------------------------- window.rsm
 
-I found `:margin-top` twice in the same object. The first one (it comes from a `margins` form) is here:
+I found `:margin-top` twice in the same object. The first one (it comes from a
+`margins` form) is here:
 
 1| (Gtk.Box (margins :top 1) (margins :all 2))
                      ^^^^
@@ -1591,7 +1661,8 @@ and the second one is here:
 
 -- DUPLICATE ATTRIBUTE ---------------------------------------------- window.rsm
 
-I found the attribute `:label` twice in the same menu item. The first one is here:
+I found the attribute `:label` twice in the same menu item. The first one is
+here:
 
 3|     (item :label "About"
              ^^^^^^
@@ -1655,7 +1726,8 @@ The first one is here:
 1| (template A :extends Gtk.Box)
    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-GTK loads a template by its type, so a file should hold only one. Put each template in its own file.
+GTK loads a template by its type, so a file should hold only one. Put each
+template in its own file.
 
 
 -- MORE THAN ONE TEMPLATE ------------------------------------------- window.rsm
@@ -1680,7 +1752,9 @@ A factory cannot make list items of the type `Gtk.Box`:
 2|   (template Gtk.Box))
                ^^^^^^^
 
-Use `Gtk.ListItem` for the rows of a list, `Gtk.ListHeader` for the headers of its sections, or `Gtk.ColumnViewCell` and `Gtk.ColumnViewRow` for the cells and rows of a column view.
+Use `Gtk.ListItem` for the rows of a list, `Gtk.ListHeader` for the headers of
+its sections, or `Gtk.ColumnViewCell` and `Gtk.ColumnViewRow` for the cells and
+rows of a column view.
 
 
 -- CHILD IN A LIST ITEM --------------------------------------------- window.rsm
@@ -1700,7 +1774,8 @@ A list item is not a widget, so nothing can be nested directly in it:
 3|     (Gtk.Label)))
        ^^^^^^^^^^^
 
-A `Gtk.ColumnViewRow` only has properties. What it shows comes from the factories of the columns.
+A `Gtk.ColumnViewRow` only has properties. What it shows comes from the
+factories of the columns.
 
 
 -- RESERVED ID ------------------------------------------------------ window.rsm
@@ -1710,7 +1785,8 @@ A `Gtk.ColumnViewRow` only has properties. What it shows comes from the factorie
 1| (Gtk.Label :id template)
                   ^^^^^^^^
 
-In a binding, `template` means the template being defined, so no object can be called that. Please pick another id.
+In a binding, `template` means the template being defined, so no object can be
+called that. Please pick another id.
 
 
 -- RESERVED ID ------------------------------------------------------ window.rsm
@@ -1720,7 +1796,8 @@ In a binding, `template` means the template being defined, so no object can be c
 1| (Gtk.Label :id this)
                   ^^^^
 
-In a lookup, `this` means the object the expression is evaluated for, so no object can be called that. Please pick another id.
+In a lookup, `this` means the object the expression is evaluated for, so no
+object can be called that. Please pick another id.
 
 
 -- INVALID TAG NAME ------------------------------------------------- window.rsm
@@ -1730,7 +1807,8 @@ I do not recognize `a/b` as a tag name:
 1| (Gtk.Box (tag a/b))
                  ^^^
 
-A tag name is the name of the XML element, made of letters, digits, `-` and `_`, like `(tag condition ...)`.
+A tag name is the name of the XML element, made of letters, digits, `-` and `_`,
+like `(tag condition ...)`.
 
 
 -- UNKNOWN TYPE NAME ------------------------------------------------ window.rsm
@@ -1742,7 +1820,8 @@ I do not recognize the type name `Label`:
 
 Did you mean `Gtk.Label`?
 
-A type from a library starts with the name of the library. Your own widget is written `app/Name`, like `app/Label`.
+A type from a library starts with the name of the library. Your own widget is
+written `app/Name`, like `app/Label`.
 
 
 -- UNKNOWN TYPE NAME ------------------------------------------------ window.rsm
@@ -1752,7 +1831,8 @@ I do not recognize the type name `Zzzzzz`:
 1| (Zzzzzz)
     ^^^^^^
 
-A type from a library is written `Namespace.Class`, like `Gtk.Box`. Your own widget is written `app/Name`, like `app/Zzzzzz`.
+A type from a library is written `Namespace.Class`, like `Gtk.Box`. Your own
+widget is written `app/Name`, like `app/Zzzzzz`.
 
 
 -- UNKNOWN TYPE NAME ------------------------------------------------ window.rsm
@@ -1762,7 +1842,8 @@ I do not recognize the type name `Window`:
 1| (template T :extends Window)
                         ^^^^^^
 
-A type from a library is written `Namespace.Class`, like `Gtk.Box`. Your own widget is written `app/Name`, like `app/Window`.
+A type from a library is written `Namespace.Class`, like `Gtk.Box`. Your own
+widget is written `app/Name`, like `app/Window`.
 
 
 -- INVALID TEMPLATE NAME -------------------------------------------- window.rsm
@@ -1772,7 +1853,9 @@ I do not recognize the template name `app/X`:
 1| (template app/X)
              ^^^^^
 
-A template for your own widget is named plainly, like `(template MyWindow ...)`. A template for a library type uses its full name, like `(template Gtk.ListItem ...)`.
+A template for your own widget is named plainly, like `(template MyWindow ...)`.
+A template for a library type uses its full name, like
+`(template Gtk.ListItem ...)`.
 
 
 -- UNKNOWN ID ------------------------------------------------------- window.rsm
@@ -1804,7 +1887,8 @@ I found `template`, but this file has no template:
 1| (Gtk.Label :label (bind template :x))
                            ^^^^^^^^
 
-`template` refers to the template being defined, so it can only be used inside a `(template ...)`.
+`template` refers to the template being defined, so it can only be used inside a
+`(template ...)`.
 
 
 -- MISPLACED `this` ------------------------------------------------- window.rsm
@@ -1814,7 +1898,8 @@ I found `this` where an id is needed:
 1| (Gtk.Label :label (bind this :x))
                            ^^^^
 
-`this` can only be the start of a lookup, like `(lookup this :as app/Language :name)`.
+`this` can only be the start of a lookup, like
+`(lookup this :as app/Language :name)`.
 
 
 -- UNKNOWN TYPE ----------------------------------------------------- window.rsm
@@ -1849,7 +1934,8 @@ Did you mean `:label`?
 
 -- UNKNOWN PROPERTY ------------------------------------------------- window.rsm
 
-`Gtk.Adjustment` has no property called `:margin-top`, which the `margins` form sets:
+`Gtk.Adjustment` has no property called `:margin-top`, which the `margins` form
+sets:
 
 1| (Gtk.Adjustment (margins :all 12))
                             ^^^^
@@ -1931,7 +2017,8 @@ Only a few signals do, like `notify::title`. Write `clicked` on its own.
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
 
-`:halign` needs a value of `Gtk.Align`, which can be `start` or `baseline-fill`, but I found a menu:
+`:halign` needs a value of `Gtk.Align`, which can be `start` or `baseline-fill`,
+but I found a menu:
 
 1| (Gtk.Label :halign (menu))
                       ^^^^^^
@@ -1951,7 +2038,8 @@ Did you mean `start`?
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
 
-`:halign` needs a value of `Gtk.Align`, which can be `start` or `baseline-fill`, but I found an integer:
+`:halign` needs a value of `Gtk.Align`, which can be `start` or `baseline-fill`,
+but I found an integer:
 
 1| (Gtk.Label :halign 1)
                       ^
@@ -1978,7 +2066,8 @@ Several of them are written with a `|` and no spaces, like `a|b`.
 1| (Gtk.Entry :border (Gtk.Box))
                       ^^^^^^^^^
 
-If this `Gtk.Box` is a child, and not meant to be the value, then this property is missing its value:
+If this `Gtk.Box` is a child, and not meant to be the value, then this property
+is missing its value:
 
 1| (Gtk.Entry :border (Gtk.Box))
               ^^^^^^^
@@ -1991,7 +2080,8 @@ If this `Gtk.Box` is a child, and not meant to be the value, then this property 
 1| (Gtk.Label :label (Gtk.Box))
                      ^^^^^^^^^
 
-If this `Gtk.Box` is a child, and not meant to be the value, then this property is missing its value:
+If this `Gtk.Box` is a child, and not meant to be the value, then this property
+is missing its value:
 
 1| (Gtk.Label :label (Gtk.Box))
               ^^^^^^
@@ -2004,7 +2094,8 @@ If this `Gtk.Box` is a child, and not meant to be the value, then this property 
 3|   (Gtk.Label :label "a"))
      ^^^^^^^^^^^^^^^^^^^^^^
 
-If this `Gtk.Label` is a child, and not meant to be the value, then this property is missing its value:
+If this `Gtk.Label` is a child, and not meant to be the value, then this
+property is missing its value:
 
 2|   :spacing
      ^^^^^^^^
@@ -2020,7 +2111,8 @@ If this `Gtk.Label` is a child, and not meant to be the value, then this propert
 
 -- WRONG KIND OF VALUE ---------------------------------------------- window.rsm
 
-`:adjustment` needs a `Gtk.Adjustment`, but I found `volume`, which is a `Gtk.Label`:
+`:adjustment` needs a `Gtk.Adjustment`, but I found `volume`, which is a
+`Gtk.Label`:
 
 2| (Gtk.Scale :adjustment volume)
                           ^^^^^^
@@ -2045,7 +2137,8 @@ Did you mean `volume`?
 2| (Gtk.Label :label (bind (lookup s :selected-item :title)))
                                                     ^^^^^^
 
-If you know that this step leads to a more specific type, name it with `:as`, like `:as app/Song :title`.
+If you know that this step leads to a more specific type, name it with `:as`,
+like `:as app/Song :title`.
 
 
 -- MISSING USING FORM ----------------------------------------------- window.rsm
@@ -2075,4 +2168,5 @@ This file uses GtkSource, but it never says which version:
 1| (GtkSource.View)
     ^^^^^^^^^^^^^^
 
-Add `(using GtkSource VERSION)` near the top of the file, with the version you want to use.
+Add `(using GtkSource VERSION)` near the top of the file, with the version you
+want to use.

@@ -22,4 +22,5 @@ Write it as `(_ "Say \"hi\"")`.
 
 ... and 1 more warning not shown. Use --max-errors.
 
-The file was compiled. To hide these warnings, use `--hide untranslated-text` and `--hide unused-library`.
+The file was compiled. To hide these warnings, use `--hide untranslated-text`
+and `--hide unused-library`.

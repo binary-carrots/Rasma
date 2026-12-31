@@ -42,8 +42,11 @@ pub fn render_warnings(warnings: &[Warning], source: &str, options: &RenderOptio
         .map(|code| format!("`--hide {code}`"))
         .collect();
     format!(
-        "{text}\n\nThe file was compiled. To hide these warnings, use {}.",
-        join_and(&codes)
+        "{text}\n\n{}",
+        wrap(&format!(
+            "The file was compiled. To hide these warnings, use {}.",
+            join_and(&codes)
+        ))
     )
 }
 
@@ -71,10 +74,41 @@ fn render_message(message: Message, source: &str, file: Option<&str>) -> String 
     let lines = source_lines(source);
     let mut parts = vec![header(&message.title, file)];
     parts.extend(message.parts.into_iter().map(|part| match part {
-        Part::Text(text) => text,
+        Part::Text(text) => wrap(&text),
         Part::Excerpt(span) => excerpt(&lines, span),
     }));
     parts.join("\n\n")
+}
+
+/// Breaks `text` into lines that fit in the width of a message. Code between
+/// backticks stays on one line, so that it can be copied.
+fn wrap(text: &str) -> String {
+    let lines: Vec<String> = text.split('\n').map(wrap_line).collect();
+    lines.join("\n")
+}
+
+fn wrap_line(text: &str) -> String {
+    let mut out = String::new();
+    let mut column = 0;
+    let mut in_code = false;
+    // the pieces that cannot be broken
+    let pieces = text.split(|c| {
+        in_code ^= c == '`';
+        c == ' ' && !in_code
+    });
+    for piece in pieces {
+        let width = piece.chars().count();
+        if column > 0 && column + 1 + width > WIDTH {
+            out.push('\n');
+            column = 0;
+        } else if column > 0 {
+            out.push(' ');
+            column += 1;
+        }
+        out.push_str(piece);
+        column += width;
+    }
+    out
 }
 
 pub fn plural(count: usize, noun: &str) -> String {
@@ -905,6 +939,7 @@ pub fn render_load_error(error: &LoadError) -> String {
             format!("{} is not a valid GIR file: {error}", path.display())
         }
     };
+    let reason = wrap(&reason);
     format!("{reason}\n\nUse --no-gir to compile without checking types and properties.")
 }
 

@@ -36,7 +36,8 @@ I found the start of a string, but I never found the end:
 2|   :label "Hello
             ^^^^^^
 
-A string must end with a `"` on the same line. To put a line break inside a string, write `\n`."#
+A string must end with a `"` on the same line. To put a line break inside a
+string, write `\n`."#
     );
 }
 
@@ -81,6 +82,22 @@ fn tabs_are_kept_in_the_padding() {
     assert_eq!(excerpt_of("(a\t::b)"), ["1| (a\t::b)", "     \t^^^"]);
     let far_down = "\n".repeat(9) + "\t::b";
     assert_eq!(excerpt_of(&far_down), ["10| \t::b", "    \t^^^"]);
+}
+
+#[test]
+fn long_text_is_wrapped() {
+    let word = "x".repeat(39);
+    assert_eq!(
+        wrap(&format!("{word} {word} b")),
+        format!("{word} {word}\nb")
+    );
+    assert_eq!(
+        wrap(&format!("{word} {word}\nb")),
+        format!("{word} {word}\nb")
+    );
+    // code is never broken, however long it is
+    let code = format!("`({word} {word} {word})`,");
+    assert_eq!(wrap(&format!("a {code} b")), format!("a\n{code}\nb"));
 }
 
 #[test]
