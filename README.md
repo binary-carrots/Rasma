@@ -2,7 +2,7 @@
 
 **A declarative language for describing GTK interfaces.**
 
-Rasma is an EDN-inspired language for describing GTK interfaces using a concise, expressive syntax. It aims to provide a developer-friendly alternative to writing GtkBuilder XML directly, while retaining compatibility with the GTK ecosystem.
+Rasma is a language for describing GTK interfaces using a concise, expressive s-expression syntax. It aims to provide a developer-friendly alternative to writing GtkBuilder XML directly, while retaining compatibility with the GTK ecosystem.
 
 Rasma source files (`.rsm`) are compiled into standard GtkBuilder `.ui` XML files.
 
@@ -10,12 +10,12 @@ Rasma source files (`.rsm`) are compiled into standard GtkBuilder `.ui` XML file
 
 Rasma aims to provide:
 
-- **Readable syntax:** Describe GTK interfaces using a structured, Lisp-inspired syntax.
+- **Readable syntax:** Describe GTK interfaces using a structured s-expression syntax.
 - **GtkBuilder compatibility:** Generate standard GtkBuilder XML that works with existing GTK applications.
 - **API validation:** Validate GTK, GLib, GObject, and libadwaita types, properties, signals, and relationships.
 - **Useful diagnostics:** Provide clear errors with source locations.
 - **Build integration:** Support integration with Meson and existing GTK development workflows.
-- **Developer tooling:** A language server, a highlighter and a formatter are next.
+- **Developer tooling:** A highlighter, a language server and a formatter are next.
 
 ## Example
 
@@ -24,7 +24,7 @@ Rasma aims to provide:
 (using Adw 1)
 
 (template MyWindow :extends Adw.ApplicationWindow
-  :title "Hello, Rasma!"
+  :title (_ "Hello, Rasma!")
   :default-width 600
 
   (Adw.ToolbarView
@@ -36,7 +36,7 @@ Rasma aims to provide:
         :orientation vertical
 
         (Gtk.Label
-          :label "Hello, Rasma!"))))
+          :label (_ "Hello, Rasma!")))))
 ```
 
 The [examples](examples) folder has more, and [docs/spec.md](docs/spec.md) describes the whole language.
@@ -109,7 +109,7 @@ The `.gresource.xml` file lists the `.ui` files by name, as `window.ui` and `dia
 
 ## Design
 
-Rasma takes inspiration from EDN and Clojure's data-oriented approach to syntax, but it is designed specifically for GTK interface descriptions rather than general-purpose programming.
+Rasma's syntax is made of s-expressions, and takes inspiration from EDN and Clojure's data-oriented approach. It is designed specifically for GTK interface descriptions rather than general-purpose programming.
 
 A file goes through these steps:
 
